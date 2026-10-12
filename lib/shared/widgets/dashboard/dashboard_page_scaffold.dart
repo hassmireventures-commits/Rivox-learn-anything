@@ -44,7 +44,7 @@ class DashboardPageScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final headerActions = <Widget>[
-      if (leading != null) leading!,
+      ?leading,
       ...actions,
     ];
 

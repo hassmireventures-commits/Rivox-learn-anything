@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -9,7 +10,9 @@ import '../../../core/providers/ai_platform_providers.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/services/study_session_tracker.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/primary_button.dart';
+import '../../../shared/widgets/report_issue_button.dart';
 
 /// Official docs open in a restricted WebView; user-added sites open externally
 /// (no unrestricted JS in-app - ARB M6).
@@ -169,6 +172,22 @@ class _ResourceWebViewScreenState extends ConsumerState<ResourceWebViewScreen> {
     super.dispose();
   }
 
+  Future<void> _reportArticle(String note) async {
+    final topic = widget.topic.trim().isNotEmpty ? widget.topic.trim() : widget.title;
+    try {
+      final route = await startCorrectedQuiz(
+        ref,
+        topic: topic,
+        note: note,
+        sourceText: '${widget.title}\n${widget.url}',
+      );
+      if (!mounted || route == null) return;
+      context.push(route);
+    } catch (e) {
+      if (mounted) await showAppErrorDialog(context, e);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -222,6 +241,7 @@ class _ResourceWebViewScreenState extends ConsumerState<ResourceWebViewScreen> {
       appBar: AppBar(
         title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
+          ReportIssueButton(onSubmit: _reportArticle),
           Consumer(
             builder: (context, ref, _) {
               final store = ref.watch(articleBookmarkStoreProvider);

@@ -1,5 +1,95 @@
 # Bug Fix Log
 
+## 2026-10-12 - Chat camera and file buttons were hidden
+
+- **Type:** bugfix
+- **Area:** chat
+- **Files:** `lib/features/chat/presentation/chat_composer_toolbar.dart`, `lib/features/chat/presentation/chat_screen.dart`, `test/chat_composer_toolbar_test.dart`
+- **Problem / Goal:** Camera and file upload were only inside a plus button. Camera and gallery also disappeared from that sheet when the photo model was unavailable, so the chat bar looked like those controls had been removed.
+- **Solution:** Take a photo and Upload a file are their own buttons on the bar, ahead of the microphone and Quiz me. The plus button still opens scan, gallery, camera, and file. Camera and gallery stay in that sheet even when the photo model is off, because the phone can read the text itself. The tool row scrolls on a narrow screen so a new button cannot push camera or file off the edge. Send stays pinned.
+- **Regression risks:** Microphone, Quiz me, and Send stay on the bar. A photo that is still being read disables camera, file, and the plus button, and Send still works. Stop still replaces Send while a reply is in flight. The plus sheet still includes scan pages and a gallery photo.
+- **Verified:** `flutter test test/chat_composer_toolbar_test.dart` (4 passed) on a 320-wide surface, and analyzer on the touched files (no issues). Not checked on a device. The APK already on the phone does not include this. The next test APK is 1.1.0+20.
+
+## 2026-10-12 - IELTS looked like a fourth goal, and quiz feedback was only an icon
+
+- **Type:** bugfix
+- **Area:** settings, quiz
+- **Files:** `lib/features/settings/presentation/settings_screen.dart`, `lib/features/quiz/presentation/quiz_play_screen.dart`, `lib/features/quiz/presentation/results_screen.dart`, `lib/shared/widgets/report_issue_button.dart`
+- **Problem / Goal:** Settings drew the saved topic IELTS as its own chip beside Learn something new, Crack an exam, and Prepare for a new role. Quiz feedback existed, but only as an unlabeled icon in the top bar, so it did not look like an option.
+- **Solution:** The goal card shows only the three modes. A saved exam or topic stays in the topics field and in Switch goal, where the mode is named under it. During a quiz, and on the results screen, a full-width button says "Report a problem with this quiz" and opens the same fix dialog.
+- **Regression risks:** Switch goal still lists every saved goal by name. Articles, videos, and path modules still use the small report icon. The quiz report still needs a note before it rewrites the quiz.
+- **Verified:** Analyzer on the touched files. Not checked on a device. The APK from earlier today does not include this.
+
+## 2026-10-12 - Semantic cache survived source delete and Reset app
+
+- **Type:** bugfix
+- **Area:** library, privacy
+- **Files:** `lib/data/vector/semantic_index.dart`, `lib/data/vector/knowledge_vector_store.dart`, `lib/features/settings/presentation/settings_screen.dart`, `test/nvidia_services_test.dart`, `docs/BACKLOG.md`
+- **Problem / Goal:** Library embeddings were stored as files outside the database. Deleting a source removed the chunks, and Reset app cleared Isar, but the embedding files stayed on the device.
+- **Solution:** Deleting or re-indexing a source deletes the embedding files for that source's chunks, including any copy already loaded in memory. Reset app, both the learning-only choice and the full wipe, deletes every embedding file. A later question embeds those chunks again only if the text is still in the library.
+- **Regression risks:** Re-indexing a source drops its old embeddings before the new text is embedded. Other sources' files are left in place. The hash vectors inside Isar were already removed with the chunks.
+- **Verified:** `flutter test test/nvidia_services_test.dart --name "SemanticIndex"` and analyzer on the touched files. Not checked on a device.
+
+## 2026-10-12 - Module notes and videos used the title alone
+
+- **Type:** bugfix
+- **Area:** learn, notes, video
+- **Files:** `lib/core/services/learning_context.dart`, `lib/data/remote/ai/learning_orchestrator.dart`, `lib/data/remote/ai/resource_link_validator.dart`, `lib/shared/widgets/in_app_youtube_player.dart`, `lib/features/learn/presentation/path_detail_screen.dart`, `test/learning_context_test.dart`, `docs/BACKLOG.md`
+- **Problem / Goal:** A module quiz already joined the goal and the path to the title. Notes, the video search, and the article check still used the module title by itself, so "Advanced English" could still be treated as a different subject.
+- **Solution:** Notes include the same learning context as a module quiz, and they name the anchored topic. The path player searches that anchored topic while the module name on screen stays the short title. New paths check videos and fallback articles against the anchored topic, and store that topic for later lookup.
+- **Regression risks:** A module that already names its goal is unchanged. Daily pack videos still search their own title. A saved video id is not replaced just because the search words changed.
+- **Verified:** `flutter test test/learning_context_test.dart` and analyzer on the touched files. Not checked on a device.
+
+## 2026-10-12 - Path undo after restart, and a monthly streak repair
+
+- **Type:** bugfix
+- **Area:** chat, home
+- **Files:** `lib/core/services/agentic/learning_plan_editor.dart`, `lib/features/chat/presentation/chat_screen.dart`, `lib/core/services/streak_repair.dart`, `lib/data/local/repositories/stats_repository.dart`, `lib/shared/widgets/dashboard/progression_strip.dart`, `test/learning_plan_editor_test.dart`, `test/progression_and_quick_question_test.dart`
+- **Problem / Goal:** Undoing a chat edit to a learning path worked only until the app restarted. A streak that missed exactly one day had no way back except a banked freeze.
+- **Solution:** The undo snapshot is stored on the chat message, so Undo still restores the path after a restart. Home offers one question, once a month, when yesterday is the only missing day and the day before that was active. Answering it counts yesterday. A wrong answer still restores the day.
+- **Regression risks:** Undo disappears after it is used. A gap of more than one day is not filled. A second repair in the same month is refused. The filled day stays in the streak after the month changes.
+- **Verified:** `flutter test test/learning_plan_editor_test.dart test/progression_and_quick_question_test.dart` and analyzer on the touched files. Not checked on a device.
+
+## 2026-10-12 - Chat could not fix a quiz
+
+- **Type:** bugfix
+- **Area:** chat, quiz
+- **Files:** `lib/data/remote/ai/quiz_fix_request.dart`, `lib/data/remote/ai/chat_service.dart`, `lib/data/remote/ai/chat_reply_result.dart`, `lib/features/chat/presentation/chat_screen.dart`, `lib/core/services/agentic/proposed_action_runner.dart`, `test/quiz_fix_request_test.dart`, `test/learning_plan_editor_test.dart`
+- **Problem / Goal:** Asking the chatbot to fix a quiz produced no fix. The replacement was dropped unless the model copied a quiz id exactly, and the new quiz was not told what was wrong.
+- **Solution:** A request to fix a quiz is attached to that quiz, or to the most recent one, even when the model omits the id or says it cannot fix it. The chip says Fix it. The replacement is written from the learner's complaint and keeps the module link. If the corrected title fails the goal check, the quiz's own title is used instead. A topic that fails that check on its own is still refused.
+- **Regression risks:** "Fix this quiz" on an ordinary chat reply adds a Fix it chip for the latest quiz. A message that is not about fixing a quiz is unchanged. The broken quiz is deleted only after the replacement exists.
+- **Verified:** `flutter test test/quiz_fix_request_test.dart test/learning_plan_editor_test.dart`. Not checked on a device.
+
+## 2026-10-12 - Could not summarize this module
+
+- **Type:** bugfix
+- **Area:** learn
+- **Files:** `lib/data/remote/ai/learning_orchestrator.dart`, `lib/features/learn/presentation/path_detail_screen.dart`
+- **Problem / Goal:** Summarize module always ended on "Could not summarize this module" when captions were missing or the model reply was not the expected JSON.
+- **Solution:** Notes are taken from JSON or from a markdown reply. If the model call fails for any reason other than being offline or out of quota, the module still gets a short outline from its title and summary. The prompt names the learner's goal so a title is not summarized as a different subject. Offline and quota errors use the normal error dialog.
+- **Regression risks:** A module with no captions and a failed model call shows an outline built from the title and summary, not a transcript. Quota and offline still stop the request.
+- **Verified:** `flutter analyze` on the orchestrator and path screen, no issues. Not checked on a device.
+
+## 2026-10-12 - Reading box missing, and the fill-in gap sat on the last line
+
+- **Type:** bugfix
+- **Area:** quiz
+- **Files:** `lib/data/remote/ai/models/question_stimulus.dart`, `lib/data/remote/ai/models/generated_quiz.dart`, `lib/data/remote/ai/fill_blank_stem.dart`, `lib/data/remote/ai/prompt_builder.dart`, `lib/features/quiz/presentation/fill_blank_text.dart`, `lib/features/quiz/presentation/quiz_play_screen.dart`, `lib/features/quiz/presentation/results_screen.dart`, `test/quiz_prompt_stimulus_test.dart`
+- **Problem / Goal:** A question said to read a passage or a piece of code, and the box was gone. Fill-in-the-blank showed a line after the sentence instead of a gap where the word belongs.
+- **Solution:** Reading the stimulus type no longer deletes the letter s, so "passage" and "transcript" render again. The box also accepts `content` or `text` as the body, and a passage or code field beside the question. A fill-in blank that was stuck on the last line moves onto the answer word when that word is in the sentence, and the gap is drawn inside the sentence. The prompt shows a mid-sentence example.
+- **Regression risks:** A stored quiz whose passage was dropped at generation time still has no box until it is generated again. A fill-in question whose answer word is not in the sentence keeps a single gap before the final stop, and a question mark drops a dangling blank.
+- **Verified:** `flutter test test/quiz_prompt_stimulus_test.dart test/question_stimulus_test.dart`.
+
+## 2026-10-12 - IELTS plus Advanced English still quizzed the automobile
+
+- **Type:** bugfix
+- **Area:** quiz, ai
+- **Files:** `lib/core/services/learning_context.dart`, `lib/core/services/language_exam_resources.dart`, `lib/data/remote/ai/language_exam_prompt.dart`, `lib/data/remote/ai/learning_orchestrator.dart`, `lib/core/services/open_knowledge/open_knowledge_service.dart`, `test/learning_context_test.dart`, `test/language_exam_prompt_test.dart`
+- **Problem / Goal:** Goal IELTS and submodule "Advanced English" produced a quiz about the Advance automobile. A quiz the learner typed (not only a path module) kept the bare title, so it was not treated as an IELTS paper, and a Wikipedia title that shared only the word "English" could still be used.
+- **Solution:** An English-skill title under IELTS, TOEFL, or a similar goal is generated as "Advanced English (IELTS)" even when it is not a path module. That turns on the paper rules and skips encyclopedia lookups. The prompt requires the skill and the exam together. A Wikipedia title is kept only when every word of the article subject is in the topic, so "English automobile" and "English language" are dropped.
+- **Regression risks:** A quick quiz whose topic is an English skill and whose goal is a language exam is renamed with the exam in brackets. Python under an IELTS goal stays a Python quiz. An unrelated Wikipedia page that shares one word with the topic is no longer attached.
+- **Verified:** `flutter test test/learning_context_test.dart test/language_exam_prompt_test.dart`. Not checked against a live model.
+
 ## 2026-10-11 - Built-in AI fallback model was retired (HTTP 410)
 
 - **Type:** bugfix

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/personalization/learning_domain.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/services/notification_quick_question.dart';
+import '../../../core/services/streak_repair.dart';
 import '../../../core/theme/app_theme.dart';
 
 /// One-line streak, freezes, and level at the top of Home: the Duolingo
@@ -38,7 +40,10 @@ class ProgressionStrip extends ConsumerWidget {
           borderRadius: BorderRadius.circular(AppTheme.dashboardCardRadius),
           border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
           children: [
             Icon(Icons.local_fire_department_rounded, color: flameColor, size: 22),
             const SizedBox(width: 4),
@@ -90,7 +95,87 @@ class ProgressionStrip extends ConsumerWidget {
             ),
           ],
         ),
+            if (stats.weekPlace > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'This week ${stats.thisWeekXp} XP · ${_placeLabel(stats.weekPlace)} of your last 5 weeks',
+                  style: theme.textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ),
+            if (stats.streakRepairAvailable)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => _restoreYesterday(context, ref),
+                  child: const Text('Answer one question to restore yesterday'),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
+}
+
+String _placeLabel(int place) {
+  return switch (place) {
+    1 => '1st',
+    2 => '2nd',
+    3 => '3rd',
+    _ => '${place}th',
+  };
+}
+
+Future<void> _restoreYesterday(BuildContext context, WidgetRef ref) async {
+  final wrong = await ref.read(quizRepositoryProvider).getWrongQuestions(limit: 8);
+  QuickQuestion? question;
+  for (final item in wrong) {
+    question = QuickQuestion.fromQuestion(item);
+    if (question != null) break;
+  }
+  question ??= const QuickQuestion(
+    text: 'What puts yesterday back on a streak?',
+    options: ['Answering one question', 'Opening the app', 'Waiting seven days'],
+    correctIndex: 0,
+  );
+  final quiz = question;
+  if (!context.mounted) return;
+  final picked = await showDialog<int>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Restore yesterday'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(quiz.text),
+          const SizedBox(height: 12),
+          for (var i = 0; i < quiz.options.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context, i),
+                child: Text(quiz.options[i]),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+  if (picked == null) return;
+  final correct = picked == quiz.correctIndex;
+  await QuickQuestionLog.append(question: quiz, option: picked, correct: correct);
+  await StreakRepairLog.grant(StreakRepair.yesterday(DateTime.now()));
+  ref.invalidate(dashboardStatsProvider);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        correct
+            ? 'Yesterday is back on your streak.'
+            : 'Yesterday is back. That answer was off.',
+      ),
+    ),
+  );
 }

@@ -118,9 +118,29 @@ void main() {
       expect(PathEditPlan.fromJson(ctx[ChatReplyResult.pathEditKey]), isNotNull);
     });
 
-    test('fixQuiz without an id degrades to no action', () {
-      const raw = '{"reply": "ok", "action": "fixQuiz", "quizTopic": "x"}';
-      expect(ChatService.parseReplyWithAction(raw).action, isNull);
+    test('fixQuiz without an id keeps the topic so the app can attach a quiz', () {
+      const raw = '{"reply": "ok", "action": "fixQuiz", "quizTopic": "Advanced English"}';
+      final action = ChatService.parseReplyWithAction(raw).action;
+      expect(action, isNotNull);
+      expect(action!.isFixQuiz, isTrue);
+      expect(action.quizId, isEmpty);
+      expect(action.topic, 'Advanced English');
     });
+  });
+
+  test('a path snapshot survives a round trip through chat context', () {
+    const snapshot = PathSnapshot(
+      pathUuid: 'path-1',
+      steps: [
+        {'title': 'Reading', 'summary': 'a'},
+      ],
+      currentIndex: 1,
+      status: 'active',
+    );
+    final raw = jsonEncode({PathSnapshot.contextKey: snapshot.toJson(), 'pathEditStatus': 'applied'});
+    final back = PathSnapshot.fromContextRef(raw);
+    expect(back!.pathUuid, 'path-1');
+    expect(back.steps.single['title'], 'Reading');
+    expect(back.currentIndex, 1);
   });
 }

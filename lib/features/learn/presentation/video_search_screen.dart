@@ -81,6 +81,7 @@ class _VideoSearchScreenState extends State<VideoSearchScreen> {
                       onActivate: () => _playing = true,
                       onDeactivate: () => _playing = false,
                       onError: () => setState(() => _failed.add(_hits[_selected].videoId)),
+                      showActionsBelow: false,
                     ),
                     const SizedBox(height: 12),
                     Text(_hits[_selected].title, style: theme.textTheme.titleMedium),

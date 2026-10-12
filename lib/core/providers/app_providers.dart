@@ -97,6 +97,7 @@ final chatServiceProvider = Provider<ChatService>((ref) {
     chatRepository: ref.watch(chatRepositoryProvider),
     quizRepository: ref.watch(quizRepositoryProvider),
     learnerRepository: ref.watch(learnerRepositoryProvider),
+    goalProgressRepository: ref.watch(goalProgressRepositoryProvider),
   );
 });
 

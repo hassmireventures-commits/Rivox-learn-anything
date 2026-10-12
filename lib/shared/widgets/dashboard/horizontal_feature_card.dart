@@ -52,7 +52,7 @@ class HorizontalFeatureCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (leading != null) leading!,
+          ?leading,
           const Spacer(),
           Text(
             title,

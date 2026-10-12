@@ -19,7 +19,11 @@ import '../../../data/local/models/quiz_session.dart';
 import '../../../data/local/repositories/learner_repository.dart';
 import '../../../data/local/repositories/quiz_repository.dart';
 import '../../../data/remote/ai/interview_rubric_scorer.dart';
+import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/report_issue_button.dart';
+import '../../../data/remote/ai/fill_blank_stem.dart';
+import 'fill_blank_text.dart';
 import 'question_stimulus_view.dart';
 import '../../career/presentation/interview_voice_input_bar.dart';
 import '../../career/presentation/voice_interview_theme.dart';
@@ -76,6 +80,25 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
       _session?.examDurationSeconds != null || _session?.quizKind == QuizKind.mock;
 
   bool get _isMockExam => _session?.quizKind == QuizKind.mock;
+
+  Future<void> _reportQuiz(String note) async {
+    final session = _session;
+    if (session == null) return;
+    try {
+      final route = await startCorrectedQuiz(
+        ref,
+        topic: session.topic,
+        note: note,
+        quizKind: session.quizKind,
+        pathId: session.pathId,
+        moduleIndex: session.moduleIndex,
+      );
+      if (!mounted || route == null) return;
+      context.push(route);
+    } catch (e) {
+      if (mounted) await showAppErrorDialog(context, e);
+    }
+  }
 
   void _toggleFlag() {
     setState(() {
@@ -589,6 +612,12 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
     final options = isOpen
         ? rawOptions
         : QuizRepository.ensureMinChoiceOptions(rawOptions);
+    final blankAnswer = question.correctIndex >= 0 && question.correctIndex < rawOptions.length
+        ? rawOptions[question.correctIndex]
+        : null;
+    final stem = question.type == 'fill_blank'
+        ? FillBlankStem.place(question.text, answer: blankAnswer)
+        : question.text;
     final progress = (_index + 1) / _questions.length;
     final sortedFlags = _flaggedIndices.toList()..sort();
     final persona = InterviewPersona.fromId(widget.interviewPersona);
@@ -735,9 +764,9 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                         ),
                       Semantics(
                         header: true,
-                        child: Text(
-                          question.text,
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        child: FillBlankText(
+                          text: stem,
+                          style: (Theme.of(context).textTheme.titleLarge ?? const TextStyle()).copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: _voiceInterview
                                     ? VoiceInterviewTheme.questionText
@@ -857,6 +886,14 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
               ),
               const SizedBox(height: 12),
             ],
+            SizedBox(
+              width: double.infinity,
+              child: ReportIssueButton(
+                label: 'Report a problem with this quiz',
+                onSubmit: _reportQuiz,
+              ),
+            ),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(

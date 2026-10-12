@@ -40,6 +40,15 @@ void main() {
       LanguageExamPrompt.applies(_req(topic: 'Reading', examName: 'IELTS')),
       isTrue,
     );
+    expect(
+      LanguageExamPrompt.applies(_req(topic: 'Advanced English', examName: 'IELTS')),
+      isTrue,
+    );
+    final advanced = LanguageExamPrompt.block(
+      _req(topic: 'Advanced English', examName: 'IELTS'),
+    );
+    expect(advanced, contains('Advanced English'));
+    expect(advanced, contains('vehicle'));
   });
 
   test('IELTS is not treated as an SSC reasoning paper', () {

@@ -143,18 +143,15 @@ $lines
       .toSet();
 
   /// True when a Wikipedia [title] is about the [topic]'s own words. The
-  /// parenthetical disambiguator ("(English automobile)") is ignored for the
-  /// match, so only the article's real subject counts: at least half of its
-  /// words must appear in the topic (whole words, plural-insensitive).
-  /// "Advance (English automobile)" vs "Advanced English" -> false;
-  /// "Python (programming language)" vs "Python basics" -> true.
+  /// parenthetical disambiguator is ignored, and every remaining word must
+  /// appear in the topic. "English automobile" does not fit "Advanced English"
+  /// (automobile is extra). "Python (programming language)" fits "Python basics".
   static bool articleFitsTopic(String topic, String title) {
     final core = title.replaceAll(RegExp(r'\([^)]*\)'), ' ');
     final coreTokens = _titleTokens(core);
     if (coreTokens.isEmpty) return false;
     final topicTokens = _titleTokens(topic);
-    final shared = coreTokens.where(topicTokens.contains).length;
-    return shared >= 1 && shared * 2 >= coreTokens.length;
+    return coreTokens.every(topicTokens.contains);
   }
 
   static bool _isBiomedical(String lower) =>

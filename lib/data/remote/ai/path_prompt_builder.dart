@@ -24,7 +24,7 @@ class PathPromptBuilder {
         ? '- Library excerpts (resume, job description, notes) are highest priority; lightly normalize messy formatting but do not invent facts.\n'
         : '';
     return '''
-${rag}${resolution}Create a personalized learning path as a single JSON object (no markdown).
+$rag${resolution}Create a personalized learning path as a single JSON object (no markdown).
 
 User goals: ${goals.isEmpty ? 'general learning' : goals.join(', ')}
 Weak topics: ${weakTopics.isEmpty ? 'none yet' : weakTopics.join(', ')}

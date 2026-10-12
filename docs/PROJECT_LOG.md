@@ -16,6 +16,22 @@ Master index for all changes. **Agents must read this file and the relevant sect
 
 | Date | Type | Title | Log |
 |------|------|-------|-----|
+| 2026-10-12 | release | Rivox 1.1.0 (build 20): tutor follow-through AAB | [RELEASE_NOTES_1.1.0](RELEASE_NOTES_1.1.0.md) |
+| 2026-10-12 | bugfix | Chat camera and file buttons were hidden | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | bugfix | IELTS looked like a fourth goal, and quiz feedback was only an icon | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | bugfix | Semantic cache survived source delete and Reset app | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | bugfix | Module notes and videos used the title alone | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | feature | Chat can edit the career skill matrix | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-12 | feature | Chat can edit the exam syllabus | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-12 | feature | Weekly XP against your own last four weeks | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-12 | bugfix | Path undo after restart, and a monthly streak repair | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | feature | Path completion card and four starter paths | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-12 | review | Competitor analysis and the rest-of-day plan | [COMPETITOR_ANALYSIS_2026-10-12](reviews/COMPETITOR_ANALYSIS_2026-10-12.md) |
+| 2026-10-12 | bugfix | Chat could not fix a quiz | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | feature | Report a problem, in-app path video, quiz from that video | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-12 | bugfix | Could not summarize this module | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | bugfix | Reading box missing, fill-in gap sat on the last line | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | bugfix | IELTS plus Advanced English quizzed the automobile | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
 | 2026-10-02 | feature | Agentic pivot Must-haves M1–M5 (next session, action bus, preflight) | [FEATURES_LOG](logs/FEATURES_LOG.md) |
 | 2026-10-02 | release | Rivox 1.1.0 (build 16): chat files and Google sign-in AAB — see [RELEASE_NOTES_1.1.0.md](RELEASE_NOTES_1.1.0.md) | (n/a) |
 | 2026-10-02 | enhancement | Cleaner chat composer and sign-in error | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |

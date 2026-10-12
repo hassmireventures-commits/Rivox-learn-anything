@@ -15,6 +15,7 @@ import '../../../core/services/built_in_ai_config.dart';
 import '../../../core/services/built_in_ai_quota.dart';
 import '../../../core/services/generation_job_service.dart';
 import '../../../core/services/generation_sizing.dart';
+import '../../../core/personalization/starter_paths.dart';
 import '../../../core/services/learner_goal_guard.dart';
 import '../../../core/services/rivox_pack_service.dart';
 import '../../../core/theme/app_theme.dart';
@@ -214,6 +215,31 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
     });
     ref.invalidate(personalizationProvider);
     ref.invalidate(nextDecisionProvider);
+  }
+
+  Future<void> _startStarter(StarterPath pack) async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      final path = await ref.read(learnerRepositoryProvider).savePath(
+            title: pack.title,
+            topics: pack.topics,
+            source: 'starter',
+            steps: pack.steps,
+          );
+      if (!mounted) return;
+      setState(() => _loading = false);
+      await _pushPath('/paths/${path.uuid}');
+    } on ActivePathExistsException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You already have a path. Finish or archive it first.')),
+      );
+    } catch (e) {
+      if (mounted) await showAppErrorDialog(context, e);
+    } finally {
+      _clearLoading();
+    }
   }
 
   Future<void> _pushPath(String location) {
@@ -636,6 +662,12 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                                 ),
                               ),
                             ] else ...[
+                              _StarterOffer(
+                                goalLabel: goalLabel,
+                                busy: _loading || pathJobBlocking,
+                                onStart: _startStarter,
+                              ),
+                              const SizedBox(height: 16),
                               Text(l10n.pathDepthTitle, style: Theme.of(context).textTheme.titleSmall),
                               const SizedBox(height: 8),
                               SegmentedButton<int>(
@@ -910,6 +942,63 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
         ),
       ],
     ),
+    );
+  }
+}
+
+class _StarterOffer extends StatelessWidget {
+  const _StarterOffer({
+    required this.goalLabel,
+    required this.busy,
+    required this.onStart,
+  });
+
+  final String goalLabel;
+  final bool busy;
+  final Future<void> Function(StarterPath pack) onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final match = StarterPaths.match(goalLabel);
+    final packs = match != null ? [match] : StarterPaths.packs;
+    final theme = Theme.of(context);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            match != null ? 'Start this path now' : 'Start a ready-made path',
+            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Saved on this device. No wait for a new plan.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (final pack in packs) ...[
+            Text(pack.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text(
+              pack.blurb,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: busy ? null : () => onStart(pack),
+                child: Text('Start ${pack.title}'),
+              ),
+            ),
+            if (pack != packs.last) const SizedBox(height: 12),
+          ],
+        ],
+      ),
     );
   }
 }

@@ -1,3 +1,62 @@
+# Rivox 1.1.0 (build 20)
+
+**Release date:** 2026-10-12
+**Version:** 1.1.0
+**Version code:** 20
+**Package:** `com.aiquiz.ai_quiz_app`
+
+Upload this AAB to Play. It contains everything in build 18 plus the tutor follow-through below. Version code 19 was a local test APK only. Do not upload it.
+
+Build command: `flutter build appbundle --release --dart-define-from-file=tool/.local_dart_defines.json` (upload keystore via `android/key.properties`).
+
+**AAB:** `build/app/outputs/bundle/release/app-release.aab`, 104.2 MB, built 2026-10-12 from branch `build/r8-optimized-shrinking`. Verified: package `com.aiquiz.ai_quiz_app`, versionCode 20, versionName 1.1.0, jar verified, signed with the upload key (SHA-1 `F9:E4:96:62:50:49:88:1E:63:CC:5B:94:04:9D:A1:D5:4D:5E:93:A0`).
+
+Checks before this bundle: `flutter test` 360 passed, 2 skipped. `flutter analyze` has no errors. The remaining infos are existing deprecations and context warnings outside this release. Not rechecked on a phone after this bundle.
+
+## What's new in build 20 (since build 18)
+
+Play Console "What's new" text (under 500 characters):
+
+```
+Report a problem with a quiz and Rivox rewrites it.
+- Camera and file upload sit on the chat bar
+- Path videos play in the app, and you can quiz that video
+- Chat can fix a quiz, an exam syllabus, or a career skill list
+- Starter paths for IELTS, coding interviews, fitness, and drawing
+- Share a practice record when you finish a path
+- Restore yesterday's streak once a month
+- See this week's XP against your own recent weeks
+```
+
+### Chat
+- Camera and Upload a file are visible on the chat bar. The plus button still opens a page scan and a gallery photo.
+- Asking chat to fix a quiz replaces that quiz. The old one is removed only after the new one exists.
+- When an exam syllabus exists, chat can add, remove, rename, or reorder units, with Undo.
+- When a career skill list exists, chat can add, remove, rename, or reorder skills, with Undo.
+- Path edits can be undone after the app is closed and opened again.
+
+### Learning
+- A path video plays in the app. Search on YouTube sits under the player. Quiz from this video uses the captions when they exist.
+- Report a problem on a quiz, its results, an article, a video, or a path module. On a quiz the button is labeled "Report a problem with this quiz".
+- Module notes no longer fail with "could not summarise this module" when the model returns plain notes.
+- Notes, the video search, and the article check stay on the goal and the path, not the module title alone.
+- A finished path can be shared as a practice record. The card says it is not a certificate. Share as image sits inside the path share button.
+- With no active path, Learn offers four starter paths: IELTS, a coding interview, fitness, and drawing.
+- Settings shows three goals: Learn something new, Crack an exam, and Prepare for a new role. A saved topic such as IELTS stays in the topics field.
+
+### Practice
+- A reading passage, conversation, or code snippet is shown in the question. Fill-in-the-blank puts the gap where the missing word belongs.
+- An IELTS module named Advanced English stays on English. It does not become a quiz about a car.
+
+### Habit
+- Home shows this week's XP and its place among your last five weeks. Other people are not on the board.
+- If you miss yesterday and you practiced the day before, one question restores yesterday. This can happen once a month.
+
+### Privacy
+- Deleting a library source, or Reset app, also deletes the semantic search files for that text.
+
+---
+
 # Rivox 1.1.0 (build 18)
 
 **Release date:** 2026-10-11

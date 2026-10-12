@@ -18,7 +18,11 @@ import '../../../data/local/models/question.dart';
 import '../../../data/local/models/quiz_session.dart';
 import '../../../data/local/repositories/flashcard_repository.dart';
 import '../../../data/local/repositories/quiz_repository.dart';
+import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/report_issue_button.dart';
+import '../../../data/remote/ai/fill_blank_stem.dart';
+import 'fill_blank_text.dart';
 import 'question_stimulus_view.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
 import '../../../shared/widgets/primary_button.dart';
@@ -180,6 +184,23 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
     }
   }
 
+  Future<void> _reportQuiz(QuizSession session, String note) async {
+    try {
+      final route = await startCorrectedQuiz(
+        ref,
+        topic: session.topic,
+        note: note,
+        quizKind: session.quizKind,
+        pathId: session.pathId,
+        moduleIndex: session.moduleIndex,
+      );
+      if (!mounted || route == null) return;
+      context.push(route);
+    } catch (e) {
+      if (mounted) await showAppErrorDialog(context, e);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -208,7 +229,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
     final moduleIndex = session.moduleIndex;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.resultsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.resultsTitle),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -423,6 +446,14 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
             final i = entry.key;
             final q = entry.value;
             final rawOptions = (jsonDecode(q.optionsJson) as List).cast<String>();
+            final stem = q.type == 'fill_blank'
+                ? FillBlankStem.place(
+                    q.text,
+                    answer: q.correctIndex >= 0 && q.correctIndex < rawOptions.length
+                        ? rawOptions[q.correctIndex]
+                        : null,
+                  )
+                : q.text;
             final isOpen = q.type == 'short_answer' ||
                 q.type == 'behavioral' ||
                 (rawOptions.length == 1 && rawOptions.first == '__open__');
@@ -462,7 +493,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                     color: answerColor,
                   ),
                   title: Text(
-                    l10n.resultsQuestionTitle(i + 1, q.text),
+                    l10n.resultsQuestionTitle(i + 1, stem),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -475,9 +506,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                       ),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text(
-                        q.text,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      child: FillBlankText(
+                        text: stem,
+                        style: (Theme.of(context).textTheme.bodyMedium ?? const TextStyle()).copyWith(
                               height: 1.35,
                             ),
                       ),
@@ -626,6 +657,14 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
               ),
             ),
           ],
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: ReportIssueButton(
+              label: 'Report a problem with this quiz',
+              onSubmit: (note) => _reportQuiz(session, note),
+            ),
+          ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: _share,

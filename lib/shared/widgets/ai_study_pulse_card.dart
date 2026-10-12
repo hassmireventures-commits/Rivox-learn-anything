@@ -56,7 +56,7 @@ class AiStudyPulseCard extends ConsumerWidget {
                   ),
                 ],
               ),
-              error: (_, __) => _PulseBody(
+              error: (_, _) => _PulseBody(
                 title: l10n.aiStudyPulseTitle,
                 body: l10n.aiStatusOffline,
                 offline: true,

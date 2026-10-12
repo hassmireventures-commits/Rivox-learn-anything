@@ -66,8 +66,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     'about': false,
   };
 
-  late final Map<String, ExpansionTileController> _tileControllers = {
-    for (final id in _sectionExpanded.keys) id: ExpansionTileController(),
+  late final Map<String, ExpansibleController> _tileControllers = {
+    for (final id in _sectionExpanded.keys) id: ExpansibleController(),
   };
 
   Widget _sectionTile({
@@ -684,6 +684,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       await ArticleBookmarkStore.instance.clear();
       if (choice == 'learning') {
         await ref.read(isarServiceProvider).clearLearningData();
+        await ref.read(vectorStoreProvider).clearSemanticCache();
         await PathStepsStorage.instance.clearAll();
         await ref.read(usageTrackerProvider).clearCache();
         await ref.read(dailyContentServiceProvider).clearPersisted();
@@ -700,6 +701,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           await ref.read(authServiceProvider).signOut();
         }
         await ref.read(isarServiceProvider).clearAll();
+        await ref.read(vectorStoreProvider).clearSemanticCache();
         await ref.read(secureKeyStorageProvider).clearAllKeys();
         await PathStepsStorage.instance.clearAll();
         await ref.read(usageTrackerProvider).clearCache();
@@ -1002,7 +1004,7 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
-                value: mode,
+                initialValue: mode,
                 items: _kGoalModes
                     .map((t) => DropdownMenuItem(value: t.$1, child: Text(_modeLabel(t.$1))))
                     .toList(),
@@ -1279,36 +1281,6 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
               ),
             ],
           ),
-          if (profile != null) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final g in ref.read(learnerRepositoryProvider).allGoalsOf(profile))
-                  Chip(
-                    avatar: Icon(
-                      _iconForMode(g.mode),
-                      size: 16,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                    label: Text(
-                      g.displayLabel.isNotEmpty ? g.displayLabel : _modeLabel(g.mode),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    backgroundColor: theme.colorScheme.primaryContainer,
-                    side: BorderSide(color: theme.colorScheme.primary, width: 1.5),
-                    labelStyle: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
-                  ),
-              ],
-            ),
-          ],
           if (secondary.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(

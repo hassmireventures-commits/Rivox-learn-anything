@@ -55,7 +55,7 @@ class LlmTelemetryRecorder {
       'task': task,
       'provider_hash': providerKey.hashCode.toString(),
       'latency_ms': latencyMs,
-      if (errorKind != null) 'error': errorKind,
+      'error': ?errorKind,
     });
   }
 

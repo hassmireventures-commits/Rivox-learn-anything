@@ -26,7 +26,7 @@ class PromptBuilder {
       'true_false' =>
         'All True/False; options ["True","False"]. Set type to "true_false" on every question.',
       'fill_blank' =>
-        'Fill-in-the-blank: each stem contains _____ and exactly 4 short options. Set type to "fill_blank" on every question.',
+        'Fill-in-the-blank: each stem is a sentence with one _____ where the missing word belongs (often in the middle of the sentence, not always at its end) and exactly 4 short options. Set type to "fill_blank" on every question. Example: "At sea level, water boils at _____ degrees Celsius." Do not put the blank on a line by itself after the sentence.',
       'interview' => _interviewInstruction(
           request.interviewPersona,
           voiceOnly: request.voiceInterviewOnly,
@@ -84,7 +84,7 @@ class PromptBuilder {
         ? ',"references":[{"title":"Source","url":"https://example.com"}]'
         : '';
     final schemaExample = request.questionType == 'mixed'
-        ? '{"questions":[{"text":"What is 2+2?","options":["3","4","5","6"],"correctIndex":1,"type":"mcq","explanation":$explanationExample$refsExample},{"text":"2+2 equals 4.","options":["True","False"],"correctIndex":0,"type":"true_false","explanation":$explanationExample},{"text":"2+2 equals _____.","options":["3","4","5","6"],"correctIndex":1,"type":"fill_blank","explanation":$explanationExample}]}'
+        ? '{"questions":[{"text":"What is 2+2?","options":["3","4","5","6"],"correctIndex":1,"type":"mcq","explanation":$explanationExample$refsExample},{"text":"2+2 equals 4.","options":["True","False"],"correctIndex":0,"type":"true_false","explanation":$explanationExample},{"text":"At sea level, water boils at _____ degrees Celsius.","options":["90","100","110","120"],"correctIndex":1,"type":"fill_blank","explanation":$explanationExample}]}'
         : '{"questions":[{"text":"What is 2+2?","options":["3","4","5","6"],"correctIndex":1,"type":"mcq","explanation":$explanationExample$refsExample}]}';
     final count = request.questionCount;
     final allowedCounts = AppConstants.questionCounts.join(', ');
@@ -110,7 +110,8 @@ MANDATORY (must satisfy every line — wrong counts are rejected):
 - chart: {"kind":"chart","title":"Average temperature","unit":"°C","points":[{"label":"London","value":8},{"label":"Cairo","value":22}]}
 - table: {"kind":"table","title":"Weekend visitors","columns":["Place","Saturday"],"rows":[["Museum","120"]]}
 - Never write "see the chart", "the table below", "listen to the audio", or "read the passage" unless that material is inside stimulus. The app draws charts and tables and reads transcripts aloud. Do not invent an audio file or an image.
-- This applies to every closed type: mcq, true_false, and fill_blank. "text" must be a question and must end with "?" (a fill_blank stem ends with the blank, a true_false stem is the claim). Do not paste the chart title or the passage as the question.
+- This applies to every closed type: mcq, true_false, and fill_blank. An mcq "text" is a question ending with "?". A true_false "text" is the claim. A fill_blank "text" is a full sentence with one _____ placed exactly where the missing word or phrase belongs, usually inside the sentence and only sometimes at its end; it does not need a "?". Do not paste the chart title or the passage as the question.
+- Anything the candidate must read, hear, or study to answer (a reading passage, a conversation, a code snippet, a log, a formula sheet) goes in "stimulus", never inside "text". For code, use kind "passage" and put the code, with line breaks, in "body". If "text" says "read", "listen to", "the code below", or similar, that material MUST be present in "stimulus", otherwise rewrite the question so it stands alone.
 - correctIndex must be the only option the stimulus supports, for every type. If the speakers discuss a restaurant, do not mark an upcoming event, False, or a blank about an event. If a chart has two values, ask which is higher or ask for one named label. A question that both values answer is invalid and will be rejected.
 $libraryNote$goalsNote$resolutionNote$inputKindNote$specificityNote$competitiveNote$languageExamNote$skillPracticeNote$consistencyNote$beginnerNote
 $explanationInstruction
@@ -126,12 +127,12 @@ $schemaExample
 
   static String _mixedInstruction(int count) {
     if (count < 3) {
-      return 'Mix the formats. Use at least two of mcq (exactly 4 options), true_false (options exactly ["True","False"]), and fill_blank (the stem contains _____ and exactly 4 short options). Set "type" on every question. Do not make every question an MCQ.';
+      return 'Mix the formats. Use at least two of mcq (exactly 4 options), true_false (options exactly ["True","False"]), and fill_blank (a sentence with one _____ where the missing word belongs, often mid-sentence, and exactly 4 short options). Set "type" on every question. Do not make every question an MCQ.';
     }
     final trueFalse = (count / 3).floor().clamp(1, count - 2).toInt();
     final fillBlank = (count / 3).floor().clamp(1, count - trueFalse - 1).toInt();
     final mcq = count - trueFalse - fillBlank;
-    return 'Mix formats across all $count questions: $mcq with type "mcq" (exactly 4 options), $trueFalse with type "true_false" (options exactly ["True","False"]), and $fillBlank with type "fill_blank" (the stem contains _____ and exactly 4 short options). Set "type" on every question to mcq, true_false, or fill_blank. A set that is all MCQ is invalid.';
+    return 'Mix formats across all $count questions: $mcq with type "mcq" (exactly 4 options), $trueFalse with type "true_false" (options exactly ["True","False"]), and $fillBlank with type "fill_blank" (a sentence with one _____ where the missing word belongs, often mid-sentence, and exactly 4 short options). Set "type" on every question to mcq, true_false, or fill_blank. A set that is all MCQ is invalid.';
   }
 
   static String _interviewInstruction(String? persona, {bool voiceOnly = false}) {

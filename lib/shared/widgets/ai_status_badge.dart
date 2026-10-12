@@ -43,10 +43,10 @@ class AiStatusBadge extends ConsumerWidget {
         : null;
 
     final tooltipLines = [
-      if (providerLine != null) providerLine,
+      ?providerLine,
       statusText,
-      if (detailLine != null) detailLine,
-      if (checkedLine != null) checkedLine,
+      ?detailLine,
+      ?checkedLine,
     ].join('\n');
 
     return Semantics(

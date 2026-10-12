@@ -13,10 +13,12 @@ import '../../../core/services/daily_content_service.dart';
 import '../../../core/services/generation_job_service.dart';
 import '../../../core/services/learner_goal_guard.dart';
 import '../../../core/services/video_chapter.dart';
+import '../../../core/services/youtube_reject_store.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../data/remote/ai/daily_video_chapters_service.dart';
 import '../../../data/remote/ai/resource_link_validator.dart';
+import '../../../data/remote/ai/youtube_transcript_fetcher.dart';
 import '../../../core/error/app_exception.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -25,6 +27,7 @@ import '../../../shared/widgets/generation_overlay.dart';
 import '../../../shared/widgets/goal_required_dialog.dart';
 import '../../../shared/widgets/in_app_youtube_player.dart';
 import '../../../shared/widgets/primary_button.dart';
+import '../../../shared/widgets/report_issue_button.dart';
 import 'resource_webview_args.dart';
 
 /// Detail screen for today's validated learning pack (article + video).
@@ -49,6 +52,7 @@ class _DailyContentDetailScreenState extends ConsumerState<DailyContentDetailScr
   bool _videoFailed = false;
   bool _videoActive = false;
   bool _videoSearchOnly = false;
+  String? _playingVideoId;
   bool _fromSnapshot = false;
   YoutubePlayerController? _ytController;
   bool _chaptersAttempted = false;
@@ -243,6 +247,7 @@ class _DailyContentDetailScreenState extends ConsumerState<DailyContentDetailScr
       await ref.read(dailyContentSchedulerProvider).resetAttemptState();
       final jobNow = ref.read(generationJobServiceProvider);
       if (!jobNow.isBusy) jobNow.clearTerminalState();
+      if (!mounted) return;
       await showAppErrorDialog(context, e, onRetry: () => _generatePack());
     }
   }
@@ -264,6 +269,62 @@ class _DailyContentDetailScreenState extends ConsumerState<DailyContentDetailScr
     final job = ref.read(generationJobServiceProvider);
     if (!job.isBusy || job.kind != GenerationJobKind.dailyContent) return;
     job.cancel();
+  }
+
+  Future<void> _quizFromVideo(DailyContentPack pack, DailyContentItem video) async {
+    final topic = pack.topic.trim().isNotEmpty ? pack.topic.trim() : video.title;
+    final id = _playingVideoId ?? video.youtubeVideoId;
+    var source = 'Video title: ${video.title}';
+    if (id != null && id.isNotEmpty) {
+      final transcript = await YoutubeTranscriptFetcher.fetchTranscript(id);
+      if (transcript.trim().isNotEmpty) {
+        source = 'Video title: ${video.title}\nTranscript:\n$transcript';
+      }
+    }
+    if (!mounted) return;
+    try {
+      await ref.read(generationJobServiceProvider).startQuiz(
+            topic: topic,
+            questionCount: 10,
+            groundingText: source,
+          );
+      if (!mounted) return;
+      final route = ref.read(generationJobServiceProvider).successRoute;
+      if (route != null) context.push(route);
+    } catch (e) {
+      if (mounted) await showAppErrorDialog(context, e);
+    }
+  }
+
+  Future<void> _reportArticle(DailyContentItem article, String note) async {
+    final route = await startCorrectedQuiz(
+      ref,
+      topic: article.topic.trim().isNotEmpty ? article.topic : article.title,
+      note: note,
+      sourceText: '${article.title}\n${article.summary}',
+    );
+    if (!mounted) return;
+    if (route != null) context.push(route);
+  }
+
+  Future<void> _reportVideo(DailyContentItem video, String note) async {
+    final id = _playingVideoId ?? video.youtubeVideoId;
+    if (id != null && id.isNotEmpty) {
+      await YoutubeRejectStore.reject(id, reason: 'learner_flagged');
+    }
+    if (mounted) {
+      setState(() {
+        _videoFailed = true;
+        _videoSearchOnly = true;
+        _videoActive = false;
+        _playingVideoId = null;
+      });
+    }
+    final lower = note.toLowerCase();
+    if (lower.contains('quiz') || lower.contains('question')) {
+      final pack = _pack;
+      if (pack != null) await _quizFromVideo(pack, video);
+    }
   }
 
   Future<void> _openArticleInApp(DailyContentItem item) async {
@@ -431,6 +492,9 @@ class _DailyContentDetailScreenState extends ConsumerState<DailyContentDetailScr
                                 ),
                               ),
                               const SizedBox(width: 8),
+                              ReportIssueButton(
+                                onSubmit: (note) => _reportArticle(article, note),
+                              ),
                               Consumer(
                                 builder: (context, ref, _) {
                                   final saved = ref
@@ -464,19 +528,28 @@ class _DailyContentDetailScreenState extends ConsumerState<DailyContentDetailScr
                           ),
                           const SizedBox(height: 12),
                           InAppYoutubePlayer(
-                            videoId: _videoSearchOnly ? null : _validatedVideoId(video),
+                            videoId: _videoSearchOnly ? null : (_playingVideoId ?? _validatedVideoId(video)),
                             title: pack.topic.isNotEmpty ? pack.topic : video.title,
-                            failed: _videoFailed,
+                            failed: false,
                             isActive: _videoActive,
                             onActivate: () => setState(() => _videoActive = true),
                             onDeactivate: () => setState(() => _videoActive = false),
+                            onVideoId: (id) => _playingVideoId = id,
+                            onQuiz: () => _quizFromVideo(pack, video),
                             onError: () => setState(() {
                               _videoFailed = true;
                               _videoActive = false;
                               _videoSearchOnly = true;
+                              _playingVideoId = null;
                             }),
                             onControllerReady: _onVideoControllerReady,
                             onControllerDisposed: _onVideoControllerDisposed,
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: ReportIssueButton(
+                              onSubmit: (note) => _reportVideo(video, note),
+                            ),
                           ),
                           if (video.chapters != null && video.chapters!.isNotEmpty) ...[
                             const SizedBox(height: 10),

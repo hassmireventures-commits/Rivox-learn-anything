@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/network/network_service.dart';
 import '../../../core/services/generation_job_service.dart';
+import '../../../core/services/learning_context.dart';
 import '../../../core/services/module_notes_cache.dart';
 import '../../../core/services/rivox_pack_service.dart';
 import '../../../core/services/study_session_tracker.dart';
@@ -26,11 +27,13 @@ import '../../../data/local/models/learning_path.dart';
 import '../../../data/local/path_steps_storage.dart';
 import '../../../data/local/repositories/learner_repository.dart';
 import '../../../data/remote/ai/models/learning_pattern_context.dart';
+import '../../../data/remote/ai/youtube_transcript_fetcher.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/generation_overlay.dart';
 import '../../../shared/widgets/in_app_youtube_player.dart';
 import '../../../shared/widgets/primary_button.dart';
+import '../../../shared/widgets/report_issue_button.dart';
 import '../../../shared/widgets/share_card.dart';
 import 'path_map_view.dart';
 import 'resource_webview_args.dart';
@@ -47,6 +50,7 @@ class PathDetailScreen extends ConsumerStatefulWidget {
 class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
   final Set<int> _expanded = {};
   final Map<int, bool> _videoErrors = {};
+  final Map<int, String> _playingVideoIds = {};
   final Map<int, ModuleNotesCacheEntry> _cachedNotes = {};
   int? _activeVideoIndex;
   bool _summarizing = false;
@@ -92,6 +96,29 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
         icon: Icons.route_rounded,
       ),
       fileNamePrefix: 'rivox_path_progress',
+    );
+  }
+
+  Future<void> _shareCompletion(LearningPath path, List<PathStepData> steps) async {
+    var streakLine = '';
+    try {
+      final stats = await ref.read(statsRepositoryProvider).getDashboardStats();
+      if (stats.currentStreak > 0) {
+        streakLine = ' · ${stats.currentStreak}-day streak';
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    final total = steps.length;
+    await shareCardAsImage(
+      ShareCard(
+        eyebrow: 'PRACTICE COMPLETE',
+        title: path.title,
+        statValue: '$total',
+        statLabel: total == 1 ? 'module finished' : 'modules finished',
+        metaLine: 'Practice record, not a certificate$streakLine',
+        icon: Icons.route_rounded,
+      ),
+      fileNamePrefix: 'rivox_path_complete',
     );
   }
 
@@ -188,6 +215,79 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
     }
   }
 
+  Future<void> _quizFromVideo(PathStepData step, int index) async {
+    final job = ref.read(generationJobServiceProvider);
+    if (job.isBusy) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.generationJobInProgress)),
+      );
+      return;
+    }
+    final videoId = _playingVideoIds[index] ?? step.youtubeVideoId;
+    var source = 'Video title: ${step.title}';
+    if (videoId != null && videoId.isNotEmpty) {
+      final transcript = await YoutubeTranscriptFetcher.fetchTranscript(videoId);
+      if (transcript.trim().isNotEmpty) {
+        source = 'Video title: ${step.title}\nTranscript:\n$transcript';
+      }
+    }
+    if (!mounted) return;
+    try {
+      await job.startQuiz(
+        topic: step.title,
+        questionCount: 10,
+        difficulty: step.difficulty,
+        quizKind: QuizKind.module,
+        pathId: widget.pathId,
+        moduleIndex: index,
+        groundingText: source,
+      );
+      if (!mounted) return;
+      final route = ref.read(generationJobServiceProvider).successRoute;
+      if (route != null) {
+        context.push(route).then((_) {
+          if (mounted) _refreshPath();
+        });
+      }
+    } catch (e) {
+      if (mounted) await showAppErrorDialog(context, e);
+    }
+  }
+
+  Future<void> _reportModule(PathStepData step, int index, String note) async {
+    final lower = note.toLowerCase();
+    final aboutVideo = lower.contains('video') || lower.contains('youtube');
+    final aboutQuiz = lower.contains('quiz') || lower.contains('question');
+    if (aboutVideo) {
+      final id = _playingVideoIds[index] ?? step.youtubeVideoId;
+      if (id != null && id.isNotEmpty) {
+        await YoutubeRejectStore.reject(id, reason: 'learner_flagged');
+      }
+      if (mounted) {
+        setState(() {
+          _videoErrors[index] = true;
+          _playingVideoIds.remove(index);
+        });
+      }
+    }
+    if (aboutQuiz) {
+      await startCorrectedQuiz(
+        ref,
+        topic: step.title,
+        note: note,
+        quizKind: QuizKind.module,
+        pathId: widget.pathId,
+        moduleIndex: index,
+      );
+      if (!mounted) return;
+      final route = ref.read(generationJobServiceProvider).successRoute;
+      if (route != null) context.push(route);
+      return;
+    }
+    await _summarizeModule(step, index, regenerate: true, learnerNote: note);
+  }
+
   void _cancelGeneration() {
     ref.read(generationJobServiceProvider).cancel();
   }
@@ -212,14 +312,19 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
     }
     setState(() {
       _videoErrors[index] = true;
+      _playingVideoIds.remove(index);
       if (_activeVideoIndex == index) {
         _activeVideoIndex = null;
       }
     });
   }
 
-  Future<void> _summarizeModule(PathStepData step, int index, {bool regenerate = false}) async {
-    final l10n = context.l10n;
+  Future<void> _summarizeModule(
+    PathStepData step,
+    int index, {
+    bool regenerate = false,
+    String? learnerNote,
+  }) async {
     if (!regenerate) {
       final mem = _cachedNotes[index];
       if (mem != null && mem.notes.isNotEmpty) {
@@ -243,8 +348,10 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
       final result = await ref.read(learningOrchestratorProvider).summarizeModule(
             moduleTitle: step.title,
             moduleSummary: step.summary,
-            youtubeVideoId: step.youtubeVideoId,
+            youtubeVideoId: _playingVideoIds[index] ?? step.youtubeVideoId,
             resources: step.resources,
+            learnerNote: learnerNote,
+            pathId: widget.pathId,
           );
       if (!mounted) return;
       final entry = ModuleNotesCacheEntry(
@@ -256,9 +363,7 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
       await _showNotesSheet(entry, step: step, index: index);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.moduleSummaryFailed)),
-      );
+      await showAppErrorDialog(context, e);
     } finally {
       if (mounted) {
         setState(() {
@@ -444,13 +549,9 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                         icon: Icon(_showMapView ? Icons.view_list_rounded : Icons.route_rounded),
                         onPressed: () => setState(() => _showMapView = !_showMapView),
                       ),
-                      IconButton(
-                        tooltip: l10n.shareAsImageButton,
-                        icon: const Icon(Icons.image_rounded),
-                        onPressed: () => _shareAsImage(path, steps),
-                      ),
-                      IconButton(
+                      PopupMenuButton<String>(
                         tooltip: l10n.rivoxShareModuleButton,
+                        enabled: !_sharingPack,
                         icon: _sharingPack
                             ? const SizedBox(
                                 width: 18,
@@ -458,7 +559,23 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                                 child: CircularProgressIndicator(strokeWidth: 2),
                               )
                             : const Icon(Icons.ios_share_rounded),
-                        onPressed: _sharingPack ? null : () => _shareAsPack(path),
+                        onSelected: (value) {
+                          if (value == 'image') {
+                            _shareAsImage(path, steps);
+                          } else {
+                            _shareAsPack(path);
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: 'pack',
+                            child: Text(l10n.rivoxShareModuleButton),
+                          ),
+                          PopupMenuItem(
+                            value: 'image',
+                            child: Text(l10n.shareAsImageButton),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -562,12 +679,25 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                               ),
                               const SizedBox(height: 14),
                               PrimaryButton(
-                                label: l10n.pathCompletedGenerateAnotherCta,
-                                icon: Icons.route_rounded,
+                                label: 'Share completion',
+                                icon: Icons.ios_share_rounded,
+                                onPressed: () => _shareCompletion(path, steps),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'A practice record. It is not a certificate.',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                              const SizedBox(height: 8),
+                              OutlinedButton.icon(
                                 onPressed: () {
                                   context.pop();
                                   context.go('/learn?generatePath=1');
                                 },
+                                icon: const Icon(Icons.route_rounded, size: 18),
+                                label: Text(l10n.pathCompletedGenerateAnotherCta),
                               ),
                               const SizedBox(height: 8),
                               TextButton(
@@ -641,9 +771,16 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                                 if (expanded && unlocked) ...[
                                   const SizedBox(height: 12),
                                   InAppYoutubePlayer(
-                                    videoId: step.youtubeVideoId,
+                                    videoId: _videoErrors[index] == true
+                                        ? null
+                                        : (_playingVideoIds[index] ?? step.youtubeVideoId),
                                     title: step.title,
-                                    failed: _videoErrors[index] ?? false,
+                                    searchTopic: LearningContext.compose(
+                                      topic: step.title,
+                                      pathTitle: path.title,
+                                      isModule: true,
+                                    ).generationTopic,
+                                    failed: false,
                                     isActive: _activeVideoIndex == index,
                                     onActivate: () => setState(() => _activeVideoIndex = index),
                                     onDeactivate: () => setState(() {
@@ -651,9 +788,17 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                                         _activeVideoIndex = null;
                                       }
                                     }),
+                                    onVideoId: (id) => _playingVideoIds[index] = id,
+                                    onQuiz: () => _quizFromVideo(step, index),
                                     onError: () => _markVideoError(
                                       index,
-                                      videoId: step.youtubeVideoId,
+                                      videoId: _playingVideoIds[index] ?? step.youtubeVideoId,
+                                    ),
+                                  ),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: ReportIssueButton(
+                                      onSubmit: (note) => _reportModule(step, index, note),
                                     ),
                                   ),
                                   ...step.resources.map(

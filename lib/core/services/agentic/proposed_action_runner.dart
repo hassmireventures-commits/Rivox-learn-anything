@@ -117,40 +117,49 @@ class ProposedActionRunner {
     final goalLabel = profile.goalContext.trim().isNotEmpty
         ? profile.goalContext.trim()
         : (goals.isNotEmpty ? goals.first : sanitizedTopic);
-    final validation = GoalContentValidationAgent().validateGenerationTopic(
-      goal: goalLabel,
-      topic: sanitizedTopic,
-      goalTopics: goals,
-    );
-    if (!validation.approved) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            "That topic doesn't match your current goal, so Rivox won't generate it.",
-          ),
-        ),
+    final personalization = await ref.read(personalizationProvider.future);
+
+    String? rejectionFor(String topic) {
+      final validation = GoalContentValidationAgent().validateGenerationTopic(
+        goal: goalLabel,
+        topic: topic,
+        goalTopics: goals,
       );
-      return;
+      if (!validation.approved) {
+        return "That topic doesn't match your current goal, so Rivox won't generate it.";
+      }
+      final relevance = TopicGoalRelevanceGate.evaluate(
+        topic: topic,
+        goalLabel: personalization.goalContextLabel,
+        goalTopics: personalization.primaryTopics,
+      );
+      if (relevance.level == TopicGoalRelevance.offGoal) {
+        return "That looks off-goal for your current focus, so I won't start it — "
+            'you can still create it manually from the Create tab.';
+      }
+      return null;
     }
 
-    final personalization = await ref.read(personalizationProvider.future);
-    final relevance = TopicGoalRelevanceGate.evaluate(
-      topic: sanitizedTopic,
-      goalLabel: personalization.goalContextLabel,
-      goalTopics: personalization.primaryTopics,
-    );
-    if (relevance.level == TopicGoalRelevance.offGoal) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            "That looks off-goal for your current focus, so I won't start it — "
-            'you can still create it manually from the Create tab.',
-          ),
-        ),
-      );
-      return;
+    var generationTopic = sanitizedTopic;
+    final proposedRejection = rejectionFor(generationTopic);
+    if (proposedRejection != null) {
+      // A fix must still run. If the corrected title fails the goal check,
+      // rebuild the quiz the learner already has, and put their complaint
+      // in the prompt so the new questions are not the broken ones.
+      var usedStoredTopic = false;
+      if (action.isFixQuiz && (action.quizId?.isNotEmpty ?? false)) {
+        final stored = await ref.read(quizRepositoryProvider).getSession(action.quizId!);
+        final storedTopic = stored?.topic.trim() ?? '';
+        if (storedTopic.isNotEmpty && rejectionFor(storedTopic) == null) {
+          generationTopic = storedTopic;
+          usedStoredTopic = true;
+        }
+      }
+      if (!usedStoredTopic) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(proposedRejection)));
+        return;
+      }
     }
 
     final providers = await ref.read(aiProvidersProvider.future);
@@ -184,11 +193,11 @@ class ProposedActionRunner {
 
     try {
       if (action.isFixQuiz) {
-        await _replaceQuiz(ref, job, action, sanitizedTopic, isBuiltin: isBuiltin);
+        await _replaceQuiz(ref, job, action, generationTopic, isBuiltin: isBuiltin);
         if (!context.mounted) return;
         if (job.successRoute != null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Replaced the quiz with one on $sanitizedTopic')),
+            SnackBar(content: Text('Replaced the quiz with one on $generationTopic')),
           );
         }
       } else if (action.isQuiz) {
@@ -202,7 +211,7 @@ class ProposedActionRunner {
           questionCount: count,
         );
         await job.startQuiz(
-          topic: sanitizedTopic,
+          topic: generationTopic,
           questionCount: count,
           difficulty: action.difficulty ?? 'medium',
           explanations: explanations,
@@ -212,7 +221,7 @@ class ProposedActionRunner {
           moduleCount: action.pathModuleCount ?? 6,
           isBuiltin: isBuiltin,
         );
-        await job.startPath(focus: sanitizedTopic, moduleCount: modules);
+        await job.startPath(focus: generationTopic, moduleCount: modules);
       }
     } catch (e) {
       if (!context.mounted) return;
@@ -249,9 +258,19 @@ class ProposedActionRunner {
       quizKind: old?.quizKind ?? QuizKind.quick,
       pathId: old?.pathId,
       moduleIndex: old?.moduleIndex,
+      groundingText: _fixGrounding(topic, action.learnerNote),
     );
     if (old != null && job.successRoute != null) {
       await quizRepository.deleteQuiz(old.uuid);
     }
+  }
+
+  static String _fixGrounding(String topic, String? note) {
+    final complaint = note?.trim() ?? '';
+    final detail = complaint.isEmpty
+        ? 'The previous quiz on this topic was wrong or about the wrong subject.'
+        : 'The learner said: $complaint';
+    return '$detail\nWrite a replacement on "$topic" that corrects that problem. '
+        'Do not repeat the broken material.';
   }
 }

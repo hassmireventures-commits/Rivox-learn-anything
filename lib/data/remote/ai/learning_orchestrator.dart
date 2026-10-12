@@ -12,6 +12,7 @@ import '../../../core/services/built_in_ai_config.dart';
 import '../../../core/services/built_in_ai_quota.dart';
 import '../../../core/services/goal_topic_resolver.dart';
 import '../../../core/personalization/learning_domain.dart';
+import '../../../core/services/language_exam_resources.dart';
 import '../../../core/services/learning_context.dart';
 import '../../local/models/learner_profile.dart';
 import '../../../core/services/skill_articles.dart';
@@ -298,7 +299,13 @@ class LearningOrchestrator {
         completionTokens: usage?.completionTokens ?? 0,
       );
       for (final step in generated.steps) {
-        await vectorStore.upsertTopic(step.title);
+        final lookup = LearningContext.compose(
+          topic: step.title,
+          goal: effectiveFocus,
+          pathTitle: generated.title,
+          isModule: true,
+        ).generationTopic;
+        await vectorStore.upsertTopic(lookup);
       }
       await telemetry.emit('path_created', {'uuid': path.uuid, 'focus': effectiveFocus, 'source': 'ai'});
       return path.uuid;
@@ -356,6 +363,7 @@ class LearningOrchestrator {
     String? interviewPersona,
     bool voiceInterviewOnly = false,
     List<String>? syllabusUnitTitles,
+    String? groundingText,
   }) async {
     try {
       await NetworkService.instance.ensureConnected();
@@ -402,9 +410,10 @@ class LearningOrchestrator {
     // Kicked off alongside the library RAG lookup (not after it) so this
     // never adds net latency; a slow/unreachable open-knowledge API degrades
     // to no extra context instead of stalling generation.
+    final examName = _languageExamName(profile, learningContext);
     final languageExamQuiz = LanguageExamPrompt.appliesTo(
       topic: effectiveTopic,
-      examName: profile.goalContext,
+      examName: examName,
     );
     // Encyclopedia pages describe the brand. They pull items toward
     // "what does this stand for" and add a network wait. Skip them for
@@ -433,9 +442,14 @@ class LearningOrchestrator {
     // hallucination). Real, verified public-source snippets (Wikipedia and
     // friends, see OpenKnowledgeService) give it something to check itself
     // against even when the learner never uploaded anything.
-    final combinedRagBlock = [rag.promptBlock, openKnowledgeBlock]
-        .where((s) => s.isNotEmpty)
-        .join('\n\n');
+    final extra = groundingText?.trim() ?? '';
+    final clipped = extra.length > 6000 ? extra.substring(0, 6000) : extra;
+    final combinedRagBlock = [
+      if (clipped.isNotEmpty)
+        'LEARNER SOURCE (every question must be answerable from this, and must correct any problem it names):\n$clipped',
+      rag.promptBlock,
+      openKnowledgeBlock,
+    ].where((s) => s.isNotEmpty).join('\n\n');
 
     final strategy = await _pickStrategy();
     final resolved = await llmManager.resolve();
@@ -505,7 +519,7 @@ class LearningOrchestrator {
       voiceInterviewOnly: voiceInterviewOnly,
       goalMode: profile.goalMode,
       examType: profile.examType,
-      examName: profile.goalContext.isNotEmpty ? profile.goalContext : null,
+      examName: examName,
       syllabusUnitTitles: syllabusUnitTitles ?? const [],
       topicResolutionBlock: contextBlock,
     );
@@ -617,6 +631,8 @@ class LearningOrchestrator {
     required String moduleSummary,
     String? youtubeVideoId,
     List<PathResourceData> resources = const [],
+    String? learnerNote,
+    String? pathId,
   }) async {
     await NetworkService.instance.ensureConnected();
     await aiPipeline.ensureTokenBudget();
@@ -665,6 +681,20 @@ class LearningOrchestrator {
       sourceBlock = '';
     }
 
+    var senseBlock = '';
+    var subject = moduleTitle;
+    try {
+      final profile = await learnerRepository.getOrCreateProfile();
+      final sense = await _composeLearningContext(
+        topic: moduleTitle,
+        profile: profile,
+        pathId: pathId,
+        isModule: true,
+      );
+      senseBlock = sense.notesBlock;
+      if (sense.generationTopic.isNotEmpty) subject = sense.generationTopic;
+    } catch (_) {}
+
     final userPrompt = '''
 Write structured study notes for this learning module as Markdown.
 $groundingRules
@@ -682,25 +712,65 @@ Use this Markdown structure:
 Return a single JSON object only:
 {"notes":"# Module overview\\n..."}
 
-Module title: $moduleTitle
+${senseBlock}Module title: $subject
 Existing summary: ${moduleSummary.isEmpty ? '(empty)' : moduleSummary}
 ${usedTranscript ? '' : 'Resources:\n$resourceBlock'}
 $sourceBlock
 ''';
 
-    final raw = await llmManager.completeJson(
-      userPrompt: userPrompt,
-      systemPrompt:
-          'You are a study coach. Respond with a single valid JSON object only. No markdown fences around the JSON.',
-      recordBuiltinQuota: true,
-      validateContent: (content) => _parseModuleNotesResult(content) != null,
-    );
+    final complaint = learnerNote?.trim() ?? '';
+    final prompt = complaint.isEmpty
+        ? userPrompt
+        : '$userPrompt\n\nThe learner said this module has a problem: $complaint\n'
+            'Rewrite the notes so that problem is fixed. Stay on "$subject".';
+    try {
+      final raw = await llmManager.completeJson(
+        userPrompt: prompt,
+        systemPrompt:
+            'You are a study coach. Respond with a single valid JSON object only. No markdown fences around the JSON.',
+        recordBuiltinQuota: true,
+      );
+      return ModuleNotesResult(
+        notes: _notesFromModel(raw, subject, moduleSummary),
+        usedTranscript: usedTranscript,
+      );
+    } on NoInternetException {
+      rethrow;
+    } on BuiltInQuotaExceededException {
+      rethrow;
+    } catch (_) {
+      return ModuleNotesResult(
+        notes: _fallbackNotes(subject, moduleSummary),
+        usedTranscript: false,
+      );
+    }
+  }
+
+  static String _notesFromModel(String raw, String title, String summary) {
     final parsed = _parseModuleNotesResult(raw);
-    final notes = parsed?.notes ?? _stripLeakage(raw.trim());
-    return ModuleNotesResult(
-      notes: notes,
-      usedTranscript: usedTranscript,
-    );
+    if (parsed != null && parsed.notes.length >= 40) return parsed.notes;
+    final stripped = _stripLeakage(raw).trim();
+    if (stripped.startsWith('#') && stripped.length >= 40) return stripped;
+    return _fallbackNotes(title, summary);
+  }
+
+  static String _fallbackNotes(String title, String summary) {
+    final cleanTitle = title.trim().isEmpty ? 'This module' : title.trim();
+    final body = summary.trim().isEmpty
+        ? '$cleanTitle is the lesson. Watch the video in this module, then take the quiz.'
+        : summary.trim();
+    return '''
+# Module overview
+$body
+
+## Key takeaways
+- Stay on $cleanTitle.
+- Use the video in this module, then check yourself with the quiz.
+
+## What to practice next
+- Pause the video once and write one example in your own words.
+- Take the module quiz.
+''';
   }
 
   static ModuleNotesResult? _parseModuleNotesResult(String raw) {
@@ -741,7 +811,21 @@ $sourceBlock
     final nonEmpty = texts.where((t) => t.trim().isNotEmpty).toList();
     if (nonEmpty.isEmpty) return '';
     final profile = LearningDomains.profileForGoal(nonEmpty);
-    return 'PRACTICE STYLE (${profile.label}): ${profile.promptGuidance}';
+    return 'PRACTICE STYLE (${profile.label}): ${profile.promptGuidance} '
+        'Any passage, dialogue, or code a question depends on goes in that question\'s "stimulus" field (kind passage or transcript; code as kind passage), never inside "text". A question must not say "read", "listen to", or "the code below" unless that material is in its stimulus.';
+  }
+
+  /// Exam label for paper-style quizzes. Prefer the exam field, then a goal
+  /// that names IELTS or a similar test, so a submodule such as
+  /// "Advanced English" is still written as that paper.
+  String? _languageExamName(LearnerProfile profile, LearningContext context) {
+    final named = profile.goalContext.trim();
+    if (named.isNotEmpty) return named;
+    if (LanguageExamResources.matches(context.goal)) return context.goal;
+    for (final goal in learnerRepository.goalsOf(profile)) {
+      if (LanguageExamResources.matches(goal)) return goal;
+    }
+    return null;
   }
 
   Future<LearningContext> _composeLearningContext({

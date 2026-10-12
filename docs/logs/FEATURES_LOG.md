@@ -1,5 +1,55 @@
 # Features Log
 
+## 2026-10-12 - Chat can edit the career skill matrix
+
+- **Type:** feature
+- **Area:** chat, career
+- **Files:** `lib/core/services/agentic/skill_matrix_editor.dart`, `lib/data/local/repositories/goal_progress_repository.dart`, `lib/data/remote/ai/chat_service.dart`, `lib/data/remote/ai/chat_reply_result.dart`, `lib/features/chat/presentation/chat_screen.dart`, `test/skill_matrix_editor_test.dart`, `docs/BACKLOG.md`
+- **Problem / Goal:** Chat could correct an exam syllabus, and the career skill matrix was still a list the learner could not correct from the conversation.
+- **Solution:** When a skill matrix exists, chat can add, remove, rename, or reorder up to six skills. A new skill can be technical, behavioral, tool, or domain. The change is applied with the reply and can be undone, including after a restart. A rename keeps the current level and the role. The last skill cannot be removed. On an org or domain goal, a new or renamed title has to pass the goal check. The exam syllabus is left alone.
+- **Regression risks:** Syllabus edits and path edits keep their own snapshots. A skill edit does nothing when there is no matrix. Weights are scaled back to 1 after an add or remove.
+- **Verified:** `flutter test test/skill_matrix_editor_test.dart` and analyzer on the touched files. Not checked on a device.
+
+## 2026-10-12 - Chat can edit the exam syllabus
+
+- **Type:** feature
+- **Area:** chat, exam
+- **Files:** `lib/core/services/agentic/syllabus_editor.dart`, `lib/data/local/repositories/goal_progress_repository.dart`, `lib/data/remote/ai/chat_service.dart`, `lib/data/remote/ai/chat_reply_result.dart`, `lib/features/chat/presentation/chat_screen.dart`, `lib/core/providers/app_providers.dart`, `test/syllabus_editor_test.dart`, `docs/BACKLOG.md`
+- **Problem / Goal:** Chat could change a learning path, and the exam syllabus was still a list the learner could not correct from the conversation.
+- **Solution:** When an exam syllabus exists, chat can add, remove, rename, or reorder up to six units. The change is applied with the reply and can be undone, including after a restart. A rename keeps that unit's mastery. The last unit cannot be removed. On an org or domain goal, a new or renamed title has to pass the goal check, so a person-name unit is refused. The career skill matrix is unchanged.
+- **Regression risks:** Path edits still use their own snapshot. A syllabus edit does nothing when there is no syllabus. Weights are scaled back to 1 after an add or remove.
+- **Verified:** `flutter test test/syllabus_editor_test.dart` and analyzer on the touched files. Not checked on a device.
+
+## 2026-10-12 - Weekly XP against your own last four weeks
+
+- **Type:** feature
+- **Area:** home, gamification
+- **Files:** `lib/core/services/progression.dart`, `lib/data/local/repositories/stats_repository.dart`, `lib/shared/widgets/dashboard/progression_strip.dart`, `test/progression_and_quick_question_test.dart`, `docs/BACKLOG.md`
+- **Problem / Goal:** The habit loop had a streak and a level, and no sense of whether this week was ahead of the learner's own recent weeks.
+- **Solution:** Home adds one line under the streak: this week's XP and its place among the last five weeks. A week starts on Monday. Quizzes and quick questions use the same XP weights as the level. The line stays hidden until one of those weeks has XP. Other people are not on the board.
+- **Regression risks:** Sunday's XP counts toward the week that began the previous Monday. A tie for the highest week is 1st. Lifetime XP and the level are unchanged.
+- **Verified:** `flutter test test/progression_and_quick_question_test.dart` and analyzer on the touched files. Not checked on a device.
+
+## 2026-10-12 - Path completion card and four starter paths
+
+- **Type:** feature
+- **Area:** learn
+- **Files:** `lib/core/personalization/starter_paths.dart`, `lib/features/learn/presentation/learn_screen.dart`, `lib/features/learn/presentation/path_detail_screen.dart`, `test/starter_paths_test.dart`, `docs/BACKLOG.md`
+- **Problem / Goal:** A finished path had no shareable practice card, and a new learner waited on a generation before any path existed.
+- **Solution:** A completed path offers Share completion: title, module count, streak when there is one, and the line "Practice record, not a certificate." Learn, when there is no active path, offers IELTS, coding interview, fitness, or drawing saved on the device. A matching goal opens that one pack. NEET and other goals see all four, and generating a path is still there.
+- **Regression risks:** Starting a pack is refused when an active path already exists. Starter modules have no video id, so the path player searches one. A goal that is not one of the four still sees every pack.
+- **Verified:** `flutter test test/starter_paths_test.dart` and analyzer on the touched files. No phone was connected, so the Learn screen was not opened on a device.
+
+## 2026-10-12 - Report a problem, play the path video, quiz from that video
+
+- **Type:** feature
+- **Area:** learn, quiz, video, agentic
+- **Files:** `lib/shared/widgets/report_issue_button.dart`, `lib/shared/widgets/in_app_youtube_player.dart`, `lib/features/learn/presentation/path_detail_screen.dart`, `lib/features/learn/presentation/daily_content_detail_screen.dart`, `lib/features/learn/presentation/resource_webview_screen.dart`, `lib/features/learn/presentation/video_search_screen.dart`, `lib/features/quiz/presentation/quiz_play_screen.dart`, `lib/features/quiz/presentation/results_screen.dart`, `lib/data/remote/ai/learning_orchestrator.dart`, `lib/core/services/generation_job_service.dart`, `docs/BACKLOG.md`
+- **Problem / Goal:** The learner could not tell the app that a quiz, article, video, or path module was wrong and have it fixed. Daily pack and learning path offered only a YouTube search. The path had a separate image-share icon.
+- **Solution:** Report sits on the quiz, the results, an article, the daily video, and each path module. The note rewrites the quiz, replaces the video, or rewrites the module notes. When a video id is missing or will not play, the daily pack and the path find an embeddable video and play it in the app. Search on YouTube is a button under the player. Quiz from this video writes a quiz from the captions when they exist, otherwise from the title. Share as image is inside the path share button. Agentic leftovers were reordered: this work first, then path-edit undo and exam syllabi, then leagues, with the AGP upgrade kept as its own build pass.
+- **Regression risks:** A report on an article starts a replacement quiz. It does not edit the article page. A video report replaces the video, and also starts a quiz only when the note mentions a quiz or a question. The video finder screen does not add a second search button under its player. A quiz grounded in a caption uses the first 6,000 characters.
+- **Verified:** `flutter analyze` on the touched Dart files, no issues. Not checked on a device.
+
 ## 2026-10-11 - NVIDIA multimodal tutor: photo questions, voice input, read-aloud, semantic library search, safety guard, cloud OCR fallback
 
 - **Type:** feature
@@ -7,7 +57,7 @@
 - **Files:** `lib/core/services/nvidia/` (`nvidia_ai_config.dart`, `nvidia_client.dart`, `image_prep.dart`, `vision_service.dart`, `cloud_ocr_service.dart`, `content_safety_service.dart`), `lib/data/vector/semantic_index.dart`, `lib/data/vector/knowledge_vector_store.dart`, `lib/core/ai_platform/rag_context_builder.dart`, `lib/data/local/repositories/knowledge_repository.dart`, `lib/core/providers/app_providers.dart`, `lib/data/remote/ai/chat_service.dart`, `lib/features/chat/presentation/chat_screen.dart`, `lib/features/library/presentation/camera_scan_screen.dart`, `lib/core/router/app_router.dart`, `lib/core/services/interview_tts_service.dart`, `lib/core/services/built_in_ai_config.dart`, `pubspec.yaml` (`image` now direct), `assets/legal/privacy_v1_en.md`, `assets/legal/legal_manifest.json`, `hosting/privacy/index.html`, `docs/BUILT_IN_AI.md`, tests `nvidia_services_test.dart`, `nvidia_live_probe_test.dart`
 - **Problem / Goal:** Owner supplied NVIDIA keys for RAG, image to text, speech, and OCR. Make the tutor multimodal and more agentic.
 - **Solution:** Every candidate model was probed live first; only working, fast ones are used (table in BUILT_IN_AI.md). (1) Chat "+" menu: ask about a photo (camera or gallery), scan pages, upload a file. Photos are resized to 1280px JPEG, then read by the vision model and cloud OCR in parallel; vision gets 30s, otherwise the OCR text is used, then on-device ML Kit (`PhotoReader`). (2) Mic button: record, then NVIDIA Whisper transcribes into the composer. (3) Listen button on replies (on-device TTS, Markdown stripped). (4) Library RAG: local hash matching picks up to 200 candidates, Nemotron embeddings re-score them by meaning; vectors cached on device as Float32 files keyed by chunk id and text hash; new uploads pre-embedded in the background; any failure falls back to the old scores. (5) Chat messages screened by Nemotron content safety in parallel with retrieval (fails open; local firewall still runs). (6) Camera scan: ML Kit first; Nemotron Parse only when the result looks weak and consent allows. (7) Key failover client across five keys. (8) Built-in fallback model replaced (old one end of life).
-- **Regression risks:** Photo questions depend on a congested free-tier vision model; expect the text-only fallback often (live run: fell back at 30s, still correct). Semantic search and cloud OCR only run with the "send library content to AI providers" consent on. A chat message is sent to NVIDIA for the safety check even for BYOK users (now disclosed in the privacy policy). The safety check fails open. Semantic cache grows about 8 KB per library chunk and is not yet cleared on "Reset app" or source delete. Mic needs `WHISPER_API_KEY`; transcription was not verified with real speech (silence returned 500). Privacy policy changed: review before publishing.
+- **Regression risks:** Photo questions depend on a congested free-tier vision model; expect the text-only fallback often (live run: fell back at 30s, still correct). Semantic search and cloud OCR only run with the "send library content to AI providers" consent on. A chat message is sent to NVIDIA for the safety check even for BYOK users (now disclosed in the privacy policy). The safety check fails open. Semantic cache grows about 8 KB per library chunk. Clearing it on source delete and Reset app shipped 2026-10-12 (see BUGFIX_LOG). Mic needs `WHISPER_API_KEY`; transcription was not verified with real speech (silence returned 500). Privacy policy changed: review before publishing.
 - **Verified:** `flutter analyze` (0 errors), `flutter test` (324 passed, 2 skipped live probes). Live probe through the Dart services: photo reader, cloud OCR, safety (safe and unsafe), semantic ranking all pass. Not checked on a device.
 
 ## 2026-10-11 - Self-healing chat agent, quick question from the notification, streak freezes and XP, any-skill adaptation, in-app video

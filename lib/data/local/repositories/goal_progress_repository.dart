@@ -139,6 +139,74 @@ class GoalProgressRepository {
     });
   }
 
+  /// Writes [units] as the full unit list for one syllabus. Existing units
+  /// with the same uuid keep their row. Units missing from [units] are deleted.
+  /// An empty uuid is assigned. Does not create a syllabus.
+  Future<void> replaceSyllabusUnits({
+    required String syllabusUuid,
+    required List<Map<String, dynamic>> units,
+  }) async {
+    if (units.isEmpty) return;
+    final now = DateTime.now();
+    await _db.writeTxn(() async {
+      final existing = await _db.syllabusUnits
+          .filter()
+          .syllabusUuidEqualTo(syllabusUuid)
+          .findAll();
+      final byUuid = {for (final unit in existing) unit.uuid: unit};
+      final kept = <String>{};
+      for (var i = 0; i < units.length; i++) {
+        final raw = units[i];
+        final title = raw['title']?.toString().trim() ?? '';
+        if (title.isEmpty) continue;
+        var uuid = raw['uuid']?.toString().trim() ?? '';
+        if (uuid.isEmpty) uuid = _uuid.v4();
+        final weight = (raw['weight'] as num?)?.toDouble() ?? (1.0 / units.length);
+        final mastery = (raw['mastery'] as num?)?.toDouble() ?? 0;
+        final keys = raw['topicKeysJson']?.toString() ?? jsonEncode([title]);
+        final practiced = DateTime.tryParse(raw['lastPracticedAt']?.toString() ?? '');
+        final pathId = raw['pathId']?.toString();
+        final prior = byUuid[uuid];
+        if (prior != null) {
+          prior
+            ..title = title
+            ..orderIndex = i
+            ..weight = weight
+            ..mastery = mastery
+            ..topicKeysJson = keys
+            ..pathId = pathId == null || pathId.isEmpty ? null : pathId
+            ..lastPracticedAt = practiced
+            ..updatedAt = now;
+          await _db.syllabusUnits.put(prior);
+        } else {
+          final unit = SyllabusUnit()
+            ..uuid = uuid
+            ..syllabusUuid = syllabusUuid
+            ..title = title
+            ..orderIndex = i
+            ..weight = weight
+            ..mastery = mastery
+            ..topicKeysJson = keys
+            ..pathId = pathId == null || pathId.isEmpty ? null : pathId
+            ..lastPracticedAt = practiced
+            ..updatedAt = now;
+          await _db.syllabusUnits.put(unit);
+        }
+        kept.add(uuid);
+      }
+      for (final unit in existing) {
+        if (!kept.contains(unit.uuid)) {
+          await _db.syllabusUnits.delete(unit.id);
+        }
+      }
+      final syllabus = await _db.syllabus.filter().uuidEqualTo(syllabusUuid).findFirst();
+      if (syllabus != null) {
+        syllabus.updatedAt = now;
+        await _db.syllabus.put(syllabus);
+      }
+    });
+  }
+
   /// Creates or refreshes career skills from goal topic strings for [roleTitle].
   Future<List<CareerSkill>> bootstrapCareerSkills({
     required String roleTitle,
@@ -227,6 +295,72 @@ class GoalProgressRepository {
   Future<void> clearCareerSkills() async {
     await _db.writeTxn(() async {
       await _db.careerSkills.clear();
+    });
+  }
+
+  /// Writes [skills] as the full career matrix. Existing rows with the same
+  /// uuid are updated. Skills missing from [skills] are deleted. An empty
+  /// uuid is assigned. Does not create a matrix when [skills] is empty.
+  Future<void> replaceCareerSkills(List<Map<String, dynamic>> skills) async {
+    if (skills.isEmpty) return;
+    final now = DateTime.now();
+    await _db.writeTxn(() async {
+      final existing = await _db.careerSkills.where().findAll();
+      final byUuid = {for (final skill in existing) skill.uuid: skill};
+      final kept = <String>{};
+      for (var i = 0; i < skills.length; i++) {
+        final raw = skills[i];
+        final title = raw['title']?.toString().trim() ?? '';
+        if (title.isEmpty) continue;
+        var uuid = raw['uuid']?.toString().trim() ?? '';
+        if (uuid.isEmpty) uuid = _uuid.v4();
+        final category = raw['category']?.toString().trim().toLowerCase() ?? '';
+        final prior = byUuid[uuid];
+        if (prior != null) {
+          prior
+            ..roleTitle = raw['roleTitle']?.toString().trim().isNotEmpty == true
+                ? raw['roleTitle'].toString().trim()
+                : prior.roleTitle
+            ..title = title
+            ..category = const {'technical', 'behavioral', 'tool', 'domain'}.contains(category)
+                ? category
+                : prior.category
+            ..targetLevel = (raw['targetLevel'] as num?)?.toDouble() ?? prior.targetLevel
+            ..currentLevel = (raw['currentLevel'] as num?)?.toDouble() ?? prior.currentLevel
+            ..evidenceTopic = raw['evidenceTopic']?.toString().trim().isNotEmpty == true
+                ? raw['evidenceTopic'].toString().trim()
+                : title
+            ..orderIndex = i
+            ..weight = (raw['weight'] as num?)?.toDouble() ?? prior.weight
+            ..updatedAt = now;
+          await _db.careerSkills.put(prior);
+        } else {
+          final skill = CareerSkill()
+            ..uuid = uuid
+            ..roleTitle = raw['roleTitle']?.toString().trim().isNotEmpty == true
+                ? raw['roleTitle'].toString().trim()
+                : 'Target role'
+            ..title = title
+            ..category = const {'technical', 'behavioral', 'tool', 'domain'}.contains(category)
+                ? category
+                : 'technical'
+            ..targetLevel = (raw['targetLevel'] as num?)?.toDouble() ?? 0.8
+            ..currentLevel = (raw['currentLevel'] as num?)?.toDouble() ?? 0
+            ..evidenceTopic = raw['evidenceTopic']?.toString().trim().isNotEmpty == true
+                ? raw['evidenceTopic'].toString().trim()
+                : title
+            ..orderIndex = i
+            ..weight = (raw['weight'] as num?)?.toDouble() ?? 1
+            ..updatedAt = now;
+          await _db.careerSkills.put(skill);
+        }
+        kept.add(uuid);
+      }
+      for (final skill in existing) {
+        if (!kept.contains(skill.uuid)) {
+          await _db.careerSkills.delete(skill.id);
+        }
+      }
     });
   }
 

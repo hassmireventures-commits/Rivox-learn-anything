@@ -102,6 +102,7 @@ class GenerationJobService extends ChangeNotifier {
     int? moduleIndex,
     LearningPatternContext? learningPattern,
     String? generationMode,
+    String? groundingText,
   }) async {
     _ensureIdle();
     final seq = ++_jobSeq;
@@ -133,6 +134,7 @@ class GenerationJobService extends ChangeNotifier {
         moduleIndex: moduleIndex,
         learningPattern: learningPattern,
         generationMode: generationMode,
+        groundingText: groundingText,
       );
       if (seq != _jobSeq) return;
       final route = pathId != null && moduleIndex != null

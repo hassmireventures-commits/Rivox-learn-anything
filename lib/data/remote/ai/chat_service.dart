@@ -12,8 +12,11 @@ import '../../../core/services/open_knowledge/open_knowledge_service.dart';
 import '../../local/models/chat_message.dart';
 import '../../../core/personalization/learning_domain.dart';
 import '../../../core/services/agentic/learning_plan_editor.dart';
+import '../../../core/services/agentic/skill_matrix_editor.dart';
+import '../../../core/services/agentic/syllabus_editor.dart';
 import '../../../core/services/nvidia/content_safety_service.dart';
 import '../../local/repositories/chat_repository.dart';
+import '../../local/repositories/goal_progress_repository.dart';
 import '../../local/repositories/learner_repository.dart';
 import '../../local/repositories/quiz_repository.dart';
 import 'ai_output_gate.dart';
@@ -38,12 +41,14 @@ class ChatService {
     required ChatRepository chatRepository,
     required QuizRepository quizRepository,
     LearnerRepository? learnerRepository,
+    GoalProgressRepository? goalProgressRepository,
     ContentSafetyService? safety,
   })  : _llm = llmManager,
         _pipeline = aiPipeline,
         _chatRepository = chatRepository,
         _quizRepository = quizRepository,
         _learnerRepository = learnerRepository,
+        _goalProgress = goalProgressRepository,
         _safety = safety ?? ContentSafetyService();
 
   final ContentSafetyService _safety;
@@ -56,6 +61,9 @@ class ChatService {
   /// Optional so tests and older call sites keep working; without it the
   /// agent simply gets no learning-plan section and cannot edit the path.
   final LearnerRepository? _learnerRepository;
+
+  /// Optional. When set, the prompt lists the exam syllabus so chat can edit it.
+  final GoalProgressRepository? _goalProgress;
 
   /// Most-recent completed quizzes folded into learning-history context.
   static const int kLearningHistoryRecentQuizzes = 5;
@@ -193,15 +201,39 @@ class ChatService {
       'say exactly what it means for their goal, e.g. "Advanced English" in '
       'an IELTS path becomes "Advanced English for IELTS: vocabulary and '
       'grammar"). Max ${PathEditPlan.maxOps} ops; keep at least one module. '
-      '(2) "action":"fixQuiz" with "fixQuizId" (an id from the list, '
-      'exactly) and "quizTopic" (the corrected, unambiguous topic tied to '
-      'their goal) when the learner says a quiz was irrelevant, wrong, or '
-      'about the wrong thing. The app removes that quiz from history and '
-      'builds a correct replacement after one tap. You may combine (1) and '
-      '(2) in one reply: put the quiz fix in "action" and the path edit in '
-      '"pathEdit". "reply" says plainly what you changed and why, in one or '
-      'two sentences. Never claim a fix you did not put in these fields, '
-      'and never invent module numbers or quiz ids.'
+      '(2) "action":"fixQuiz" whenever the learner asks you to fix, replace, '
+      'or correct a quiz, or says a quiz was wrong, irrelevant, or about '
+      'the wrong thing. You CAN fix it: the app deletes that quiz and builds '
+      'a replacement from their complaint. Never reply that you cannot fix '
+      'a quiz, and never only tell them to open another screen. '
+      '"fixQuizId" is an id from the recent-quizzes list when you know it; '
+      'if you are unsure, omit it and the app uses the quiz they mean, or '
+      'the most recent one. "quizTopic" is the corrected topic tied to '
+      'their goal (not the mistake). "fixNote" repeats what was wrong, in '
+      'their words. You may combine (1) and (2) in one reply: put the quiz '
+      'fix in "action" and the path edit in "pathEdit". "reply" says what '
+      'you will replace and why, in one or two sentences, and that they can '
+      'tap Fix it. Never invent module numbers or quiz ids. '
+      '(3) "syllabusEdit": {"reason": "...", "ops": [...]} changes the exam '
+      'syllabus listed below. The app applies it immediately and offers Undo. '
+      'ops: {"op":"remove","unit":N}, {"op":"add","title":"...","unit":N} '
+      '(omit unit to append), {"op":"rename","unit":N,"title":"..."}, '
+      '{"op":"move","unit":N,"toUnit":M}. Unit numbers are the ones in that '
+      'list, counted before any of your ops. Use it when the learner asks to '
+      'add, drop, rename, or reorder exam syllabus units, or when a unit is '
+      'clearly off the exam. Max ${SyllabusEditPlan.maxOps} ops; keep at least '
+      'one unit. Do not use it for the learning path or the skill matrix. '
+      '(4) "skillEdit": {"reason": "...", "ops": [...]} changes the career '
+      'skill matrix listed below. The app applies it immediately and offers '
+      'Undo. ops: {"op":"remove","skill":N}, {"op":"add","title":"...",'
+      '"skill":N,"category":"technical"|"behavioral"|"tool"|"domain"} (omit '
+      'skill to append; category defaults to technical), {"op":"rename",'
+      '"skill":N,"title":"..."}, {"op":"move","skill":N,"toSkill":M}. Skill '
+      'numbers are the ones in that list, counted before any of your ops. '
+      'Use it when the learner asks to add, drop, rename, or reorder skills, '
+      'or when a skill is clearly off the role. Max ${SkillEditPlan.maxOps} '
+      'ops; keep at least one skill. Do not use it for the learning path or '
+      'the exam syllabus.'
       '\n\n'
       'SUGGESTIONS: optionally add "suggestions", up to '
       '${ChatSuggestedReplies.max} short follow-ups (under 60 characters '
@@ -219,9 +251,12 @@ class ChatService {
       '"navigateTo": "...", "inlineQuiz": {"topic": "...", "questions": '
       '[{"question": "...", "options": ["...", "...", "..."], '
       '"answerIndex": 0, "explanation": "..."}]}, "pathEdit": {"reason": '
-      '"...", "ops": [...]}, "fixQuizId": "...", "suggestions": ["..."]}. '
+      '"...", "ops": [...]}, "syllabusEdit": {"reason": "...", "ops": [...]}, '
+      '"skillEdit": {"reason": "...", "ops": [...]}, '
+      '"fixQuizId": "...", "fixNote": "...", '
+      '"suggestions": ["..."]}. '
       'Use "action":"none" and omit the quiz*/path*/video*/navigateTo/'
-      'inlineQuiz/pathEdit/fixQuizId fields for ordinary answers. Omit '
+      'inlineQuiz/pathEdit/syllabusEdit/skillEdit/fixQuizId fields for ordinary answers. Omit '
       'whichever fields do not '
       'apply to your chosen action. "reply" may use light Markdown (bold, '
       'short bullet lists, inline code) when it genuinely helps. No extra '
@@ -466,6 +501,28 @@ class ChatService {
           hasContent = true;
         }
       }
+      final progress = _goalProgress;
+      if (progress != null) {
+        final syllabus = await progress.activeSyllabus();
+        if (syllabus != null) {
+          final units = await progress.unitsFor(syllabus.uuid);
+          if (units.isNotEmpty) {
+            buffer.writeln('\nExam syllabus: "${syllabus.title}"');
+            for (var i = 0; i < units.length; i++) {
+              buffer.writeln('  ${i + 1}. ${units[i].title}');
+            }
+            hasContent = true;
+          }
+        }
+        final skills = await progress.allCareerSkills();
+        if (skills.isNotEmpty) {
+          buffer.writeln('\nCareer skill matrix for "${skills.first.roleTitle}":');
+          for (var i = 0; i < skills.length; i++) {
+            buffer.writeln('  ${i + 1}. ${skills[i].title} (${skills[i].category})');
+          }
+          hasContent = true;
+        }
+      }
       final recent = await _quizRepository.getRecent(limit: kLearningPlanRecentQuizzes);
       if (recent.isNotEmpty) {
         buffer.writeln('Recent quizzes (id: topic, score):');
@@ -520,6 +577,8 @@ class ChatService {
     ChatProposedAction? action;
     ChatInlineQuiz? inlineQuiz;
     PathEditPlan? pathEdit;
+    SyllabusEditPlan? syllabusEdit;
+    SkillEditPlan? skillEdit;
     var suggestions = const <String>[];
     try {
       final normalized = AiOutputGate.normalizeJsonText(raw);
@@ -534,11 +593,18 @@ class ChatService {
           // Like inlineQuiz, accepted alongside any action (a quiz fix and
           // a path edit often come together).
           pathEdit = PathEditPlan.fromJson(decoded[ChatReplyResult.pathEditKey]);
+          syllabusEdit = SyllabusEditPlan.fromJson(decoded[ChatReplyResult.syllabusEditKey]);
+          skillEdit = SkillEditPlan.fromJson(decoded[ChatReplyResult.skillEditKey]);
           if (kind == 'fixQuiz') {
-            final quizId = decoded['fixQuizId']?.toString().trim();
-            final topic = decoded['quizTopic']?.toString().trim();
-            if (quizId != null && quizId.isNotEmpty && topic != null && topic.isNotEmpty) {
-              action = ChatProposedAction.fixQuiz(topic: topic, quizId: quizId);
+            final quizId = decoded['fixQuizId']?.toString().trim() ?? '';
+            final topic = decoded['quizTopic']?.toString().trim() ?? '';
+            final note = decoded['fixNote']?.toString().trim();
+            if (quizId.isNotEmpty || topic.isNotEmpty) {
+              action = ChatProposedAction.fixQuiz(
+                topic: topic.isEmpty ? 'Quiz' : topic,
+                quizId: quizId,
+                learnerNote: note == null || note.isEmpty ? null : note,
+              );
             }
           } else if (kind == 'proposeQuiz') {
             final topic = decoded['quizTopic']?.toString().trim();
@@ -581,6 +647,8 @@ class ChatService {
       action: action,
       inlineQuiz: inlineQuiz,
       pathEdit: pathEdit,
+      syllabusEdit: syllabusEdit,
+      skillEdit: skillEdit,
       suggestions: suggestions,
       sources: sources,
     );

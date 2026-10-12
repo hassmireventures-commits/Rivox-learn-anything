@@ -60,13 +60,13 @@ Agents: read this file with `docs/PROJECT_LOG.md` before starting a listed item.
 | B52 | Adapt practice and wording to any field (fitness, DIY, art, game dev, coding, ...) | done (2026-10-11, v1) | agentic, personalization | Must have |
 | B53 | In-app video finder and player (no hand-off to the YouTube app) | done (2026-10-11) | learn, video | Must have |
 | B54 | Google Sign-In on Play installs: register Play App Signing SHA-1 | done (2026-10-11, verified on a Play install) | auth, platform | Must have |
-| B55 | ASO repositioning as "AI Tutor and Study Planner" | done (2026-10-11, listing copy; Play Console steps pending) | aso, marketing | Must have |
+| B55 | ASO repositioning as "AI Tutor and Study Planner" | done (2026-10-12, Play Console updated) | aso, marketing | Must have |
 | B56 | Website: AI-tutor positioning and agentic-era articles | done (2026-10-11) | hosting, seo, content | Should have |
 | B57 | Leagues lite: weekly XP board (self first, friends later) | backlog (proposed 2026-10-11) | gamification | Could have |
 | B58 | Shareable path completion card | backlog (proposed 2026-10-11) | gamification, sharing | Should have |
 | B59 | NVIDIA multimodal tutor: photo questions, voice input, read-aloud, semantic RAG, safety guard, cloud OCR fallback | done (2026-10-11) | ai, chat, library | Must have |
 | B60 | Move NVIDIA calls behind a server proxy; rotate shared keys | backlog (proposed 2026-10-11) | ai, security, infra | Must have (before scale) |
-| B61 | Clear the semantic vector cache on source delete and Reset app | backlog (proposed 2026-10-11) | library, privacy | Should have |
+| B61 | Clear the semantic vector cache on source delete and Reset app | done (2026-10-12) | library, privacy | Should have |
 
 ---
 
@@ -613,7 +613,7 @@ Source: owner feedback 2026-10-11 (hallucinated IELTS module quiz, chat agent th
 - **MoSCoW:** Must have
 - **Why it exists:** An IELTS path module titled "Advanced English" produced a quiz about the Advance automobile. The module title was sent alone to Wikipedia, whose top hit was "Advance (English automobile)", and the language-exam rules did not apply because the title named no IELTS section.
 - **Shipped:** `LearningContext` composes goal, path focus, and module before lookup and prompting. A module quiz becomes "Advanced English (IELTS)", which also turns on the IELTS paper rules; the prompt says to read the module in the goal's sense and ignore reference text about another sense. `OpenKnowledgeService` now takes the first Wikipedia hit whose title is about the topic's own words, not the top hit.
-- **Still out of scope:** Module notes and resources still use the module title on its own.
+- **Follow-through 2026-10-12:** Module notes, the in-app video search, and the resource check now use the goal and the path with the module title. A title such as "Advanced English" on an IELTS path is looked up as that exam, not as a different meaning of the words.
 
 ### B48 - Self-healing chat agent
 
@@ -622,7 +622,7 @@ Source: owner feedback 2026-10-11 (hallucinated IELTS module quiz, chat agent th
 - **MoSCoW:** Must have
 - **Why it exists:** The chat found a bad quiz but could only say "open History". The agent must fix what it finds.
 - **Shipped:** Chat sees the active path (numbered modules, current one marked) and recent quizzes with ids. `editPath` (add, remove, rename, move; max 6 ops) is applied immediately with Undo (`LearningPlanEditor`, snapshot-based, never fewer than one module, progress pointer follows the learner's module). `fixQuiz` replaces a broken quiz after one tap with the corrected topic, keeping its module link, and deletes the broken one only after the replacement exists.
-- **Still out of scope:** Undo after an app restart (the card still shows what changed). Editing exam syllabi and career skill matrices.
+- **Shipped 2026-10-12, still on the chat message:** exam syllabus edits and career skill-matrix edits (add, remove, rename, reorder, Undo after a restart). Path-edit undo after a restart shipped the same day.
 
 ### B49 - In-chat quiz forms
 
@@ -645,10 +645,18 @@ Source: owner feedback 2026-10-11 (hallucinated IELTS module quiz, chat agent th
 - **Shipped:** `LearningDomains` classifies the goal (language, exam, coding, game dev, art, music, fitness, DIY, cooking, business, academic, general). Quiz, path, and chat prompts get the field's practice style (form cues and safety for fitness, tool and safety scenarios for DIY, code reading for coding, and so on). Chat starters and the Home strip icon follow the field. No new screens.
 - **Still out of scope:** Field-specific starter paths (see competitor analysis, next bets).
 
+### Building now (2026-10-12, afternoon)
+
+Source already has the morning tutor work (B59 report-and-fix, chat quiz repair, B53 in-app video plus a quiz from the video, module notes that still appear, image share inside the share button). It is not on the Play build from 2 Oct. See [COMPETITOR_ANALYSIS_2026-10-12](reviews/COMPETITOR_ANALYSIS_2026-10-12.md).
+
+Rest of today: phone pass still open (no handset was connected). Shipped in source: **B58** completion card, four starter paths, path-edit undo after a restart, and one monthly streak repair.
+
+Still later: a friends board on top of accounts, B45 AGP 9. The personal weekly XP line shipped with B57. Exam syllabus edits, career skill-matrix edits, and anchored module notes and videos shipped the same afternoon.
+
 ### B53 - In-app video finder and player
 
-- **Status:** done (2026-10-11)
-- **Shipped:** `/video?q=` screen finds embeddable, on-topic videos and plays them in the existing in-app player, with alternatives and a "not relevant" button. Chat's video chip and every missing or failed module video use it.
+- **Status:** done (2026-10-11); follow-through 2026-10-12
+- **Shipped:** `/video?q=` screen finds embeddable, on-topic videos and plays them in the existing in-app player, with alternatives and a "not relevant" button. Chat's video chip and every missing or failed module video use it. On 2026-10-12 the daily pack and the learning path play that video in place when the saved id is missing, with Search on YouTube under the player and a quiz from the video.
 - **Config:** `YOUTUBE_API_KEY` (YouTube Data API v3) is set in `tool/.local_dart_defines.json` and as a GitHub secret (2026-10-11, verified with a live search). Release builds use the official API. A build without it falls back to the public results page, which can break and is outside the API terms.
 
 ### B54 - Google Sign-In on Play installs
@@ -660,7 +668,7 @@ Source: owner feedback 2026-10-11 (hallucinated IELTS module quiz, chat agent th
 
 ### B55 - ASO as "AI Tutor and Study Planner"
 
-- **Status:** done (listing copy 2026-10-11); Play Console steps pending. See `docs/store/LISTING.md`.
+- **Status:** done (listing copy 2026-10-11; Play Console updated 2026-10-12). See `docs/store/LISTING.md`.
 
 ### B56 - Website: AI tutor positioning and agentic-era articles
 
@@ -668,10 +676,16 @@ Source: owner feedback 2026-10-11 (hallucinated IELTS module quiz, chat agent th
 
 ### B57 - Leagues lite
 
-- **Status:** backlog (proposed 2026-10-11) | **MoSCoW:** Could have
-- **Idea:** Weekly XP compared with your own last four weeks first (no accounts), friends board later on top of B13 accounts.
+- **Status:** done for the personal board (2026-10-12) | **MoSCoW:** Could have
+- **Shipped:** Home shows this week's XP and its place among the learner's own last five weeks (this week plus the previous four). Weeks start on Monday. No accounts.
+- **Still later:** A friends board, on top of accounts.
 
 ### B58 - Shareable path completion card
 
-- **Status:** backlog (proposed 2026-10-11) | **MoSCoW:** Should have
-- **Idea:** When a path completes, a share image (reuse B28 export) with path title, modules, and streak. Clearly not an accredited certificate.
+- **Status:** done (2026-10-12) | **MoSCoW:** Should have
+- **Shipped:** Share as image is inside the path share button. When a path is complete, Share completion writes an image with the title, modules finished, and streak, and it says it is a practice record, not a certificate.
+
+### B59 - Report a problem and fix it
+
+- **Status:** done (2026-10-12) | **MoSCoW:** Must have
+- **Shipped:** A report control on the quiz, the results, an article, the daily pack video, and a path module. The note is applied: a quiz is rewritten, a video is replaced, or the module notes are rewritten with the complaint in the prompt.

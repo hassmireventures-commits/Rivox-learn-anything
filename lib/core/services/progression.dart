@@ -120,3 +120,48 @@ class Progression {
     return LevelState(level: level, xpIntoLevel: remaining, xpForNext: levelStep * level);
   }
 }
+
+/// This week's XP against the learner's own previous four weeks.
+/// Weeks start on Monday. No other accounts are involved.
+class SelfLeague {
+  const SelfLeague({
+    required this.thisWeek,
+    required this.previous,
+    required this.place,
+  });
+
+  final int thisWeek;
+
+  /// Most recent previous week first. Always four values, zeros included.
+  final List<int> previous;
+
+  /// 1 when this week is at least tied for the highest of the five.
+  final int place;
+
+  bool get visible => thisWeek > 0 || previous.any((xp) => xp > 0);
+
+  static DateTime weekStart(DateTime value) {
+    final day = DateTime(value.year, value.month, value.day);
+    return day.subtract(Duration(days: day.weekday - 1));
+  }
+
+  static SelfLeague fromDatedXp(
+    Iterable<({DateTime at, int xp})> events, {
+    DateTime? today,
+  }) {
+    final start = weekStart(today ?? DateTime.now());
+    final buckets = <DateTime, int>{};
+    for (final event in events) {
+      if (event.xp <= 0) continue;
+      final key = weekStart(event.at);
+      buckets[key] = (buckets[key] ?? 0) + event.xp;
+    }
+    final current = buckets[start] ?? 0;
+    final previous = <int>[
+      for (var i = 1; i <= 4; i++)
+        buckets[DateTime(start.year, start.month, start.day - (7 * i))] ?? 0,
+    ];
+    final better = previous.where((xp) => xp > current).length;
+    return SelfLeague(thisWeek: current, previous: previous, place: better + 1);
+  }
+}

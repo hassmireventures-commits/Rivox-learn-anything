@@ -77,7 +77,7 @@ Future<void> initializeOptionalServices() async {
         AppLogger.crashSink = (tag, message, {error, stack, extras}) {
           final extrasMap = <String, Object>{
             'tag': tag,
-            if (extras != null) ...extras,
+            ...?extras,
           };
           FirebaseCrashlytics.instance.recordError(
             error ?? message,
