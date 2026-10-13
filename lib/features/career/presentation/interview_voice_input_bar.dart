@@ -130,7 +130,9 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
     _stopElapsedTimer();
     _stopCoachingTimer();
     try {
-      final text = await widget.stt.stopLiveTranscription();
+      final text = await widget.stt.stopAndTranscribe(
+        language: BuiltInWhisperConfig.interviewLanguage,
+      );
       if (!mounted) return;
       setState(() {
         _finalCaption = text;
@@ -145,9 +147,7 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
       }
     } catch (e) {
       if (!mounted) return;
-      final msg = e is UnknownException
-          ? e.message
-          : l10n.interviewVoiceTranscribeFailed;
+      final msg = e is UnknownException ? e.message : '$e';
       _snack(msg);
       setState(() => _liveCaption = '');
     } finally {
@@ -182,13 +182,7 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
     widget.onRecordingStart?.call();
     setState(() => _busy = true);
     try {
-      await widget.stt.startLiveTranscription(
-        language: BuiltInWhisperConfig.interviewLanguage,
-        onPartial: (transcriptSoFar) {
-          if (!mounted) return;
-          setState(() => _liveCaption = transcriptSoFar);
-        },
-      );
+      await widget.stt.startRecording();
       if (mounted) {
         setState(() {
           _recording = true;
@@ -200,9 +194,11 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
         _startCoachingTimer();
       }
     } catch (e) {
-      final msg = e.toString().contains('permission')
-          ? l10n.interviewVoiceMicDenied
-          : l10n.interviewVoiceTranscribeFailed;
+      final msg = e is UnknownException
+          ? e.message
+          : e.toString().toLowerCase().contains('permission')
+              ? l10n.interviewVoiceMicDenied
+              : '$e';
       _snack(msg);
     } finally {
       if (mounted) setState(() => _busy = false);

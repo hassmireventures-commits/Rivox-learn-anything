@@ -31,6 +31,7 @@ class ProposedActionRunner {
     WidgetRef ref,
     ChatProposedAction action, {
     bool skipGenerationPreflight = false,
+    bool handOffToBackground = false,
   }) async {
     if (action.isVideo) {
       // In-app player first (VideoSearchScreen); it only offers the YouTube
@@ -210,18 +211,22 @@ class ProposedActionRunner {
           isBuiltin: isBuiltin,
           questionCount: count,
         );
-        await job.startQuiz(
+        final pending = job.startQuiz(
           topic: generationTopic,
           questionCount: count,
           difficulty: action.difficulty ?? 'medium',
           explanations: explanations,
         );
+        if (handOffToBackground && job.isRunning) job.continueInBackground();
+        await pending;
       } else {
         final modules = GenerationSizing.clampPathModuleCount(
           moduleCount: action.pathModuleCount ?? 6,
           isBuiltin: isBuiltin,
         );
-        await job.startPath(focus: generationTopic, moduleCount: modules);
+        final pending = job.startPath(focus: generationTopic, moduleCount: modules);
+        if (handOffToBackground && job.isRunning) job.continueInBackground();
+        await pending;
       }
     } catch (e) {
       if (!context.mounted) return;

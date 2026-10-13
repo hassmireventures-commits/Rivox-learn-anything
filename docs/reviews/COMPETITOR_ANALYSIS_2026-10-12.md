@@ -38,3 +38,13 @@ If those three are done: one monthly streak repair (an extra quick question rest
 Not today: leagues (B57), path-edit undo after restart, AGP 9, a voice-call tutor, an accredited-looking certificate, usage-access nudges. Play listing experiments stay in `docs/store/LISTING.md`.
 
 A new Play binary waits until the phone pass is clean.
+
+## Still open after 13 Oct
+
+These stay in the backlog:
+
+- Friends and a shared league. Rivox still has only the personal weekly XP line.
+- A credential that looks like a Coursera certificate. The path card stays a practice record.
+- Full-length courses. Paths and the in-app video stay as they are.
+- Offline speech via sherpa-onnx. The spoken call uses the speech engine already in the app.
+

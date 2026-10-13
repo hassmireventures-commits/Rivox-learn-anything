@@ -142,6 +142,13 @@ class StarterPaths {
 
   static const List<StarterPath> packs = [ielts, codingInterview, fitness, drawing];
 
+  /// Packs to offer on Learn. An unmatched goal gets none, so a Scrum Master
+  /// path does not sit next to IELTS, fitness, and drawing.
+  static List<StarterPath> offer(String goal) {
+    final pack = match(goal);
+    return pack == null ? const [] : [pack];
+  }
+
   /// The pack that fits [goal], or null when none of the four is the right start.
   static StarterPath? match(String goal) {
     final text = goal.trim();

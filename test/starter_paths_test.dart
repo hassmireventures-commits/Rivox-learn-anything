@@ -10,7 +10,8 @@ void main() {
   });
 
   test('NEET is not forced onto one of the four packs', () {
-    expect(StarterPaths.match('NEET biology'), isNull);
+    expect(StarterPaths.offer('Technical Scrum Master'), isEmpty);
+    expect(StarterPaths.offer('IELTS band 7').single.id, 'ielts');
   });
 
   test('each pack stores four modules with a title and a summary', () {

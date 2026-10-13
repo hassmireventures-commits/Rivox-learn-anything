@@ -7,11 +7,10 @@ import 'route_path_observer.dart';
 import '../locale/app_localizations_ext.dart';
 import '../services/daily_content_service.dart';
 
-import '../../features/career/presentation/drill_create_screen.dart';
+import '../../features/career/presentation/skill_matrix_screen.dart';
+import '../../features/career/presentation/spoken_practice_screen.dart';
 import '../../features/settings/presentation/backup_settings_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
-import '../../features/career/presentation/voice_interview_hub_screen.dart';
-import '../../features/career/presentation/skill_matrix_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/exam/presentation/mock_create_screen.dart';
 import '../../features/exam/presentation/study_plan_screen.dart';
@@ -276,11 +275,11 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/career/voice-interview',
       pageBuilder: (context, state) =>
-          _pushPage(child: const VoiceInterviewHubScreen(), state: state),
+          _pushPage(child: const SpokenPracticeScreen(), state: state),
     ),
     GoRoute(
       path: '/career/drill/create',
-      pageBuilder: (context, state) => _pushPage(child: const DrillCreateScreen(), state: state),
+      redirect: (context, state) => '/career/voice-interview',
     ),
     GoRoute(
       path: '/settings/providers',

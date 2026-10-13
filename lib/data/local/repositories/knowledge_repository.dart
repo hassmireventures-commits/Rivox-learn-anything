@@ -345,6 +345,20 @@ class KnowledgeRepository {
     return atCompany?.group(1)?.trim();
   }
 
+  /// Text already indexed from the learner's resume. Empty when none is saved.
+  Future<String> resumeExcerpt(String goalMode, {int maxChars = 1500}) async {
+    final sources = await enabledSourcesForGoal(goalMode);
+    final resume = sources.where((s) => s.type == 'resume');
+    if (resume.isEmpty) return '';
+    final chunks = await _db.documentChunks
+        .filter()
+        .sourceUuidEqualTo(resume.first.uuid)
+        .findAll();
+    final text = chunks.map((c) => c.text.trim()).where((c) => c.isNotEmpty).join('\n');
+    if (text.length <= maxChars) return text;
+    return text.substring(0, maxChars);
+  }
+
   Future<bool> hasIndexedType(String goalMode, String type) async {
     final sources = await enabledSourcesForGoal(goalMode);
     return sources.any((s) => s.type == type);

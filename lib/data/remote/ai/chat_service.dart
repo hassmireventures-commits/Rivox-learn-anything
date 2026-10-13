@@ -129,13 +129,18 @@ class ChatService {
       'empty. Keep replies concise (a few sentences, more only if truly '
       'needed). '
       '\n\n'
-      'You can only answer questions with text — you cannot create, add, '
-      'enable, generate, download, or modify anything in the app (no library '
-      'modules, quizzes, learning paths, flashcards, or settings). Never say '
-      'or imply that you have done, made, added, enabled, or set up anything '
-      'for the learner, even if they say "yes" or ask you to. '
+      'You are the front door of Rivox. The learner can ask you to quiz them, '
+      'build or edit a path, fix a bad quiz, edit an exam syllabus or a career '
+      'skill list, find a video, or open a screen. You do not perform those '
+      'inside the reply text. The app does them from the action fields below. '
+      'Path, syllabus, and skill edits apply at once and can be undone. A quiz, '
+      'path, video, or screen opens only after the learner taps the button the '
+      'app draws. Never claim you opened a screen or finished a quiz unless '
+      'that action field is set. A live spoken conversation is the Live button '
+      'on the chat bar. When they ask for a voice interview, set '
+      '"action":"navigate" and "navigateTo":"Voice Interview". '
       '\n\n'
-      'Four exceptions, none of them performed by you, only proposed: '
+      'Proposals, none of them performed inside "reply": '
       'generating a quiz on a topic; generating a learning path on a topic; '
       'a video suggestion on a topic; and navigating to one specific screen '
       'in the app, chosen only from this exact list (use one of these names '
@@ -573,7 +578,8 @@ class ChatService {
     String raw, {
     List<ChatSourceSuggestion> sources = const [],
   }) {
-    final reply = parseReply(raw);
+    final replyText = parseReply(raw);
+    var reply = replyText;
     ChatProposedAction? action;
     ChatInlineQuiz? inlineQuiz;
     PathEditPlan? pathEdit;
@@ -590,6 +596,14 @@ class ChatService {
           // Accepted even without the "inlineQuiz" action tag: models
           // sometimes fill the object but leave "action":"none".
           inlineQuiz = ChatInlineQuiz.fromJson(decoded[ChatInlineQuiz.contextKey]);
+          inlineQuiz ??= ChatInlineQuiz.fromJson(decoded);
+          if (inlineQuiz != null) {
+            final lead = decoded['reply']?.toString().trim() ?? '';
+            if (lead.isEmpty || lead.startsWith('{') || lead.startsWith('[')) {
+              final count = inlineQuiz.questions.length;
+              reply = count == 1 ? 'Here is 1 question.' : 'Here are $count questions.';
+            }
+          }
           // Like inlineQuiz, accepted alongside any action (a quiz fix and
           // a path edit often come together).
           pathEdit = PathEditPlan.fromJson(decoded[ChatReplyResult.pathEditKey]);

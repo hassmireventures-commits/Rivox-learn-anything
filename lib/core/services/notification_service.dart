@@ -20,6 +20,7 @@ import '../../data/local/isar_service.dart';
 import '../../data/local/models/question.dart';
 import '../../data/local/models/quiz_session.dart';
 import '../../data/local/repositories/quiz_repository.dart';
+import 'notification_copy_bandit.dart';
 import 'notification_quick_question.dart';
 import 'daily_content_service.dart';
 import 'daily_content_scheduler.dart';
@@ -241,7 +242,7 @@ class NotificationService {
       final q = pool[d];
       await _plugin.zonedSchedule(
         id: QuickQuestionIds.base + d,
-        title: 'Quick question',
+        title: await _copyTitle('quick', fallback: 'Quick question'),
         body: q.body,
         scheduledDate: at.add(Duration(days: d)),
         notificationDetails: NotificationDetails(
@@ -270,6 +271,33 @@ class NotificationService {
   }
 
   static const streakSaverId = 6200;
+
+  /// Title from the local wording test, or [fallback] if the file cannot be read.
+  Future<String> _copyTitle(String kind, {required String fallback}) async {
+    try {
+      final title = await NotificationCopyStore.instance.pick(kind);
+      if (title.trim().isEmpty) return fallback;
+      return title;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  /// Which wording test a tap belongs to, if any.
+  String? _copyKind(NotificationResponse response) {
+    final id = response.id;
+    if (id == streakSaverId) return 'streak';
+    if (id == dailyContentId) return 'daily';
+    if (id != null &&
+        id >= QuickQuestionIds.base &&
+        id < QuickQuestionIds.base + QuickQuestionIds.daysAhead) {
+      return 'quick';
+    }
+    final payload = response.payload ?? '';
+    if (payload.startsWith(QuickQuestion.payloadPrefix)) return 'quick';
+    if (payload == '/daily-content' || payload.startsWith('/daily-content?')) return 'daily';
+    return null;
+  }
 
   /// Hour (24-h) the streak-saver nudge fires if the learner has a live
   /// streak and nothing done today.
@@ -301,9 +329,13 @@ class NotificationService {
     if (!at.isAfter(now)) return;
     final what = (focus == null || focus.trim().isEmpty) ? '' : ' on ${focus.trim()}';
     final body = 'Your $streak-day streak ends at midnight. One quick question$what keeps it alive.';
+    final title = await _copyTitle(
+      'streak',
+      fallback: streak >= 7 ? 'Protect your $streak-day streak' : 'Keep your streak going',
+    );
     await _plugin.zonedSchedule(
       id: streakSaverId,
-      title: streak >= 7 ? 'Protect your $streak-day streak' : 'Keep your streak going',
+      title: title,
       body: body,
       scheduledDate: at,
       notificationDetails: NotificationDetails(
@@ -392,6 +424,11 @@ class NotificationService {
   }
 
   Future<void> _handleNotificationTap(NotificationResponse response) async {
+    final copyKind = _copyKind(response);
+    final dismissed = response.actionId == 'dismiss' || response.actionId == 'snooze';
+    if (copyKind != null && !dismissed) {
+      unawaited(NotificationCopyStore.instance.recordOpen(copyKind));
+    }
     if (await handleQuickQuestionResponse(_plugin, response)) return;
     if (response.payload?.startsWith(QuickQuestion.payloadPrefix) ?? false) {
       // Body tapped instead of an answer button: open chat for a proper go.
@@ -919,7 +956,11 @@ class NotificationService {
     if (!_initialized) return;
     await requestNotificationPermission();
     final l10n = lookupAppLocalizations(Locale(languageCode ?? 'en'));
-    final t = title ?? l10n.dailyContentReadyTitle;
+    final lang = (languageCode ?? 'en').toLowerCase();
+    final useBandit = title == null && (lang == 'en' || lang.startsWith('en_') || lang.startsWith('en-'));
+    final t = useBandit
+        ? await _copyTitle('daily', fallback: l10n.dailyContentReadyTitle)
+        : (title ?? l10n.dailyContentReadyTitle);
     final b = body ?? l10n.dailyContentReadyBody;
     const route = '/daily-content';
     final snapshotPack = pack ??

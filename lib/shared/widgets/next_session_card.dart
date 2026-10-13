@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/router/app_navigation.dart';
 import '../../core/services/agentic/learner_session_action.dart';
+import '../../core/services/generation_job_service.dart';
 import '../../core/services/agentic/proposed_action_runner.dart';
 import '../../core/theme/app_theme.dart';
 import 'app_card.dart';
@@ -19,6 +20,11 @@ class NextSessionCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final job = ref.watch(generationJobServiceProvider);
+    final building = job.isBusy &&
+        (job.kind == GenerationJobKind.quiz || job.kind == GenerationJobKind.path);
+    final ready = job.pendingReadyRoute;
+    final failed = !job.isBusy && job.errorMessage != null;
     return AppCard(
       color: AppTheme.purpleStart.withValues(alpha: 0.08),
       child: Column(
@@ -41,11 +47,26 @@ class NextSessionCard extends ConsumerWidget {
             session.reason,
             style: theme.textTheme.bodySmall,
           ),
+          if (failed) ...[
+            const SizedBox(height: 8),
+            Text(job.errorMessage!, style: theme.textTheme.bodySmall),
+          ],
           const SizedBox(height: 12),
           PrimaryButton(
-            label: _buttonLabel(session),
-            icon: _buttonIcon(session),
-            onPressed: () => _onTap(context, ref),
+            label: building
+                ? (job.kind == GenerationJobKind.path ? 'Building your path' : 'Building your quiz')
+                : ready != null
+                    ? 'Open'
+                    : _buttonLabel(session),
+            icon: building ? Icons.autorenew_rounded : _buttonIcon(session),
+            onPressed: building
+                ? null
+                : ready != null
+                    ? () {
+                        ref.read(generationJobServiceProvider).clearTerminalState();
+                        context.push(ready);
+                      }
+                    : () => _onTap(context, ref),
           ),
         ],
       ),
@@ -108,7 +129,12 @@ class NextSessionCard extends ConsumerWidget {
       case LearnerSessionKind.suggestPath:
         final proposed = session.toProposedAction();
         if (proposed != null && context.mounted) {
-          await ProposedActionRunner.run(context, ref, proposed);
+          await ProposedActionRunner.run(
+            context,
+            ref,
+            proposed,
+            handOffToBackground: true,
+          );
         }
     }
   }

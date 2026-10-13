@@ -11,7 +11,6 @@ void main() {
     VoidCallback? onMic,
     VoidCallback? onCamera,
     VoidCallback? onFile,
-    VoidCallback? onAdd,
     VoidCallback? onQuizMe,
     VoidCallback? onSend,
     VoidCallback? onStop,
@@ -27,7 +26,6 @@ void main() {
             recording: recording,
             onCamera: onCamera ?? () {},
             onFile: onFile ?? () {},
-            onAdd: onAdd ?? () {},
             onMic: onMic,
             onQuizMe: onQuizMe ?? () {},
             onSend: onSend ?? () {},
@@ -44,23 +42,24 @@ void main() {
     await tester.pumpWidget(child);
   }
 
-  testWidgets('camera, file, mic, quiz, and send stay visible on a narrow phone', (tester) async {
+  testWidgets('tools stay behind the plus until it is opened', (tester) async {
     await pumpNarrow(tester, host(onMic: () {}));
 
+    expect(find.byTooltip('More tools'), findsOneWidget);
+    expect(find.byTooltip('Send'), findsOneWidget);
+    expect(find.byTooltip('Take a photo'), findsNothing);
+
+    await tester.tap(find.byTooltip('More tools'));
+    await tester.pump();
+
+    expect(find.byTooltip('Close tools'), findsOneWidget);
     expect(find.byTooltip('Take a photo'), findsOneWidget);
     expect(find.byTooltip('Upload a file'), findsOneWidget);
-    expect(find.byTooltip('Scan pages or choose a photo'), findsOneWidget);
     expect(find.byTooltip('Speak your question'), findsOneWidget);
+    expect(find.byTooltip('Live conversation'), findsOneWidget);
     expect(find.text('Quiz me'), findsOneWidget);
     expect(find.byTooltip('Send'), findsOneWidget);
     expect(tester.takeException(), isNull);
-
-    final camera = tester.getTopLeft(find.byTooltip('Take a photo'));
-    final file = tester.getTopLeft(find.byTooltip('Upload a file'));
-    final send = tester.getTopLeft(find.byTooltip('Send'));
-    expect(camera.dx, greaterThanOrEqualTo(0));
-    expect(file.dx, greaterThan(camera.dx));
-    expect(send.dx, lessThan(320));
   });
 
   testWidgets('camera and file call their own actions', (tester) async {
@@ -68,6 +67,11 @@ void main() {
     var file = 0;
     await pumpNarrow(tester, host(onCamera: () => camera++, onFile: () => file++));
 
+    await tester.tap(find.byTooltip('More tools'));
+    await tester.pump();
+    await tester.ensureVisible(find.byTooltip('Take a photo'));
+    await tester.ensureVisible(find.byTooltip('Upload a file'));
+    await tester.pump();
     await tester.tap(find.byTooltip('Take a photo'));
     await tester.tap(find.byTooltip('Upload a file'));
     expect(camera, 1);
@@ -88,6 +92,11 @@ void main() {
       ),
     );
 
+    await tester.tap(find.byTooltip('More tools'));
+    await tester.pump();
+    await tester.ensureVisible(find.byTooltip('Take a photo'));
+    await tester.ensureVisible(find.byTooltip('Upload a file'));
+    await tester.pump();
     await tester.tap(find.byTooltip('Take a photo'));
     await tester.tap(find.byTooltip('Upload a file'));
     await tester.tap(find.byTooltip('Send'));
@@ -101,7 +110,7 @@ void main() {
     var stopped = 0;
     await pumpNarrow(tester, host(sending: true, onStop: () => stopped++));
     expect(find.byTooltip('Stop'), findsOneWidget);
-    expect(find.byTooltip('Take a photo'), findsOneWidget);
+    expect(find.byTooltip('Take a photo'), findsNothing);
     await tester.tap(find.byTooltip('Stop'));
     expect(stopped, 1);
   });

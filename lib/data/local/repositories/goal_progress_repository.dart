@@ -1,7 +1,10 @@
 import 'dart:convert';
 
 import 'package:isar_community/isar.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
+
+import '../../../core/personalization/career_readiness.dart';
 
 import '../isar_service.dart';
 import '../models/career_skill.dart';
@@ -680,21 +683,59 @@ class GoalProgressRepository {
     });
   }
 
-  /// Weighted career readiness 0 - 100 from stored skill levels only
-  /// (advanced by learning-path module completion, not quiz topic sync).
+  /// Weighted career readiness. A skill counts only after three quizzes on it
+  /// average at least 70%. One weak quiz leaves the role at 0%.
   Future<int> careerReadinessPercent() async {
     final skills = await allCareerSkills();
     if (skills.isEmpty) return 0;
-    var wSum = 0.0;
-    var weighted = 0.0;
-    for (final s in skills) {
-      final target = s.targetLevel <= 0 ? 0.8 : s.targetLevel;
-      final w = s.weight <= 0 ? 1.0 : s.weight;
-      wSum += w;
-      weighted += w * (s.currentLevel / target).clamp(0.0, 1.0);
+    final ledger = await CareerQuizEvidence.load(await _documentsPath());
+    final rows = <CareerSkillEvidence>[];
+    final reset = <CareerSkill>[];
+    for (final skill in skills) {
+      final evidence = _evidenceForSkill(ledger, skill);
+      rows.add(
+        CareerSkillEvidence(
+          currentLevel: evidence.meanAccuracy,
+          targetLevel: skill.targetLevel,
+          weight: skill.weight,
+          attempts: evidence.attempts,
+          meanAccuracy: evidence.meanAccuracy,
+        ),
+      );
+      if (!CareerReadiness.qualifies(
+            attempts: evidence.attempts,
+            meanAccuracy: evidence.meanAccuracy,
+          ) &&
+          skill.currentLevel != 0) {
+        reset.add(skill);
+      }
     }
-    if (wSum <= 0) return 0;
-    return ((weighted / wSum) * 100).round().clamp(0, 100);
+    if (reset.isNotEmpty) {
+      final now = DateTime.now();
+      await _db.writeTxn(() async {
+        for (final skill in reset) {
+          skill.currentLevel = 0;
+          skill.updatedAt = now;
+          await _db.careerSkills.put(skill);
+        }
+      });
+    }
+    return CareerReadiness.percent(rows);
+  }
+
+  ({int attempts, double meanAccuracy}) _evidenceForSkill(
+    CareerQuizEvidence ledger,
+    CareerSkill skill,
+  ) {
+    final byTopic = ledger.lookup(skill.evidenceTopic);
+    final byTitle = ledger.lookup(skill.title);
+    if (byTopic.attempts >= byTitle.attempts) return byTopic;
+    return byTitle;
+  }
+
+  Future<String> _documentsPath() async {
+    final dir = await getApplicationDocumentsDirectory();
+    return dir.path;
   }
 
   Future<List<String>> topGapSkillTitles({int limit = 3}) async {
@@ -807,6 +848,11 @@ class GoalProgressRepository {
     }
 
     final skills = await allCareerSkills();
+    final ledger = await CareerQuizEvidence.load(await _documentsPath());
+    for (final topic in cleaned) {
+      ledger.record(topic, accuracyRatio);
+    }
+    await ledger.save(await _documentsPath());
     if (skills.isNotEmpty) {
       final lower = cleaned.map((e) => e.toLowerCase()).toSet();
       await _db.writeTxn(() async {
@@ -815,9 +861,16 @@ class GoalProgressRepository {
               !lower.contains(skill.title.toLowerCase())) {
             continue;
           }
-          skill.currentLevel =
-              (skill.currentLevel + delta + (accuracyRatio >= 0.6 ? 0.05 : 0))
-                  .clamp(0.0, 1.0);
+          final evidence = _evidenceForSkill(ledger, skill);
+          final target = skill.targetLevel <= 0 ? 0.8 : skill.targetLevel;
+          if (CareerReadiness.qualifies(
+            attempts: evidence.attempts,
+            meanAccuracy: evidence.meanAccuracy,
+          )) {
+            skill.currentLevel = evidence.meanAccuracy.clamp(0.0, target);
+          } else if (accuracyRatio < CareerReadiness.minAccuracy) {
+            skill.currentLevel = 0;
+          }
           skill.updatedAt = now;
           await _db.careerSkills.put(skill);
         }

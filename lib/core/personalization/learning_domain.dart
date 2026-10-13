@@ -308,6 +308,7 @@ class LearningDomains {
       chatStarters: [
         'Give me a quick case to solve',
         'Quiz me for my next interview',
+        'Start a voice interview',
         'Explain a metric simply',
         'What should I learn next for my role?',
       ],

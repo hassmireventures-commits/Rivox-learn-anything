@@ -6,7 +6,6 @@ import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../data/local/models/career_skill.dart';
 import '../../../shared/widgets/app_card.dart';
-import '../../../shared/widgets/metric_honesty_banner.dart';
 import '../../../shared/widgets/primary_button.dart';
 
 final careerSkillsProvider = FutureProvider.autoDispose((ref) {
@@ -71,11 +70,6 @@ class SkillMatrixScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const MetricHonestyBanner(
-                      message:
-                          'Readiness is estimated from practice quizzes in the app - not an employer or interview score.',
-                    ),
-                    const SizedBox(height: 10),
                     Text(
                       l10n.dashboardCareerReadiness,
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -104,34 +98,6 @@ class SkillMatrixScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => context.push('/career/drill/create'),
-                      icon: const Icon(Icons.record_voice_over_rounded),
-                      label: Text(l10n.careerStartDrill),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF27AE60),
-                        side: const BorderSide(color: Color(0xFF27AE60)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () => context.push('/career/voice-interview'),
-                      icon: const Icon(Icons.mic_rounded),
-                      label: Text(l10n.interviewVoiceStart),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF27AE60),
-                        foregroundColor: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
               ),
               const SizedBox(height: 20),
               Text(

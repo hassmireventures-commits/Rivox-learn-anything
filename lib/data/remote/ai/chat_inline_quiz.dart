@@ -27,7 +27,7 @@ class ChatInlineQuestion {
   /// render honestly: no prompt, fewer than 2 or more than 6 options,
   /// duplicate options, or an answer that does not point at an option.
   static ChatInlineQuestion? fromJson(Map<String, dynamic> json) {
-    final prompt = (json['question'] ?? json['prompt'])?.toString().trim() ?? '';
+    final prompt = (json['question'] ?? json['prompt'] ?? json['text'])?.toString().trim() ?? '';
     final rawOptions = json['options'];
     if (prompt.isEmpty || rawOptions is! List) return null;
     final options = rawOptions
@@ -38,7 +38,7 @@ class ChatInlineQuestion {
     if (options.map((o) => o.toLowerCase()).toSet().length != options.length) return null;
 
     int? correct;
-    final rawAnswer = json['answerIndex'] ?? json['answer'];
+    final rawAnswer = json['answerIndex'] ?? json['correctIndex'] ?? json['answer'];
     if (rawAnswer is num) {
       correct = rawAnswer.toInt();
     } else if (rawAnswer is String) {

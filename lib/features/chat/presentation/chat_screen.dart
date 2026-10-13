@@ -156,6 +156,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// learner was typing untouched.
   Future<void> _send({String? quickReply}) async {
     final typed = (quickReply ?? _controller.text).trim();
+    if (typed.toLowerCase() == 'start a voice interview') {
+      if (quickReply == null) _controller.clear();
+      context.push('/career/voice-interview');
+      return;
+    }
     final text = _outgoingText(typed);
     if (text.isEmpty || _sending) return;
     if (quickReply == null) _controller.clear();
@@ -194,8 +199,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   void _stop() {
     _generation++;
+    unawaited(_tts.stop());
     if (!mounted) return;
-    setState(() => _sending = false);
+    setState(() {
+      _sending = false;
+      _recording = false;
+      _speakingUuid = null;
+    });
   }
 
   Future<void> _resend(ChatMessage message) async {
@@ -293,6 +303,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  Future<void> _attachGallery() async {
+    final picked = await FilePicker.pickFile(type: FileType.image);
+    final path = picked?.path;
+    if (path != null) await _attachPhoto(path, picked!.name);
+  }
+
   Future<void> _attachScan() async {
     final text = await context.push<String>('/library/scan');
     if (text == null || text.trim().isEmpty || !mounted) return;
@@ -310,58 +326,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final result = await context.push<String>('/library/scan?photo=1');
     if (result == null || !result.startsWith(CameraScanScreen.imageResultPrefix)) return;
     await _attachPhoto(result.substring(CameraScanScreen.imageResultPrefix.length), 'photo');
-  }
-
-  /// Everything the learner can hand the tutor, in one sheet. Camera and
-  /// gallery stay listed even when the photo model is off, because the phone
-  /// can still read the text in the picture.
-  Future<void> _openAddMenu() async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Ask about a photo'),
-              subtitle: const Text('Worksheet, diagram, code, a form check'),
-              onTap: () => Navigator.pop(context, 'camera'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Photo from your gallery'),
-              onTap: () => Navigator.pop(context, 'gallery'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.document_scanner_outlined),
-              title: const Text('Scan pages to text'),
-              onTap: () => Navigator.pop(context, 'scan'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.attach_file_rounded),
-              title: const Text('Upload a file'),
-              subtitle: const Text('PDF, TXT, or Markdown'),
-              onTap: () => Navigator.pop(context, 'file'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || choice == null) return;
-    switch (choice) {
-      case 'camera':
-        await _openCamera();
-      case 'gallery':
-        final picked = await FilePicker.pickFile(type: FileType.image);
-        final path = picked?.path;
-        if (path != null) await _attachPhoto(path, picked!.name);
-      case 'scan':
-        await _attachScan();
-      case 'file':
-        await _attachFile();
-    }
   }
 
   /// Image to text with the NVIDIA vision model, attached like a file so the
@@ -422,7 +386,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (mounted) setState(() => _recording = false);
       final language = whisperLanguageCode(Localizations.localeOf(context).languageCode);
       final text = await stt.stopAndTranscribe(language: language);
-      if (!mounted || text.trim().isEmpty) return;
+      if (!mounted) return;
+      if (text.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('I didn\'t catch that. Speak for at least one second and try again.'),
+          ),
+        );
+        return;
+      }
       final existing = _controller.text.trim();
       _controller.text = existing.isEmpty ? text.trim() : '$existing ${text.trim()}';
       _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
@@ -1046,8 +1018,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               onStop: _stop,
               onCamera: _openCamera,
               onFile: _attachFile,
-              onAdd: _openAddMenu,
               onMic: _speechAvailable ? _toggleVoice : null,
+              onLive: () => context.push('/career/voice-interview'),
+              onGallery: _attachGallery,
+              onScan: _attachScan,
               recording: _recording,
               busyAttaching: _readingPhoto,
               // An empty thread has nothing to quiz on yet, so fall back to
@@ -1113,7 +1087,7 @@ class _EmptyState extends StatelessWidget {
             const _ChatAvatar(radius: 28),
             const SizedBox(height: 16),
             Text(
-              'Ask a follow-up question about your modules, quizzes, or library content.',
+              'Ask Rivox to quiz you, build a path, fix a lesson, or open any part of the app.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyLarge,
             ),
@@ -1735,9 +1709,11 @@ class _ComposerBar extends StatelessWidget {
     required this.onStop,
     required this.onCamera,
     required this.onFile,
-    required this.onAdd,
     required this.onQuizMe,
     this.onMic,
+    this.onLive,
+    this.onGallery,
+    this.onScan,
     this.recording = false,
     this.busyAttaching = false,
     this.attachmentLabel,
@@ -1746,10 +1722,12 @@ class _ComposerBar extends StatelessWidget {
 
   final VoidCallback onCamera;
   final VoidCallback onFile;
-  final VoidCallback onAdd;
 
   /// Voice input; null hides nothing but disables the button (no speech key).
   final VoidCallback? onMic;
+  final VoidCallback? onLive;
+  final VoidCallback? onGallery;
+  final VoidCallback? onScan;
   final bool recording;
 
   /// A photo is being read by the vision model.
@@ -1820,7 +1798,9 @@ class _ComposerBar extends StatelessWidget {
                 textCapitalization: TextCapitalization.sentences,
                 onSubmitted: enabled ? (_) => onSend() : null,
                 decoration: InputDecoration(
-                  hintText: sending ? 'Replying…' : 'Ask anything, or say "quiz me"',
+                  hintText: sending
+                      ? 'Replying…'
+                      : 'Ask anything. Rivox can quiz, plan, and open the app',
                   filled: false,
                   isDense: true,
                   contentPadding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
@@ -1837,8 +1817,10 @@ class _ComposerBar extends StatelessWidget {
                 recording: recording,
                 onCamera: onCamera,
                 onFile: onFile,
-                onAdd: onAdd,
                 onMic: onMic,
+                onLive: onLive,
+                onGallery: onGallery,
+                onScan: onScan,
                 onQuizMe: onQuizMe,
                 onSend: onSend,
                 onStop: onStop,

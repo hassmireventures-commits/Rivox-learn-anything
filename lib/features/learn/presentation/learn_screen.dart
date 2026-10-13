@@ -806,6 +806,10 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                       ),
                       error: (e, _) => AppCard(child: Text('$e')),
                     ),
+                    if (goalMode == 'career') ...[
+                      SizedBox(height: layout.sectionGap * 0.5),
+                      _CareerPracticeCard(role: goalLabel),
+                    ],
                     SizedBox(height: layout.sectionGap),
                     DashboardSectionHeader(title: l10n.learnQuickPracticeSection),
                     const SizedBox(height: 4),
@@ -959,15 +963,15 @@ class _StarterOffer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final match = StarterPaths.match(goalLabel);
-    final packs = match != null ? [match] : StarterPaths.packs;
+    final packs = StarterPaths.offer(goalLabel);
+    if (packs.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            match != null ? 'Start this path now' : 'Start a ready-made path',
+            'Start this path now',
             style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
@@ -997,6 +1001,41 @@ class _StarterOffer extends StatelessWidget {
             ),
             if (pack != packs.last) const SizedBox(height: 12),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CareerPracticeCard extends StatelessWidget {
+  const _CareerPracticeCard({required this.role});
+
+  final String role;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final named = role.trim().isEmpty ? 'this role' : role.trim();
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Practice $named', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(
+            'Speak with an interviewer. This is separate from a learning path.',
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () => context.push('/career/voice-interview'),
+              icon: const Icon(Icons.mic_rounded),
+              label: Text(l10n.interviewVoiceStart),
+            ),
+          ),
         ],
       ),
     );

@@ -16,6 +16,12 @@ Master index for all changes. **Agents must read this file and the relevant sect
 
 | Date | Type | Title | Log |
 |------|------|-------|-----|
+| 2026-10-13 | enhancement | Site copy matches the spoken interview and the flashcard schedule | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-13 | enhancement | Flashcard schedule line and notification wording that sticks | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-13 | feature | Spoken practice call, a locked written test, and a quieter chat bar | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-13 | bugfix | Quiz JSON, silent transcription, a 3% readiness score, and a quiet quiz generation | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-13 | feature | Chat is the front door, with a live spoken turn | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-13 | bugfix | Unrelated starter paths, a video that would not play, and a hidden voice interview | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
 | 2026-10-12 | release | Rivox 1.1.0 (build 20): tutor follow-through AAB | [RELEASE_NOTES_1.1.0](RELEASE_NOTES_1.1.0.md) |
 | 2026-10-12 | bugfix | Chat camera and file buttons were hidden | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
 | 2026-10-12 | bugfix | IELTS looked like a fourth goal, and quiz feedback was only an icon | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |

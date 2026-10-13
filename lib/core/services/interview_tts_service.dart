@@ -17,8 +17,16 @@ class InterviewTtsService {
   Future<void> speak(String text) async {
     if (text.trim().isEmpty) return;
     await _tts.stop();
+    await _tts.setSpeechRate(_rate);
     await _tts.speak(text);
   }
+
+  Future<void> setSlower(bool slower) async {
+    _rate = slower ? 0.32 : 0.45;
+    await _tts.setSpeechRate(_rate);
+  }
+
+  double _rate = 0.45;
 
   Future<void> stop() => _tts.stop();
 

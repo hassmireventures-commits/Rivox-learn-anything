@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../../core/locale/app_localizations_ext.dart';
 import '../../core/services/youtube_reject_store.dart';
@@ -154,8 +156,9 @@ class _InAppYoutubePlayerState extends State<InAppYoutubePlayer> {
     final id = _playId;
     if (_started || id == null || id.isEmpty) return;
 
-    // showControls must be true on mobile. Disabled controls historically
-    // prevented the iframe player from loading on non-web platforms.
+    // Native YouTube controls stay on. The Flutter wrapper forces them off
+    // and draws its own overlay, which a scrolling page never receives, so
+    // the poster play button does nothing.
     _controller = YoutubePlayerController.fromVideoId(
       videoId: id,
       autoPlay: true,
@@ -284,8 +287,11 @@ class _InAppYoutubePlayerState extends State<InAppYoutubePlayer> {
       child: YoutubePlayer(
         controller: _controller!,
         aspectRatio: kInAppYoutubeAspectRatio,
-        autoFullScreen: true,
-        enableFullScreenOnVerticalDrag: true,
+        autoFullScreen: false,
+        enableFullScreenOnVerticalDrag: false,
+        gestureRecognizers: {
+          Factory<EagerGestureRecognizer>(() => EagerGestureRecognizer()),
+        },
       ),
     );
   }

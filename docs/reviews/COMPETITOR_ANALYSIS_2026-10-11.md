@@ -62,5 +62,5 @@ An 8% store conversion rate is low for an education app. The listing still sells
 1. **Leagues lite (B57):** weekly XP board against your own past weeks first (no accounts needed), friends later.
 2. **Completion cards (B58):** shareable image when a path completes; doubles as organic acquisition.
 3. **Streak repair offer:** after a break, one extra quick question restores yesterday once a month.
-4. **Notification bandit:** rotate quick-question vs streak-saver vs daily pick copy and keep what gets opened (local, no server).
+4. **Notification bandit:** shipped 2026-10-13. Quick-question, streak-saver, and English daily-pick titles rotate by day until one is opened, then the most-opened title stays. Counts stay on the device.
 5. **Domain packs:** starter paths for the most common non-academic goals (fitness, cooking, drawing, game dev) so a new learner sees value before the first AI call.

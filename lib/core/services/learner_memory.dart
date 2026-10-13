@@ -33,6 +33,7 @@ class LearnerMemorySnapshot {
     required this.longestStreak,
     required this.recentDailyTopics,
     required this.computedAt,
+    this.practiceNote = '',
   });
 
   final String goalMode;
@@ -52,6 +53,9 @@ class LearnerMemorySnapshot {
   /// Most recent daily-content topics/titles, most recent first.
   final List<String> recentDailyTopics;
 
+  /// One next step saved after a spoken practice call.
+  final String practiceNote;
+
   final DateTime computedAt;
 
   Map<String, dynamic> toJson() => {
@@ -64,6 +68,7 @@ class LearnerMemorySnapshot {
         'currentStreak': currentStreak,
         'longestStreak': longestStreak,
         'recentDailyTopics': recentDailyTopics,
+        if (practiceNote.isNotEmpty) 'practiceNote': practiceNote,
         'computedAt': computedAt.toIso8601String(),
       };
 
@@ -86,7 +91,24 @@ class LearnerMemorySnapshot {
       longestStreak: (json['longestStreak'] as num?)?.toInt() ?? 0,
       recentDailyTopics:
           (json['recentDailyTopics'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+      practiceNote: json['practiceNote']?.toString() ?? '',
       computedAt: DateTime.tryParse(json['computedAt']?.toString() ?? '') ?? DateTime.now(),
+    );
+  }
+
+  LearnerMemorySnapshot withPracticeNote(String note) {
+    return LearnerMemorySnapshot(
+      goalMode: goalMode,
+      goalContextLabel: goalContextLabel,
+      primaryTopics: primaryTopics,
+      librarySources: librarySources,
+      topicAccuracy: topicAccuracy,
+      frequentlyMissed: frequentlyMissed,
+      currentStreak: currentStreak,
+      longestStreak: longestStreak,
+      recentDailyTopics: recentDailyTopics,
+      computedAt: computedAt,
+      practiceNote: note,
     );
   }
 
@@ -117,6 +139,10 @@ class LearnerMemorySnapshot {
     }
     if (currentStreak > 0 || longestStreak > 0) {
       buffer.writeln('- Study streak: $currentStreak days (longest $longestStreak)');
+      wroteAnything = true;
+    }
+    if (practiceNote.trim().isNotEmpty) {
+      buffer.writeln('- Next practice step: ${practiceNote.trim()}');
       wroteAnything = true;
     }
     if (recentDailyTopics.isNotEmpty) {

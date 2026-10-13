@@ -1,5 +1,25 @@
 # Bug Fix Log
 
+## 2026-10-13 - Quiz JSON, silent transcription, a 3% readiness score, and a quiet quiz generation
+
+- **Type:** bugfix
+- **Area:** chat, voice, home, career, quiz
+- **Files:** `lib/data/remote/ai/chat_service.dart`, `lib/core/services/whisper_stt_service.dart`, `lib/features/career/presentation/interview_voice_input_bar.dart`, `lib/features/chat/presentation/chat_screen.dart`, `lib/core/personalization/career_readiness.dart`, `lib/data/local/repositories/goal_progress_repository.dart`, `lib/shared/widgets/next_session_card.dart`, `lib/core/services/agentic/proposed_action_runner.dart`, `lib/features/quiz/presentation/quiz_play_screen.dart`, `lib/features/quiz/presentation/results_screen.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`, `test/career_readiness_test.dart`, `test/chat_inline_quiz_test.dart`
+- **Problem / Goal:** Quiz me printed the model's raw JSON, including the answers. Voice interview and the chat microphone failed without saying why. One mostly wrong quiz showed about 3% role ready. Generate quiz from Next session started with no sign that it was running. The quiz report was a full-width button.
+- **Solution:** A quiz-shaped reply becomes the in-chat card, and the bubble is a one-line lead-in. Answers are transcribed from the recorded WAV file, and a missing key, a rejected key, a timeout, and an empty take each keep their own sentence. A skill counts toward role readiness only after three quizzes on it average at least 70%. A quiz from Next session is handed to the background at once, the top banner appears, and the card says it is building. The report control is the small icon in the top bar.
+- **Regression risks:** Path-module completion no longer raises the role percent until that skill has three quizzes at 70% or better. An empty chat recording now shows a sentence instead of doing nothing. The in-chat listen loop is gone; Live opens the voice interview.
+- **Verified:** `flutter test` on `test/career_readiness_test.dart`, `test/chat_inline_quiz_test.dart`, and `test/chat_composer_toolbar_test.dart`. Analyzer on the touched files. Not checked on a phone.
+
+## 2026-10-13 - Unrelated starter paths, a video that would not play, and a hidden voice interview
+
+- **Type:** bugfix
+- **Area:** learn, video, career
+- **Files:** `lib/core/personalization/starter_paths.dart`, `lib/features/learn/presentation/learn_screen.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`, `lib/shared/widgets/in_app_youtube_player.dart`, `pubspec.yaml`, `test/starter_paths_test.dart`
+- **Problem / Goal:** Learn showed IELTS, coding, fitness, and drawing under "Your learning journey" for a Technical Scrum Master goal. Those are ready-made starters, not saved history, and they appeared whenever no path was active and the goal matched none of them. The daily video showed a poster and a play button that did not start playback or show controls. Voice interview existed only inside the skill matrix.
+- **Solution:** A goal that is not one of the four starters no longer lists them. A matching goal still offers that one pack. Career mode shows Voice interview and Interview drill on Learn, and Voice interview on the Home career card. The video player uses YouTube's own controls and claims taps inside the scrolling page, so play, pause, and the progress bar receive the touch.
+- **Regression risks:** IELTS, a coding interview, fitness, and drawing still offer their one matching pack when there is no active path. Generating a path is unchanged. The video finder and the path player share this player. Vertical drag on the video no longer jumps to fullscreen.
+- **Verified:** `flutter test` on `test/starter_paths_test.dart` and analyzer on the touched files. Not checked on a phone.
+
 ## 2026-10-12 - Chat camera and file buttons were hidden
 
 - **Type:** bugfix

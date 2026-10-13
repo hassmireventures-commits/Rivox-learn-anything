@@ -231,6 +231,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.resultsTitle),
+        actions: [
+          ReportIssueButton(onSubmit: (note) => _reportQuiz(session, note)),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -657,14 +660,6 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
               ),
             ),
           ],
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: ReportIssueButton(
-              label: 'Report a problem with this quiz',
-              onSubmit: (note) => _reportQuiz(session, note),
-            ),
-          ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: _share,

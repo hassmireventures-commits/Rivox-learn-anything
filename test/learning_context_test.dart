@@ -103,7 +103,7 @@ void main() {
       for (final d in LearningDomain.values) {
         final p = LearningDomains.profileFor(d);
         expect(p.promptGuidance, isNotEmpty);
-        expect(p.chatStarters, hasLength(4));
+        expect(p.chatStarters.length, inInclusiveRange(4, 5));
       }
     });
   });

@@ -211,7 +211,7 @@ class DashboardScreen extends ConsumerWidget {
                               error: (_, _) => const SizedBox.shrink(),
                             ),
                             const SizedBox(height: AppTheme.cardGap),
-                            const ProgressionStrip(),
+                            const AiStudyPulseCard(),
                             nextSessionAsync.when(
                               data: (session) => Column(
                                 children: [
@@ -223,7 +223,7 @@ class DashboardScreen extends ConsumerWidget {
                               error: (_, _) => const SizedBox.shrink(),
                             ),
                             const SizedBox(height: AppTheme.cardGap),
-                            const AiStudyPulseCard(),
+                            const ProgressionStrip(),
                             ..._dashboardSections(
                               context: context,
                               ref: ref,
@@ -940,11 +940,6 @@ class _CareerReadinessCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const MetricHonestyBanner(
-            message:
-                'Readiness starts at 0% and rises as you complete learning-path modules — not from job titles or employer scores.',
-          ),
-          const SizedBox(height: 12),
           Row(
             children: [
               Container(
@@ -1024,17 +1019,32 @@ class _CareerReadinessCard extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => context.push('/career/matrix'),
-              icon: const Icon(Icons.grid_view_rounded, size: 18),
-              label: Text(l10n.careerOpenMatrix),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF27AE60),
-                side: const BorderSide(color: Color(0xFF27AE60)),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => context.push('/career/voice-interview'),
+                  icon: const Icon(Icons.mic_rounded, size: 18),
+                  label: Text(l10n.interviewVoiceStart),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF27AE60),
+                    side: const BorderSide(color: Color(0xFF27AE60)),
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => context.push('/career/matrix'),
+                  icon: const Icon(Icons.grid_view_rounded, size: 18),
+                  label: Text(l10n.careerOpenMatrix),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF27AE60),
+                    side: const BorderSide(color: Color(0xFF27AE60)),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

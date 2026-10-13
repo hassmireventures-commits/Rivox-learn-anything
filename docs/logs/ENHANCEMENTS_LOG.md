@@ -1,5 +1,25 @@
 ﻿# Enhancements Log
 
+## 2026-10-13 - Site copy matches the spoken interview and the flashcard schedule
+
+- **Type:** enhancement
+- **Area:** hosting
+- **Files:** `hosting/rivox/index.html`, `hosting/index.html`, `hosting/blog/job-description-to-study-list/index.html`, `hosting/blog/local-first-flashcards-spaced-repetition/index.html`
+- **Problem / Goal:** The site still described interview drills, live captions, and a score during the call. The app now runs a short spoken call, a written tab, and a visible flashcard schedule.
+- **Solution:** The Rivox page, the home blurb, the job-description closer, and the flashcard post now describe the spoken call, the written quiz with the Android screenshot lock, the resume option, the flashcard difficulty line, and the notification titles that stay once opened. FAQ schema on the Rivox page matches the visible answers.
+- **Regression risks:** The written-tab screenshot lock is Android only. Daily-pick title rotation is described for English. The page does not claim a score during the call.
+- **Verified:** Live Rivox page contains the spoken-call answer and no longer says "live captions" or "interview drills". Deployed to https://learn-anything-43970.web.app.
+
+## 2026-10-13 - Flashcard schedule line and notification wording that sticks
+
+- **Type:** enhancement
+- **Area:** learn, notifications
+- **Files:** `lib/data/local/repositories/flashcard_repository.dart`, `lib/features/learn/presentation/flashcard_review_screen.dart`, `lib/core/services/notification_copy_bandit.dart`, `lib/core/services/notification_service.dart`, `test/flashcard_repository_test.dart`, `test/notification_copy_bandit_test.dart`
+- **Problem / Goal:** Flashcard review hid the SM-2 schedule. The next small engagement item was to rotate the quick-question, streak-saver, and daily-pick titles and keep the wording people actually open.
+- **Solution:** After the answer is shown, the card says whether it is Hard, Medium, or Easy (from the ease factor) and when a Good rating brings it back. Notification titles rotate by day until one is opened, then the most-opened title stays. Ties keep rotating among the tied titles. Counts live in `notification_copy.json` on the device. Daily-pick titles stay on the translated string unless the app language is English. A tap on Dismiss or Snooze does not count as an open.
+- **Regression risks:** SM-2 math is unchanged. A Good rating's next interval is what the caption quotes, so Again, Hard, and Easy can return on a different day than the sentence says. Streak-saver titles no longer change with a 7-day streak. Non-English daily picks are unchanged. Opening a daily pick that used a caller-supplied title can still credit the last English title stored for that kind.
+- **Verified:** Unit tests for the ease bands, the Good-rating caption, and the title picker. Not checked on a device.
+
 ## 2026-10-11 - AI tutor repositioning: store listing, website, competitor analysis
 
 - **Type:** enhancement

@@ -648,6 +648,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
           ],
         ),
         actions: [
+          ReportIssueButton(onSubmit: _reportQuiz),
           if (_isMockExam)
             IconButton(
               tooltip: _flaggedIndices.contains(_index)
@@ -886,14 +887,6 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
               ),
               const SizedBox(height: 12),
             ],
-            SizedBox(
-              width: double.infinity,
-              child: ReportIssueButton(
-                label: 'Report a problem with this quiz',
-                onSubmit: _reportQuiz,
-              ),
-            ),
-            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(

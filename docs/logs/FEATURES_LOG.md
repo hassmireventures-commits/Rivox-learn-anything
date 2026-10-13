@@ -1,5 +1,25 @@
 # Features Log
 
+## 2026-10-13 - Spoken practice call, a locked written test, and a quieter chat bar
+
+- **Type:** feature
+- **Area:** career, chat, learn, home
+- **Files:** `lib/features/career/presentation/spoken_practice_screen.dart`, `lib/core/services/screen_secure.dart`, `android/app/src/main/kotlin/com/aiquiz/ai_quiz_app/MainActivity.kt`, `lib/features/chat/presentation/chat_composer_toolbar.dart`, `lib/features/learn/presentation/learn_screen.dart`, `lib/features/career/presentation/skill_matrix_screen.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`, `lib/core/router/app_router.dart`, `lib/core/services/learner_memory.dart`, `docs/reviews/COMPETITOR_ANALYSIS_2026-10-12.md`
+- **Problem / Goal:** Interview drill and Voice interview sat on the skill matrix. The interview only produced a quiz. Chat showed every tool at once.
+- **Solution:** Interview drill is removed. Voice interview is a short call: the tutor speaks first, the learner answers up to four times, and the end card stores one next step in learner memory. A Written tab generates a short test, offers Continue in background, and blocks screenshots and copying while that tab is open. If no resume is saved, the call asks for one and allows a skip. Learn puts one Voice interview button after the path. Home puts Voice interview and the skill matrix side by side under the readiness percent. The chat bar stays a plus and Send until the plus opens microphone, Quiz me, Live, camera, file, gallery, and scan. Live opens the call. Friends, certificates, full courses, and offline speech stay in the competitor note.
+- **Regression risks:** Old interview-drill links open the voice interview. The skill matrix is only the skill grid. Screenshots of the Written tab come out blank on Android; other screens stay normal. The plus starts collapsed, so camera and file are one tap away.
+- **Verified:** Analyzer on the new screen, chat, Learn, Home, and the skill matrix. Composer widget tests passed. Not checked on a phone.
+
+## 2026-10-13 - Chat is the front door, with a live spoken turn
+
+- **Type:** feature
+- **Area:** chat, voice
+- **Files:** `lib/features/chat/presentation/chat_screen.dart`, `lib/features/chat/presentation/chat_composer_toolbar.dart`, `lib/data/remote/ai/chat_service.dart`, `lib/core/personalization/learning_domain.dart`, `test/chat_composer_toolbar_test.dart`, `test/learning_context_test.dart`
+- **Problem / Goal:** Chat could already propose quizzes, paths, and edits, but the empty screen still read like a follow-up box, and there was no spoken back-and-forth.
+- **Solution:** The empty chat says Rivox can quiz, plan, fix a lesson, or open a screen. The Live button listens, sends that sentence when tapped again, reads the reply aloud, then listens for the next sentence. Camera, file, the microphone, Quiz me, and Send stay on the bar. "Start a voice interview" opens the interview. Career chat offers that starter.
+- **Regression risks:** The microphone still types into the field and does not send. Live does not run while a reply is in flight. Stopping a reply ends the live session. Speech recognition has to be available or Live says so.
+- **Verified:** `flutter test test/chat_composer_toolbar_test.dart` and analyzer on the touched files. Not checked on a device.
+
 ## 2026-10-12 - Chat can edit the career skill matrix
 
 - **Type:** feature
