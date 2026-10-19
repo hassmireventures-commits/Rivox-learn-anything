@@ -12,6 +12,10 @@ class QuizSession {
   @Index(caseSensitive: false)
   late String topic;
 
+  /// Set when the learner starts a new goal or resets learning. Empty means
+  /// this quiz belongs to the current goal.
+  String? archivedGoalTitle;
+
   @Index()
   late String difficulty;
 

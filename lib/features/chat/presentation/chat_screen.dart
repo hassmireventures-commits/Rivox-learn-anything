@@ -133,7 +133,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final snap = await BuiltInChatQuota.instance.load();
       if (!mounted) return;
       setState(() {
-        _chatQuotaLabel = '${snap.remaining} of ${snap.allowance} chat messages left today';
+        final left = snap.remaining;
+        _chatQuotaLabel = left == 1 ? '1 message left today' : '$left messages left today';
       });
     } catch (_) {
       if (mounted) setState(() => _chatQuotaLabel = null);

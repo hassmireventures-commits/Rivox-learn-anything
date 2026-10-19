@@ -40,6 +40,7 @@ import '../../../shared/widgets/dashboard/progression_strip.dart';
 import '../../../shared/widgets/dashboard/dashboard_section_header.dart';
 import '../../../shared/widgets/dashboard/geometric_wavy_header.dart';
 import '../../../shared/widgets/dashboard/horizontal_feature_card.dart';
+import '../../../shared/widgets/generation_limit_reminder.dart';
 import '../../../shared/widgets/next_session_card.dart';
 
 /// Shown once on Home, only once onboarding has actually finished and the
@@ -53,6 +54,8 @@ class DashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    GenerationLimitReminder.schedule(context, ref);
+    syncStreakReminder(ref);
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
     final layout = responsiveLayoutOf(context);
@@ -237,7 +240,7 @@ class DashboardScreen extends ConsumerWidget {
                               providersAsync: providersAsync,
                             ),
                             const ScrollableNativeAdSlot(slotId: 'home'),
-                            SizedBox(height: AppTheme.cardGap),
+                            const SizedBox(height: 96),
                           ];
                           return SliverList(delegate: SliverChildListDelegate(children));
                         },

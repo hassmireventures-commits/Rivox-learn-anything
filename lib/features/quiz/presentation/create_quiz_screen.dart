@@ -46,7 +46,16 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
   final _topicController = TextEditingController();
   int _questionCount = 5;
   String _difficulty = 'medium';
-  String _questionType = 'mcq';
+  final Set<String> _selectedTypes = {'mcq'};
+
+  static const _typeOrder = ['mcq', 'true_false', 'fill_blank'];
+
+  String get _questionType {
+    final selected = _typeOrder.where(_selectedTypes.contains).toList();
+    if (selected.length >= 3) return 'mixed';
+    if (selected.length == 1) return selected.first;
+    return selected.join('+');
+  }
   bool _timerEnabled = false;
   int _timerSeconds = 30;
   bool _randomizeQuestions = true;
@@ -82,8 +91,17 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
         _difficulty = difficulty;
       }
       final type = decode(q['type']);
-      if (type.isNotEmpty) {
-        _questionType = type;
+      if (type == 'mixed') {
+        _selectedTypes
+          ..clear()
+          ..addAll(_typeOrder);
+      } else if (type.isNotEmpty) {
+        final parts = type.split('+').where(_typeOrder.contains).toList();
+        if (parts.isNotEmpty) {
+          _selectedTypes
+            ..clear()
+            ..addAll(parts);
+        }
       }
       final countRaw = q['count'];
       if (countRaw != null) {
@@ -404,7 +422,10 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
         ? l10n.createQuizTopicHintFromGoals(topicHintExamples)
         : l10n.createQuizTopicHint;
     final difficultyLabel = L10nHelpers.difficultyLabel(l10n, _difficulty);
-    final typeLabel = _questionTypeLabel(l10n, _questionType);
+    final typeLabel = _typeOrder
+        .where(_selectedTypes.contains)
+        .map((t) => _questionTypeLabel(l10n, t))
+        .join(', ');
     final totalSeconds = _timerSeconds * _questionCount;
     final timerPreview = _timerEnabled
         ? l10n.createQuizTimerPreview(totalSeconds)
@@ -544,10 +565,24 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
                           ('fill_blank', l10n.questionTypeFillBlank),
                           ('mixed', l10n.questionTypeMixed),
                         ].map((t) {
-                          return ChoiceChip(
+                          final allOn = _selectedTypes.length >= 3;
+                          final selected = t.$1 == 'mixed' ? allOn : _selectedTypes.contains(t.$1);
+                          return FilterChip(
                             label: Text(t.$2),
-                            selected: _questionType == t.$1,
-                            onSelected: (_) => setState(() => _questionType = t.$1),
+                            selected: selected,
+                            onSelected: (on) => setState(() {
+                              if (t.$1 == 'mixed') {
+                                _selectedTypes
+                                  ..clear()
+                                  ..addAll(_typeOrder);
+                                return;
+                              }
+                              if (on) {
+                                _selectedTypes.add(t.$1);
+                              } else if (_selectedTypes.length > 1) {
+                                _selectedTypes.remove(t.$1);
+                              }
+                            }),
                           );
                         }).toList(),
                       ),

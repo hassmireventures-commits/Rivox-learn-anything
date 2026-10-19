@@ -142,10 +142,15 @@ class DailyContentScheduler {
   Future<File> _stateFile() => stateFile();
 
   Future<String?> _loadLastAttempt() async {
-    if (_lastAttemptDate != null) return _lastAttemptDate;
     try {
       final file = await _stateFile();
-      if (!await file.exists()) return null;
+      if (!await file.exists()) {
+        _lastAttemptDate = null;
+        _lastNotifiedDate = null;
+        _lastOpenedDate = null;
+        return null;
+      }
+      if (_lastAttemptDate != null) return _lastAttemptDate;
       final json = jsonDecode(await file.readAsString());
       if (json is Map<String, dynamic>) {
         _lastAttemptDate = json['lastAttempt'] as String?;

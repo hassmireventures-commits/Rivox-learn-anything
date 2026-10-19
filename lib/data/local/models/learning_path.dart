@@ -11,6 +11,10 @@ class LearningPath {
 
   late String title;
 
+  /// Set when the learner starts a new goal or resets learning. Empty means
+  /// this path belongs to the current goal.
+  String? archivedGoalTitle;
+
   /// JSON list of topics in order
   late String topicsJson;
 

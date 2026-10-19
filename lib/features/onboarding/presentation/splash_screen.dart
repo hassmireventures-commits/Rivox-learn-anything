@@ -8,6 +8,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/services/daily_content_scheduler.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../core/services/daily_quiz_scheduler.dart';
 import '../../../core/services/home_widget_service.dart';
 import '../../../core/services/learner_memory_scheduler.dart';
@@ -54,6 +55,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     }
 
     context.go('/dashboard');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificationService.instance.flushPendingNotificationRoute();
+    });
   }
 
   Future<void> _bootstrapCore() async {

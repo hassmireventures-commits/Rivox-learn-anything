@@ -47,4 +47,5 @@ These stay in the backlog:
 - A credential that looks like a Coursera certificate. The path card stays a practice record.
 - Full-length courses. Paths and the in-app video stay as they are.
 - Offline speech via sherpa-onnx. The spoken call uses the speech engine already in the app.
+- NotebookLM. It wins when the learner wants a notebook of their own sources, citations back to those sources, and an audio overview. Rivox already grounds a quiz in uploaded notes and a resume. A citation notebook is not part of this pass.
 

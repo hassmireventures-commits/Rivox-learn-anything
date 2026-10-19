@@ -457,6 +457,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                         : null,
                   )
                 : q.text;
+            final isFillBlank = q.type == 'fill_blank';
             final isOpen = q.type == 'short_answer' ||
                 q.type == 'behavioral' ||
                 (rawOptions.length == 1 && rawOptions.first == '__open__');
@@ -465,7 +466,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                 : QuizRepository.ensureMinChoiceOptions(rawOptions);
             final selected = int.tryParse(q.userAnswer ?? '');
             final yourAnswer = () {
-              if (isOpen) {
+              if (isOpen || isFillBlank) {
                 final ans = (q.userAnswer ?? '').trim();
                 return ans.isEmpty ? l10n.resultsNoAnswer : ans;
               }

@@ -54,12 +54,14 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
   int _pathModuleCount = 6;
   late Future<List<LearningPath>> _pathsFuture;
   late Future<List<LearningPath>> _completedPathsFuture;
+  late Future<List<LearningPath>> _pastPathsFuture;
 
   @override
   void initState() {
     super.initState();
     _pathsFuture = ref.read(learnerRepositoryProvider).activePaths();
     _completedPathsFuture = ref.read(learnerRepositoryProvider).completedPaths();
+    _pastPathsFuture = ref.read(learnerRepositoryProvider).pastPaths();
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleLearnQuery());
   }
 
@@ -79,6 +81,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
     setState(() {
       _pathsFuture = ref.read(learnerRepositoryProvider).activePaths();
       _completedPathsFuture = ref.read(learnerRepositoryProvider).completedPaths();
+      _pastPathsFuture = ref.read(learnerRepositoryProvider).pastPaths();
     });
   }
 
@@ -212,6 +215,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
       _pathsFuture = ref.read(learnerRepositoryProvider).activePaths();
       _completedPathsFuture =
           ref.read(learnerRepositoryProvider).completedPaths();
+      _pastPathsFuture = ref.read(learnerRepositoryProvider).pastPaths();
     });
     ref.invalidate(personalizationProvider);
     ref.invalidate(nextDecisionProvider);
@@ -383,6 +387,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
           _pathsFuture = ref.read(learnerRepositoryProvider).activePaths();
           _completedPathsFuture =
               ref.read(learnerRepositoryProvider).completedPaths();
+          _pastPathsFuture = ref.read(learnerRepositoryProvider).pastPaths();
         });
       }
     }
@@ -915,6 +920,48 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                                 ),
                               );
                             }),
+                          ],
+                        );
+                      },
+                    ),
+                    FutureBuilder<List<LearningPath>>(
+                      future: _pastPathsFuture,
+                      builder: (context, snapshot) {
+                        final paths = snapshot.data ?? const <LearningPath>[];
+                        if (paths.isEmpty) return const SizedBox.shrink();
+                        final groups = <String, List<LearningPath>>{};
+                        for (final path in paths) {
+                          final title = (path.archivedGoalTitle ?? '').trim();
+                          if (title.isEmpty) continue;
+                          groups.putIfAbsent(title, () => []).add(path);
+                        }
+                        if (groups.isEmpty) return const SizedBox.shrink();
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 8),
+                            Text(
+                              'Past learning',
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                            ),
+                            const SizedBox(height: 8),
+                            for (final entry in groups.entries) ...[
+                              Text(
+                                entry.key,
+                                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                              for (final path in entry.value)
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(path.title),
+                                  trailing: const Icon(Icons.chevron_right_rounded),
+                                  onTap: () => _pushPath('/paths/${path.uuid}'),
+                                ),
+                            ],
                           ],
                         );
                       },

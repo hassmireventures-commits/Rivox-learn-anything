@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -147,7 +148,7 @@ class _SpeakCall extends ConsumerStatefulWidget {
 }
 
 class _SpeakCallState extends ConsumerState<_SpeakCall> {
-  final _tts = InterviewTtsService();
+  late final InterviewTtsService _tts;
   final _turns = <String>[];
   String _tutorLine = '';
   String _caption = '';
@@ -159,8 +160,17 @@ class _SpeakCallState extends ConsumerState<_SpeakCall> {
   int _learnerTurns = 0;
 
   @override
+  void initState() {
+    super.initState();
+    _tts = ref.read(interviewTtsServiceProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _tutorLine.isEmpty && !_busy) unawaited(_start());
+    });
+  }
+
+  @override
   void dispose() {
-    _tts.dispose();
+    unawaited(_tts.stop());
     super.dispose();
   }
 

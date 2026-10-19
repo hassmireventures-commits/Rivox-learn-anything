@@ -22,21 +22,38 @@ void invalidateHomeProviders(WidgetRef ref) {
   ref.invalidate(todaysDailyQuizProvider);
   ref.read(todayStudyProgressProvider.notifier).refresh();
   ref.read(learningDataEpochProvider.notifier).state++;
-  unawaited(
-    ref.read(dashboardStatsProvider.future).then((stats) async {
-      await HomeWidgetService.updateStreak(stats.currentStreak);
+  syncStreakReminder(ref);
+}
+
+String? _lastStreakReminderKey;
+int _streakReminderGen = 0;
+
+/// Cancels the evening streak nudge once any quiz is finished today, and
+/// schedules it only when the streak is still at risk. A newer call wins
+/// over one that started with older stats.
+void syncStreakReminder(WidgetRef ref) {
+  final gen = ++_streakReminderGen;
+  unawaited(() async {
+    try {
+      final stats = await ref.read(dashboardStatsProvider.future);
+      if (gen != _streakReminderGen) return;
       String? weakest;
       try {
         final ui = await ref.read(personalizationProvider.future);
         weakest = ui.weakTopics.isNotEmpty ? ui.weakTopics.first : ui.goalContextLabel;
       } catch (_) {}
+      if (gen != _streakReminderGen) return;
+      final key = '${calendarDayKey()}|${stats.currentStreak}|${stats.activeToday}|${weakest ?? ''}';
+      if (_lastStreakReminderKey == key) return;
+      _lastStreakReminderKey = key;
+      await HomeWidgetService.updateStreak(stats.currentStreak);
       await NotificationService.instance.scheduleStreakSaver(
         streak: stats.currentStreak,
         activeToday: stats.activeToday,
         focus: weakest,
       );
-    }).catchError((_) {}),
-  );
+    } catch (_) {}
+  }());
 }
 
 /// Remounts ad slots so banner/native widgets request a fresh fill.

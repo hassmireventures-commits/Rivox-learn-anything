@@ -367,7 +367,7 @@ class WhisperSttService {
     final form = FormData.fromMap({
       'file': MultipartFile.fromBytes(bytes, filename: filename),
       'model': BuiltInWhisperConfig.model,
-      'language': language,
+      'language': _whisperLanguage(language),
       'response_format': 'json',
     });
 
@@ -388,6 +388,12 @@ class WhisperSttService {
       if (allowEmpty) rethrow;
       throw UnknownException(_dioErrorMessage(e));
     }
+  }
+
+  /// Whisper wants an ISO-639-1 code. `en-US` is rejected by the speech service.
+  static String _whisperLanguage(String language) {
+    final primary = language.split(RegExp(r'[-_]')).first.trim().toLowerCase();
+    return primary.isEmpty ? 'en' : primary;
   }
 
   static String _dioErrorMessage(DioException e) {

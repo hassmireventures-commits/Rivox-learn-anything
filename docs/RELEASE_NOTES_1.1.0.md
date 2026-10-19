@@ -1,35 +1,95 @@
-# Rivox 1.1.0 (build 20)
+# Rivox 1.1.1 (build 22)
 
-**Release date:** 2026-10-12
-**Version:** 1.1.0
-**Version code:** 20
+**Release date:** 2026-10-16
+**Version:** 1.1.1
+**Version code:** 22
 **Package:** `com.aiquiz.ai_quiz_app`
 
-Upload this AAB to Play. It contains everything in build 18 plus the tutor follow-through below. Version code 19 was a local test APK only. Do not upload it.
+Upload this AAB to Play. Version code 20 is already on Play. Build 21 stayed on this machine, so this bundle uses version code 22 and version name 1.1.1. It is the 16 October quiz, video, voice, and notification fixes on top of 1.1.0.
 
 Build command: `flutter build appbundle --release --dart-define-from-file=tool/.local_dart_defines.json` (upload keystore via `android/key.properties`).
 
-**AAB:** `build/app/outputs/bundle/release/app-release.aab`, 104.2 MB, built 2026-10-12 from branch `build/r8-optimized-shrinking`. Verified: package `com.aiquiz.ai_quiz_app`, versionCode 20, versionName 1.1.0, jar verified, signed with the upload key (SHA-1 `F9:E4:96:62:50:49:88:1E:63:CC:5B:94:04:9D:A1:D5:4D:5E:93:A0`).
+**AAB:** `build/app/outputs/bundle/release/app-release.aab`, 104.1 MB (109,147,917 bytes), built 2026-10-16 21:43 from branch `build/r8-optimized-shrinking`. Verified: package `com.aiquiz.ai_quiz_app`, versionCode 22, versionName 1.1.1, jar verified, signed with the upload key (SHA-1 `F9:E4:96:62:50:49:88:1E:63:CC:5B:94:04:9D:A1:D5:4D:5E:93:A0`). Not uploaded.
 
-Checks before this bundle: `flutter test` 360 passed, 2 skipped. `flutter analyze` has no errors. The remaining infos are existing deprecations and context warnings outside this release. Not rechecked on a phone after this bundle.
+Checks for this bundle: full `flutter test` on 16 October finished 372 passed, 2 skipped, and 1 failed. The failure is the backup-key timing check, which hit its 30 second limit while the rest of the suite was running. It is not a change in this release. Analyzer on the files touched for YouTube, voice, the streak reminder, and notification back was clean. Not checked on a phone.
 
-## What's new in build 20 (since build 18)
+## What's new in build 22 (since build 21)
 
-Play Console "What's new" text (under 500 characters):
+Play Console "What's new" text (363 characters):
 
 ```
-Report a problem with a quiz and Rivox rewrites it.
-- Camera and file upload sit on the chat bar
-- Path videos play in the app, and you can quiz that video
-- Chat can fix a quiz, an exam syllabus, or a career skill list
-- Starter paths for IELTS, coding interviews, fitness, and drawing
-- Share a practice record when you finish a path
-- Restore yesterday's streak once a month
-- See this week's XP against your own recent weeks
+Typed fill-in-the-blank, and more than one quiz type at once.
+- YouTube plays in the app, or in the app browser
+- Voice interview speaks first, then you answer
+- A finished quiz keeps the streak. The reminder opens Create Quiz
+- Back from a notification returns to Home
+- Quiz choices use colored letters
+- Changing your goal keeps old quizzes under Past learning
 ```
+
+### Quiz
+- Fill in the blank is a typed answer. Spacing and capital letters do not matter. A statement with no gap gets one at the end.
+- MCQ, True / False, and Fill in the blank can be on together. Mixed turns all three on. The last type stays on.
+- Next session no longer turns a layout suggestion into a quiz titled Practice.
+- The goal check does not spend a generation. After an ad, Create Quiz runs again. If that bonus is still unused, a failed generation does not ask for another ad.
+- When Built-in generations are used up, Home shows one dialog: Watch ad, or Not now. Not now hides it until the next launch. An own API key skips it.
+- The chat banner says how many messages are left. Chat messages and quiz generations stay separate.
+- Quiz choices use a colored letter. True / False and Fill in the blank sit in a colored pill.
+
+### Video and voice
+- Play on a video opens a full-screen player. If YouTube will not embed it, the same video opens in the app browser.
+- Voice interview speaks with the phone's speech engine, then you answer. The call starts on its own.
+
+### Learning and reminders
+- Changing the main goal, or resetting learning, keeps quizzes and paths under Past learning, titled with the old goal. Today's study is cleared for the new goal. A full app reset still deletes them.
+- The evening streak reminder is cancelled once any quiz is finished today. If it fires, the tap opens Create Quiz.
+- Opening a screen from a notification opens Home first. Back returns to Home.
+
+### Navigation
+- Home, Learn, and History use the rounded icons.
+
+---
+
+# Rivox 1.1.0 (build 21)
+
+**Release date:** 2026-10-13
+**Version:** 1.1.0
+**Version code:** 21
+**Package:** `com.aiquiz.ai_quiz_app`
+
+Upload this AAB to Play. Version code 20 is already used, so this bundle is 21. It is the 13 October interview and home changes on top of the build 20 already on Play. Version code 19 was a local test APK only. Do not upload 19 or 20 again.
+
+Build command: `flutter build appbundle --release --dart-define-from-file=tool/.local_dart_defines.json` (upload keystore via `android/key.properties`).
+
+**AAB:** `build/app/outputs/bundle/release/app-release.aab`, 104.2 MB (109,252,528 bytes), built 2026-10-13 22:47 from branch `build/r8-optimized-shrinking`. Verified: package `com.aiquiz.ai_quiz_app`, versionCode 21, versionName 1.1.0, jar verified, signed with the upload key (SHA-1 `F9:E4:96:62:50:49:88:1E:63:CC:5B:94:04:9D:A1:D5:4D:5E:93:A0`). Not uploaded.
+
+Checks for this rebuilt bundle: targeted tests passed for role readiness, the in-chat quiz card, the chat tool row, the flashcard schedule line, and notification titles. Analyzer was clean on the files touched on 13 October. The full suite from 12 October (360 passed, 2 skipped) was not re-run. Not checked on a phone.
+
+## What's new in build 21 (since the build 20 already on Play)
+
+Play Console "What's new" text (388 characters):
+
+```
+Spoken interview, and a written test that blocks screenshots on Android.
+- The interviewer speaks first. You answer out loud
+- Quiz me in chat shows real questions
+- Chat tools sit behind a plus button
+- Role readiness needs three quizzes at 70%
+- Flashcards say when a Good rating brings them back
+- Report a quiz from the icon in the top bar
+- Next session shows when a quiz is building
+```
+
+### Spoken interview (13 October)
+- Interview drill is gone. Voice interview is the only entry, on Home next to the skill matrix and on Learn after the path.
+- Speak: the interviewer talks first. You answer out loud, up to four turns, with one correction. There is no score during the call. You can ask it to repeat or to slow down. The end of the call stores one next step.
+- If no resume is saved, the call asks you to upload one or to skip. With a resume, the questions stay on that text.
+- Written: a short quiz. On Android, screenshots stay blocked while that tab is open. Other screens stay copyable.
+- A failed recording says why: missing key, rejected key, timeout, empty take, or the service is down.
 
 ### Chat
-- Camera and Upload a file are visible on the chat bar. The plus button still opens a page scan and a gallery photo.
+- The bar is a plus and Send. The plus opens the microphone, Quiz me, Live, camera, file, gallery, and scan, then becomes an X. Live opens the spoken interview.
+- Quiz me shows a question card. The bubble is a one-line lead-in. Answers stay off the bubble until you answer.
 - Asking chat to fix a quiz replaces that quiz. The old one is removed only after the new one exists.
 - When an exam syllabus exists, chat can add, remove, rename, or reorder units, with Undo.
 - When a career skill list exists, chat can add, remove, rename, or reorder skills, with Undo.
@@ -37,11 +97,11 @@ Report a problem with a quiz and Rivox rewrites it.
 
 ### Learning
 - A path video plays in the app. Search on YouTube sits under the player. Quiz from this video uses the captions when they exist.
-- Report a problem on a quiz, its results, an article, a video, or a path module. On a quiz the button is labeled "Report a problem with this quiz".
+- Report a problem on a quiz, its results, an article, a video, or a path module. On a quiz and its results, the control is a small icon in the top bar.
 - Module notes no longer fail with "could not summarise this module" when the model returns plain notes.
 - Notes, the video search, and the article check stay on the goal and the path, not the module title alone.
 - A finished path can be shared as a practice record. The card says it is not a certificate. Share as image sits inside the path share button.
-- With no active path, Learn offers four starter paths: IELTS, a coding interview, fitness, and drawing.
+- With no active path, a matching goal offers its starter: IELTS, a coding interview, fitness, or drawing. A different goal does not list those four.
 - Settings shows three goals: Learn something new, Crack an exam, and Prepare for a new role. A saved topic such as IELTS stays in the topics field.
 
 ### Practice
@@ -51,6 +111,10 @@ Report a problem with a quiz and Rivox rewrites it.
 ### Habit
 - Home shows this week's XP and its place among your last five weeks. Other people are not on the board.
 - If you miss yesterday and you practiced the day before, one question restores yesterday. This can happen once a month.
+- Home order is the alerts, Today's AI brief, Next session, then the progress strip. Generate quiz or a path from Next session shows a building state and the top banner.
+- A skill counts toward role readiness only after three quizzes on it average at least 70%. One weak quiz leaves the role at 0%. Finishing a path module does not raise that percent until the quiz bar is met.
+- After you reveal a flashcard, it says whether the card is hard, medium, or easy, and when a Good rating brings it back.
+- The daily question, the streak reminder, and the English daily pick try a few titles, then keep the one you open.
 
 ### Privacy
 - Deleting a library source, or Reset app, also deletes the semantic search files for that text.

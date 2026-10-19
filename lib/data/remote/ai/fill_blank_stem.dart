@@ -28,7 +28,6 @@ class FillBlankStem {
     final swapped = _replaceAnswer(stripped, answer);
     if (swapped != null) return swapped;
 
-    if (!normalized.contains('_____')) return stripped;
     if (stripped.contains('?')) return stripped;
 
     final body = stripped.replaceFirst(RegExp(r'[.?!]\s*$'), '').trim();
@@ -45,5 +44,13 @@ class FillBlankStem {
         .replaceFirst(pattern, '_____')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
+  }
+
+  /// A typed blank matches the correct option. Spacing and capital letters
+  /// do not matter.
+  static bool matches(String typed, String expected) {
+    final left = typed.trim().toLowerCase();
+    final right = expected.trim().toLowerCase();
+    return left.isNotEmpty && left == right;
   }
 }

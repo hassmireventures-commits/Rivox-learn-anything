@@ -452,7 +452,20 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 );
               }
               final item = _items[index];
-              return Dismissible(
+              final archive = (item.archivedGoalTitle ?? '').trim();
+              final previous = index == 0 ? '' : (_items[index - 1].archivedGoalTitle ?? '').trim();
+              final header = archive.isNotEmpty && archive != previous
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: 8, top: 4),
+                      child: Text(
+                        'Past learning · $archive',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                    )
+                  : null;
+              final card = Dismissible(
                 key: ValueKey(item.uuid),
                 direction: DismissDirection.endToStart,
                 background: Container(
@@ -471,6 +484,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   kindLabel: L10nHelpers.quizKindLabel(l10n, item.quizKind),
                   onTap: () => context.push('/quiz/results/${item.uuid}'),
                 ),
+              );
+              if (header == null) return card;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [header, card],
               );
             },
           ),

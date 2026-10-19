@@ -1,5 +1,15 @@
 # Features Log
 
+## 2026-10-16 - Several quiz types, past learning by goal, and one ad reminder
+
+- **Type:** feature
+- **Area:** quiz, learn, history, home, settings
+- **Files:** `lib/features/quiz/presentation/create_quiz_screen.dart`, `lib/data/remote/ai/prompt_builder.dart`, `lib/data/remote/ai/quiz_json_parser.dart`, `lib/core/services/learning_archive.dart`, `lib/data/local/models/quiz_session.dart`, `lib/data/local/models/learning_path.dart`, `lib/data/local/isar_service.dart`, `lib/data/local/repositories/learner_repository.dart`, `lib/data/local/repositories/quiz_repository.dart`, `lib/features/settings/presentation/settings_screen.dart`, `lib/features/history/presentation/history_screen.dart`, `lib/features/learn/presentation/learn_screen.dart`, `lib/shared/widgets/generation_limit_reminder.dart`, `lib/core/services/daily_content_scheduler.dart`, `docs/reviews/COMPETITOR_ANALYSIS_2026-10-12.md`
+- **Problem / Goal:** Create Quiz allowed one type at a time. A learning reset deleted quizzes and paths, and Today's study could still describe the old goal. When Built-in generations were used up, nothing on Home said an ad would add one. NotebookLM belongs in the competitor note.
+- **Solution:** MCQ, True / False, and Fill in Blank can be on together. Mixed turns all three on, and the last remaining type stays on. Two types generate only those two. All three still send mixed. Changing the main goal, or resetting learning, stamps quizzes and paths with the old goal title and keeps them. History and Learn show the current goal first, then Past learning groups. The daily pack, the AI brief cache, and learner memory are cleared so today's study is for the new goal. Isar schema is version 4. Home shows one dialog per cold start when Built-in generations remaining are 0: Watch ad or Not now. An own API key skips it. The competitor note records that NotebookLM wins on a source notebook, citations, and audio overviews. A citation notebook is not built.
+- **Regression risks:** A full app reset still deletes quizzes and paths. Learning reset no longer does. Questions stay so an old quiz can open. An archived path leaves the active list. Nullable archive titles on existing installs stay empty, so those rows remain current. Not now hides the ad reminder until the next cold start. There is no extra card on Home.
+- **Verified:** Analyzer on Create Quiz, Learn, History, the archive service, and the reminder. Isar codegen wrote the new field. Not checked on a phone.
+
 ## 2026-10-13 - Spoken practice call, a locked written test, and a quieter chat bar
 
 - **Type:** feature

@@ -21,7 +21,12 @@ class PromptBuilder {
     final language = _sanitize(request.language);
     final difficulty = _sanitize(request.difficulty);
 
-    final typeInstruction = switch (request.questionType) {
+    final typeInstruction = request.questionType.contains('+')
+        ? _subsetInstruction(
+            request.questionType.split('+'),
+            request.questionCount,
+          )
+        : switch (request.questionType) {
       'mcq' => 'All MCQ with exactly 4 options. Set type to "mcq" on every question.',
       'true_false' =>
         'All True/False; options ["True","False"]. Set type to "true_false" on every question.',
@@ -83,7 +88,7 @@ class PromptBuilder {
     final refsExample = request.ragContextBlock.isNotEmpty
         ? ',"references":[{"title":"Source","url":"https://example.com"}]'
         : '';
-    final schemaExample = request.questionType == 'mixed'
+    final schemaExample = request.questionType == 'mixed' || request.questionType.contains('+')
         ? '{"questions":[{"text":"What is 2+2?","options":["3","4","5","6"],"correctIndex":1,"type":"mcq","explanation":$explanationExample$refsExample},{"text":"2+2 equals 4.","options":["True","False"],"correctIndex":0,"type":"true_false","explanation":$explanationExample},{"text":"At sea level, water boils at _____ degrees Celsius.","options":["90","100","110","120"],"correctIndex":1,"type":"fill_blank","explanation":$explanationExample}]}'
         : '{"questions":[{"text":"What is 2+2?","options":["3","4","5","6"],"correctIndex":1,"type":"mcq","explanation":$explanationExample$refsExample}]}';
     final count = request.questionCount;
@@ -123,6 +128,26 @@ Rules: correctIndex is 0-based and must match the objectively true, verifiable a
 Schema (questions array must contain exactly $count objects. A mixed example shows one of each shape; still return exactly $count questions, not 3):
 $schemaExample
 ''';
+  }
+
+  static String _subsetInstruction(List<String> types, int count) {
+    final allowed = types.where((t) => t == 'mcq' || t == 'true_false' || t == 'fill_blank').toList();
+    if (allowed.length < 2) {
+      return _mixedInstruction(count);
+    }
+    final shapes = allowed.map((t) {
+      return switch (t) {
+        'mcq' => 'type "mcq" (exactly 4 options)',
+        'true_false' => 'type "true_false" (options exactly ["True","False"])',
+        'fill_blank' =>
+          'type "fill_blank" (a sentence with one _____ where the missing word belongs, often mid-sentence, and exactly 4 short options)',
+        _ => t,
+      };
+    }).join(', ');
+    final each = count >= allowed.length
+        ? ' Include at least one of each.'
+        : '';
+    return 'Use only these formats: $shapes. Set "type" on every question to one of ${allowed.join(', ')}. Do not use any other type.$each';
   }
 
   static String _mixedInstruction(int count) {

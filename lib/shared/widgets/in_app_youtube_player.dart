@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../../core/locale/app_localizations_ext.dart';
@@ -152,38 +154,6 @@ class _InAppYoutubePlayerState extends State<InAppYoutubePlayer> {
     widget.onControllerDisposed?.call();
   }
 
-  void _startPlayback() {
-    final id = _playId;
-    if (_started || id == null || id.isEmpty) return;
-
-    // Native YouTube controls stay on. The Flutter wrapper forces them off
-    // and draws its own overlay, which a scrolling page never receives, so
-    // the poster play button does nothing.
-    _controller = YoutubePlayerController.fromVideoId(
-      videoId: id,
-      autoPlay: true,
-      params: const YoutubePlayerParams(
-        showControls: true,
-        showFullscreenButton: true,
-        enableJavaScript: true,
-        playsInline: true,
-        strictRelatedVideos: true,
-        origin: 'https://www.youtube.com',
-        pointerEvents: PointerEvents.auto,
-      ),
-    );
-    _sub = _controller!.listen((event) {
-      if (!event.hasError) return;
-      _disposeController();
-      if (mounted) setState(() {});
-      widget.onError();
-    });
-    _started = true;
-    widget.onActivate();
-    widget.onControllerReady?.call(_controller!);
-    setState(() {});
-  }
-
   @override
   void dispose() {
     widget.onDeactivate();
@@ -250,7 +220,18 @@ class _InAppYoutubePlayerState extends State<InAppYoutubePlayer> {
     if (!_started || _controller == null) {
       return InAppYoutubeFrame(
         child: GestureDetector(
-          onTap: _startPlayback,
+          onTap: () {
+            if (id.isEmpty) return;
+            final videoId = id;
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => YoutubeWatchScreen(
+                  videoId: videoId,
+                  title: widget.title,
+                ),
+              ),
+            );
+          },
           child: Stack(
             alignment: Alignment.center,
             fit: StackFit.expand,
@@ -361,6 +342,142 @@ class _VideoSearchCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Full-screen player. The path and daily pages only show a poster, so the
+/// WebView is not inside a scrolling list.
+///
+/// The embed is loaded as a real YouTube URL with a Referer header. An HTML
+/// string has no origin, and YouTube answers that with error 153.
+class YoutubeWatchScreen extends StatefulWidget {
+  const YoutubeWatchScreen({super.key, required this.videoId, required this.title});
+
+  final String videoId;
+  final String title;
+
+  @override
+  State<YoutubeWatchScreen> createState() => _YoutubeWatchScreenState();
+}
+
+class _YoutubeWatchScreenState extends State<YoutubeWatchScreen> {
+  static const _chromeMobile =
+      'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+
+  late final WebViewController _controller;
+  bool _failed = false;
+  bool _autoOpened = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final embed = Uri.https('www.youtube-nocookie.com', '/embed/${widget.videoId}', {
+      'autoplay': '1',
+      'playsinline': '1',
+      'controls': '1',
+      'rel': '0',
+      'modestbranding': '1',
+      'fs': '1',
+    });
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(Colors.black)
+      ..setUserAgent(_chromeMobile)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onWebResourceError: (error) {
+            if (error.isForMainFrame != true) return;
+            _markFailed();
+          },
+          onPageFinished: (_) => unawaited(_checkPlayer()),
+        ),
+      );
+    final platform = _controller.platform;
+    if (platform is AndroidWebViewController) {
+      platform.setMediaPlaybackRequiresUserGesture(false);
+    }
+    unawaited(
+      _controller.loadRequest(
+        embed,
+        headers: const {'Referer': 'https://www.youtube-nocookie.com'},
+      ),
+    );
+  }
+
+  void _markFailed() {
+    if (!mounted || _failed) return;
+    setState(() => _failed = true);
+    if (_autoOpened) return;
+    _autoOpened = true;
+    unawaited(_openInApp());
+  }
+
+  Future<void> _checkPlayer() async {
+    await Future<void>.delayed(const Duration(milliseconds: 1600));
+    if (!mounted || _failed) return;
+    try {
+      final raw = await _controller.runJavaScriptReturningResult('''
+        (function() {
+          var node = document.querySelector('.ytp-error, .ytp-error-content');
+          var text = node ? (node.innerText || '') : '';
+          if (!text && document.body) {
+            var body = document.body.innerText || '';
+            if (/error\\s*15\\d|video unavailable|playback on other websites has been disabled/i.test(body)) {
+              text = body;
+            }
+          }
+          return text.slice(0, 180);
+        })()
+      ''');
+      final text = raw.toString().replaceAll('"', '').trim();
+      if (text.isNotEmpty && text != 'null') _markFailed();
+    } catch (_) {}
+  }
+
+  Future<void> _openInApp() async {
+    final uri = Uri.parse('https://www.youtube.com/watch?v=${widget.videoId}');
+    final opened = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+    if (!opened) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          TextButton(
+            onPressed: _openInApp,
+            child: const Text('Open in YouTube'),
+          ),
+        ],
+      ),
+      body: _failed
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'This video will not play in the page. Opening it in the app browser.',
+                      style: TextStyle(color: Colors.white),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: _openInApp,
+                      child: const Text('Open in YouTube'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : WebViewWidget(controller: _controller),
     );
   }
 }

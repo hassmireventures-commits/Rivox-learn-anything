@@ -57,7 +57,7 @@ void main() {
     expect(find.byTooltip('Upload a file'), findsOneWidget);
     expect(find.byTooltip('Speak your question'), findsOneWidget);
     expect(find.byTooltip('Live conversation'), findsOneWidget);
-    expect(find.text('Quiz me'), findsOneWidget);
+    expect(find.byTooltip('Quiz me'), findsOneWidget);
     expect(find.byTooltip('Send'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

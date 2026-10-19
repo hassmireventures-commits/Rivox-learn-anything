@@ -15,6 +15,7 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:url_launcher/url_launcher.dart';
 import '../locale/app_localizations_ext.dart';
+import '../router/app_navigation.dart';
 import '../../l10n/app_localizations.dart';
 import '../../data/local/isar_service.dart';
 import '../../data/local/models/question.dart';
@@ -304,10 +305,10 @@ class NotificationService {
   static const streakSaverHour = 20;
 
   /// Personalized streak-saver: "Your 6-day streak ends at midnight. One
-  /// quick question on {focus} keeps it." Scheduled for this evening only
-  /// when the streak is at risk; cancelled as soon as there is activity
-  /// today (Home refreshes call this after every stats recompute). Follows
-  /// the daily-reminder switch, so learners who turned reminders off are
+  /// quiz on {focus} keeps it." Scheduled for this evening only when the
+  /// streak is at risk. Any completed quiz counts as activity, and the
+  /// reminder is cancelled as soon as that happens. Follows the
+  /// daily-reminder switch, so learners who turned reminders off are
   /// not nudged.
   Future<void> scheduleStreakSaver({
     required int streak,
@@ -328,7 +329,7 @@ class NotificationService {
     final at = tz.TZDateTime(tz.local, now.year, now.month, now.day, streakSaverHour, 30);
     if (!at.isAfter(now)) return;
     final what = (focus == null || focus.trim().isEmpty) ? '' : ' on ${focus.trim()}';
-    final body = 'Your $streak-day streak ends at midnight. One quick question$what keeps it alive.';
+    final body = 'Your $streak-day streak ends at midnight. One quiz$what keeps it alive.';
     final title = await _copyTitle(
       'streak',
       fallback: streak >= 7 ? 'Protect your $streak-day streak' : 'Keep your streak going',
@@ -349,7 +350,7 @@ class NotificationService {
         ),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      payload: '/chat',
+      payload: '/quiz/create',
     );
   }
 
@@ -468,21 +469,36 @@ class NotificationService {
     _router?.go('/dashboard');
   }
 
-  /// Detail routes opened from notifications need the dashboard shell underneath
-  /// so the system back gesture returns home instead of exiting the app.
+  String? _pendingNotificationRoute;
+
+  /// A screen opened from a notification sits on top of Home. Back returns
+  /// to the app instead of closing it. A bottom-nav tab is the app itself,
+  /// so that tap only switches tabs.
   Future<void> _navigateFromNotification(String route) async {
     final router = _router;
     if (router == null) return;
-    final needsShell = route == '/daily-content' ||
-        route.startsWith('/quiz/') ||
-        route.startsWith('/paths/');
-    if (needsShell) {
-      router.go('/dashboard');
-      await Future<void>.delayed(Duration.zero);
-      router.push(route);
-    } else {
+    if (isShellTabRoute(route)) {
+      _pendingNotificationRoute = null;
       router.go(route);
+      return;
     }
+    _pendingNotificationRoute = route;
+    final path = router.routeInformationProvider.value.uri.path;
+    if (path == '/splash' || path == '/welcome') return;
+    router.go('/dashboard');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      flushPendingNotificationRoute();
+    });
+  }
+
+  /// Splash and welcome call this after they land on Home, so a tap that
+  /// arrived during startup is pushed once the shell exists.
+  void flushPendingNotificationRoute() {
+    final route = _pendingNotificationRoute;
+    final router = _router;
+    if (route == null || router == null) return;
+    _pendingNotificationRoute = null;
+    router.push(route);
   }
 
   Future<void> cancelDailyContentNotification() async {

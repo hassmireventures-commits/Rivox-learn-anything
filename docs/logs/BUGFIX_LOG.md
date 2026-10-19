@@ -1,5 +1,45 @@
 # Bug Fix Log
 
+## 2026-10-16 - Notification back closed the app
+
+- **Type:** bugfix
+- **Area:** notifications, navigation
+- **Files:** `lib/core/services/notification_service.dart`, `lib/features/onboarding/presentation/splash_screen.dart`, `lib/features/onboarding/presentation/welcome_screen.dart`, `test/app_navigation_test.dart`
+- **Problem / Goal:** Opening chat, or any screen that was not a quiz, path, or daily pack, from a notification replaced the whole stack. Back and the system swipe then closed the app.
+- **Solution:** A notification opens Home first, then pushes the screen on top. Back returns to Home. A tap that targets Home, Learn, or History only switches that tab. A tap that arrives while splash or welcome is still up waits until Home is showing, then opens the screen.
+- **Regression risks:** Pushing a bottom-nav tab from a notification is unchanged: it switches tabs and does not stack a second shell. Quiz, path, and daily-pack taps still land on Home underneath. Welcome still goes to Home after onboarding.
+- **Verified:** `flutter test` on `test/app_navigation_test.dart`. Analyzer on the notification service, splash, and welcome. Not checked on a phone.
+
+## 2026-10-16 - Streak reminder after quizzes already done, and it opened chat
+
+- **Type:** bugfix
+- **Area:** notifications, quiz, home
+- **Files:** `lib/core/services/notification_service.dart`, `lib/core/providers/home_refresh.dart`, `lib/features/quiz/presentation/quiz_play_screen.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`
+- **Problem / Goal:** Three finished quizzes still left the evening streak reminder in place. Tapping it opened chat. The reminder was only refreshed from chat and settings, so a normal quiz never cancelled it, and the tap route was chat.
+- **Solution:** Every completed quiz counts as today, the same as before. Finishing one refreshes Home and cancels the evening reminder. Opening Home does the same check, so a reminder scheduled earlier in the day is dropped once a quiz exists. The reminder now says a quiz keeps the streak, and the tap opens Create Quiz.
+- **Regression risks:** The reminder still fires in the evening when the streak is live and nothing is finished today. Quick-question answers still count as a study day. A quick-question notification with answer buttons still opens chat when the body is tapped.
+- **Verified:** Analyzer on the reminder, Home refresh, quiz completion, and the dashboard. Not checked on a phone.
+
+## 2026-10-16 - YouTube error 153, and a voice interview that never spoke
+
+- **Type:** bugfix
+- **Area:** video, career, voice
+- **Files:** `lib/shared/widgets/in_app_youtube_player.dart`, `pubspec.yaml`, `android/app/src/main/AndroidManifest.xml`, `lib/core/services/interview_tts_service.dart`, `lib/core/services/whisper_stt_service.dart`, `lib/features/career/presentation/spoken_practice_screen.dart`
+- **Problem / Goal:** In-app YouTube still failed. The player loaded an HTML page with no origin, which YouTube answers with error 153. Voice interview stayed silent because Android 11 and later hide the speech engine unless the app declares it, and Whisper was sent `en-US`, which the speech service rejects.
+- **Solution:** Play opens a full-screen page that loads the YouTube embed URL itself and sends a Referer header, with a Chrome user agent and playback that does not wait for a second tap. If that page reports the video unavailable, the app opens the same video in the in-app browser. The manifest declares the text-to-speech service. The interview waits until an English voice is ready, speaks at full volume, and retries once if the engine was still busy. The spoken call starts on its own. Transcription sends the language as `en`.
+- **Regression risks:** A video that disables embedding leaves the embed page and opens in the in-app browser instead. Chapter seek inside the path list stays off, because playback is no longer an inline player. A phone with no English voice shows that sentence instead of staying silent. Chat transcription also sends the language without the region.
+- **Verified:** Analyzer on the player, the speech services, and the spoken call. Not checked on a phone.
+
+## 2026-10-16 - Fill-in gaps, a generic Practice card, a spent ad, and a video inside the list
+
+- **Type:** bugfix
+- **Area:** quiz, home, chat, video
+- **Files:** `lib/data/remote/ai/fill_blank_stem.dart`, `lib/features/quiz/presentation/quiz_play_screen.dart`, `lib/features/quiz/presentation/results_screen.dart`, `lib/data/remote/ai/learning_orchestrator.dart`, `lib/features/chat/presentation/chat_composer_toolbar.dart`, `lib/features/chat/presentation/chat_screen.dart`, `lib/shared/widgets/chat_entry_fab.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`, `lib/core/services/topic_goal_guardrail.dart`, `lib/shared/widgets/api_limit_dialog.dart`, `lib/shared/widgets/in_app_youtube_player.dart`, `lib/features/learn/presentation/path_detail_screen.dart`, `test/quiz_prompt_stimulus_test.dart`, `test/chat_composer_toolbar_test.dart`
+- **Problem / Goal:** Fill in the blank was labeled as a blank and then drawn as radios, and a sentence like "by percent." had no gap. Home Next session could become a quiz titled Practice because a layout suggestion was the newest recommendation. The goal check spent the generation an ad had just granted, and the error dialog asked for another ad instead of retrying. The chat banner said "8 of 8 chat messages left today" when none had been used. Chat tools clipped off the row. The chat button sat on the readiness card. YouTube inside the path list did not take taps, and the path stopped scrolling while a video was selected.
+- **Solution:** A fill-in-the-blank question is one text field. A trimmed, case-insensitive match against the correct option is right, and a missing gap is placed at the end of a statement. Next session skips layout suggestions and anything with no topic, then prefers the highest-scored study step, the active module, or a fresh General knowledge quiz. The goal check does not record a generation. If a bonus is already unused, the error dialog retries once; otherwise it offers the ad and retries after a successful watch. The banner reads "N messages left today". Plus and Send stay on the text row, and the tools wrap underneath as icon buttons. Home leaves space under the readiness card, and the chat button keeps a larger gap above the navigation bar. Play on a video poster opens a full-screen player with Open in YouTube if the embed fails. The path list scrolls unless a generation overlay is up.
+- **Regression risks:** A fill-in answer that is not the exact option text is wrong. Voice interview still uses open questions only. A layout suggestion no longer starts a quiz. Chapter timestamps on a path module no longer seek, because the poster does not start a player inside the list. Quiz generation and the 8 chat messages stay separate counters.
+- **Verified:** `flutter test` on `test/quiz_prompt_stimulus_test.dart` and `test/chat_composer_toolbar_test.dart`. Analyzer on the touched files. Not checked on a phone.
+
 ## 2026-10-13 - Quiz JSON, silent transcription, a 3% readiness score, and a quiet quiz generation
 
 - **Type:** bugfix

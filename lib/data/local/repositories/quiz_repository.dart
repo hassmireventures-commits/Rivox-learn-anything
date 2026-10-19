@@ -342,6 +342,17 @@ class QuizRepository {
     if (to != null) {
       results = results.where((s) => s.completedAt != null && !s.completedAt!.isAfter(to)).toList();
     }
+    results.sort((a, b) {
+      final aPast = (a.archivedGoalTitle ?? '').trim().isNotEmpty;
+      final bPast = (b.archivedGoalTitle ?? '').trim().isNotEmpty;
+      if (aPast != bPast) return aPast ? 1 : -1;
+      if (aPast && bPast) {
+        final byTitle = (a.archivedGoalTitle ?? '').compareTo(b.archivedGoalTitle ?? '');
+        if (byTitle != 0) return byTitle;
+      }
+      return (b.completedAt ?? DateTime.fromMillisecondsSinceEpoch(0))
+          .compareTo(a.completedAt ?? DateTime.fromMillisecondsSinceEpoch(0));
+    });
     return results;
   }
 

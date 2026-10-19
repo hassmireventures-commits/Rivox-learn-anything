@@ -13,6 +13,7 @@ import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/services/speech_delivery_metrics.dart';
 import '../../../core/services/study_session_tracker.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/providers/home_refresh.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/local/models/question.dart';
 import '../../../data/local/models/quiz_session.dart';
@@ -108,6 +109,18 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
         _flaggedIndices.add(_index);
       }
     });
+  }
+
+  bool _isFillBlank(Question q) => q.type.toLowerCase() == 'fill_blank';
+
+  String? _fillBlankExpected(Question q) {
+    try {
+      final opts = (jsonDecode(q.optionsJson) as List).cast<String>();
+      if (q.correctIndex >= 0 && q.correctIndex < opts.length) {
+        return opts[q.correctIndex];
+      }
+    } catch (_) {}
+    return null;
   }
 
   bool _isOpenQuestion(Question q) {
@@ -301,7 +314,8 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
     }
     _dismissKeyboard();
     _recordTime();
-    if (_isOpenQuestion(_questions[_index]) && !_voiceInterview) {
+    if ((_isOpenQuestion(_questions[_index]) || _isFillBlank(_questions[_index])) &&
+        !_voiceInterview) {
       _textAnswers[_index] = _controllerFor(_index).text;
     }
     setState(() {
@@ -346,13 +360,19 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
     _recordTime();
 
     try {
-      if (_isOpenQuestion(_questions[_index]) && !_voiceInterview) {
+      if ((_isOpenQuestion(_questions[_index]) || _isFillBlank(_questions[_index])) &&
+          !_voiceInterview) {
         _textAnswers[_index] = _controllerFor(_index).text;
       }
       for (var i = 0; i < _questions.length; i++) {
         final q = _questions[i];
         q.timeSpentMs = _timeSpent[i] ?? 0;
-        if (_isOpenQuestion(q)) {
+        if (_isFillBlank(q)) {
+          final answer = (_textAnswers[i] ?? _textControllers[i]?.text ?? '').trim();
+          q.userAnswer = answer;
+          final expected = _fillBlankExpected(q);
+          q.isCorrect = expected != null && FillBlankStem.matches(answer, expected);
+        } else if (_isOpenQuestion(q)) {
           final answer = _voiceInterview
               ? _voiceAnswerText(i)
               : (_textAnswers[i] ?? _textControllers[i]?.text ?? '').trim();
@@ -412,6 +432,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
             totalFillerWords: speechSummary?.fillerWordCount,
           );
       await ref.read(statsRepositoryProvider).recordCompletion(completed);
+      invalidateHomeProviders(ref);
 
       final learner = ref.read(learnerRepositoryProvider);
       final perQuestion = elapsed / (_questions.isEmpty ? 1 : _questions.length);
@@ -606,6 +627,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
 
     final question = _questions[_index];
     final isOpen = _isOpenQuestion(question);
+    final isFillBlank = _isFillBlank(question);
     final rawOptions = isOpen
         ? const <String>[]
         : (jsonDecode(question.optionsJson) as List).cast<String>();
@@ -625,8 +647,12 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
         ? VoiceInterviewTheme.hrAccent
         : VoiceInterviewTheme.techAccent;
 
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final scaffold = Scaffold(
-      backgroundColor: _voiceInterview ? VoiceInterviewTheme.background : null,
+      backgroundColor: _voiceInterview
+          ? VoiceInterviewTheme.background
+          : (isDark ? const Color(0xFF12121C) : const Color(0xFFF4F1FF)),
       appBar: AppBar(
         backgroundColor: _voiceInterview ? Colors.transparent : null,
         elevation: _voiceInterview ? 0 : null,
@@ -682,12 +708,32 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
             Semantics(
               label: l10n.quizQuestionProgress(_index + 1, _questions.length),
               value: '${((_index + 1) / _questions.length * 100).round()}%',
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(8),
-                color: _voiceInterview ? accent : null,
-              ),
+              child: _voiceInterview
+                  ? LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 8,
+                      borderRadius: BorderRadius.circular(8),
+                      color: accent,
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: SizedBox(
+                        height: 8,
+                        child: Stack(
+                          children: [
+                            ColoredBox(color: scheme.surfaceContainerHighest),
+                            FractionallySizedBox(
+                              widthFactor: progress,
+                              child: const DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: AppTheme.primaryPurpleGradient,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
             ),
             if (_isTimedMock && _session!.examDurationSeconds != null) ...[
               const SizedBox(height: 12),
@@ -753,14 +799,28 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                           question.type == 'fill_blank')
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
-                          child: Text(
-                            question.type == 'true_false'
-                                ? l10n.questionTypeTrueFalse
-                                : l10n.questionTypeFillBlank,
-                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: (question.type == 'true_false'
+                                      ? AppTheme.accentTeal
+                                      : AppTheme.accentPink)
+                                  .withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              child: Text(
+                                question.type == 'true_false'
+                                    ? l10n.questionTypeTrueFalse
+                                    : l10n.questionTypeFillBlank,
+                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                      color: question.type == 'true_false'
+                                          ? AppTheme.accentTeal
+                                          : AppTheme.accentPink,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                              ),
+                            ),
                           ),
                         ),
                       Semantics(
@@ -777,7 +837,26 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      if (isOpen)
+                      if (isFillBlank)
+                        Semantics(
+                          label: l10n.quizOpenAnswerLabel,
+                          textField: true,
+                          child: TextField(
+                            controller: _controllerFor(_index),
+                            textCapitalization: TextCapitalization.sentences,
+                            textInputAction: TextInputAction.done,
+                            onEditingComplete: _dismissKeyboard,
+                            onChanged: (v) => _textAnswers[_index] = v,
+                            decoration: InputDecoration(
+                              labelText: l10n.questionTypeFillBlank,
+                              hintText: l10n.quizOpenAnswerLabel,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
+                        )
+                      else if (isOpen)
                         _voiceInterview
                             ? InterviewVoiceInputBar(
                                 stt: ref.read(whisperSttServiceProvider),
@@ -815,32 +894,58 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                           Builder(
                             builder: (context) {
                               final selected = _selectedIndex == i;
+                              const optionColors = [
+                                AppTheme.seedColor,
+                                AppTheme.accentTeal,
+                                AppTheme.accentPink,
+                                AppTheme.accentGreen,
+                              ];
+                              final optionColor = optionColors[i % optionColors.length];
+                              final letter = String.fromCharCode(65 + (i % 26));
                               return Semantics(
                                 button: true,
                                 selected: selected,
                                 label: l10n.quizOptionSemanticLabel(i + 1, options[i]),
                                 child: Material(
                                   color: selected
-                                      ? AppTheme.seedColor.withValues(alpha: 0.12)
-                                      : Theme.of(context)
-                                          .colorScheme
-                                          .surfaceContainerHighest,
-                                  borderRadius: BorderRadius.circular(16),
+                                      ? optionColor.withValues(alpha: 0.16)
+                                      : scheme.surfaceContainerHighest.withValues(alpha: 0.7),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                    side: BorderSide(
+                                      color: selected
+                                          ? optionColor
+                                          : optionColor.withValues(alpha: 0.45),
+                                      width: selected ? 2 : 1,
+                                    ),
+                                  ),
                                   child: InkWell(
                                     borderRadius: BorderRadius.circular(16),
                                     onTap: () => _selectOption(i),
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 14,
+                                        horizontal: 14,
+                                        vertical: 12,
                                       ),
                                       child: Row(
                                         children: [
-                                          Icon(
-                                            selected
-                                                ? Icons.radio_button_checked_rounded
-                                                : Icons.radio_button_off_rounded,
-                                            color: selected ? AppTheme.seedColor : null,
+                                          Container(
+                                            width: 36,
+                                            height: 36,
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              color: selected
+                                                  ? optionColor
+                                                  : optionColor.withValues(alpha: 0.16),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: Text(
+                                              letter,
+                                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                                    color: selected ? Colors.white : optionColor,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                            ),
                                           ),
                                           const SizedBox(width: 12),
                                           Expanded(

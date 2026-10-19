@@ -25,6 +25,7 @@ import '../../../core/services/article_bookmark_store.dart';
 import '../../../core/providers/backup_providers.dart';
 import '../../../core/services/backup_flags.dart';
 import '../../../core/services/goal_topic_resolver.dart';
+import '../../../core/services/learning_archive.dart';
 import '../../../core/services/daily_content_scheduler.dart';
 import '../../../core/services/exam_notification_scheduler.dart';
 import '../../../core/services/exam_plan_sync.dart';
@@ -683,9 +684,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       await ref.read(dailyContentSchedulerProvider).resetAttemptState();
       await ArticleBookmarkStore.instance.clear();
       if (choice == 'learning') {
+        final profile = await ref.read(learnerRepositoryProvider).getOrCreateProfile();
+        final title = profile.goalContext.trim().isEmpty ? profile.goalMode : profile.goalContext;
+        await LearningArchive.stampOpenWork(ref.read(isarServiceProvider).db, title);
+        await LearningArchive.forgetToday();
         await ref.read(isarServiceProvider).clearLearningData();
         await ref.read(vectorStoreProvider).clearSemanticCache();
-        await PathStepsStorage.instance.clearAll();
         await ref.read(usageTrackerProvider).clearCache();
         await ref.read(dailyContentServiceProvider).clearPersisted();
         await NotificationHistoryStore.instance.clear();
@@ -700,6 +704,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         if (kCloudBackupEnabled) {
           await ref.read(authServiceProvider).signOut();
         }
+        await LearningArchive.forgetToday();
         await ref.read(isarServiceProvider).clearAll();
         await ref.read(vectorStoreProvider).clearSemanticCache();
         await ref.read(secureKeyStorageProvider).clearAllKeys();

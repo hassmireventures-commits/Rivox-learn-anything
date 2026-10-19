@@ -16,6 +16,14 @@ Master index for all changes. **Agents must read this file and the relevant sect
 
 | Date | Type | Title | Log |
 |------|------|-------|-----|
+| 2026-10-16 | release | Rivox 1.1.1 (build 22): quiz, video, voice, and notification fixes | [RELEASE_NOTES_1.1.0](RELEASE_NOTES_1.1.0.md) |
+| 2026-10-16 | bugfix | Notification back closed the app | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-16 | bugfix | Streak reminder after quizzes already done, and it opened chat | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-16 | enhancement | Quiz answers in color, and rounded navigation icons | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-16 | bugfix | YouTube error 153, and a voice interview that never spoke | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-16 | feature | Several quiz types, past learning by goal, and one ad reminder | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-16 | bugfix | Fill-in gaps, a generic Practice card, a spent ad, and a video inside the list | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-13 | release | Rivox 1.1.0 (build 21): version code 20 was already used | [RELEASE_NOTES_1.1.0](RELEASE_NOTES_1.1.0.md) |
 | 2026-10-13 | enhancement | Site copy matches the spoken interview and the flashcard schedule | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
 | 2026-10-13 | enhancement | Flashcard schedule line and notification wording that sticks | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
 | 2026-10-13 | feature | Spoken practice call, a locked written test, and a quieter chat bar | [FEATURES_LOG](logs/FEATURES_LOG.md) |

@@ -32,7 +32,7 @@ class _ChatEntryFabState extends State<ChatEntryFab> {
   // Keep clear of the status bar / top banners above, and the bottom-nav /
   // composer zones below, on every screen this can show on.
   static const _topSafeMargin = 96.0;
-  static const _bottomSafeMargin = 96.0;
+  static const _bottomSafeMargin = 128.0;
 
   ChatFabPosition _position = ChatFabPositionStore.instance.current;
   double? _dragVerticalFraction;

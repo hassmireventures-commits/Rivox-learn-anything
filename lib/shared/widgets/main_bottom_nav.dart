@@ -25,20 +25,20 @@ class MainBottomNav extends StatelessWidget {
     final destinations = <({GlobalKey key, IconData icon, IconData selectedIcon, String label})>[
       (
         key: tourHomeTabKey,
-        icon: Icons.home_outlined,
-        selectedIcon: Icons.home,
+        icon: Icons.home_rounded,
+        selectedIcon: Icons.home_rounded,
         label: l10n.navHome,
       ),
       (
         key: tourLearnTabKey,
-        icon: Icons.school_outlined,
-        selectedIcon: Icons.school,
+        icon: Icons.auto_stories_rounded,
+        selectedIcon: Icons.auto_stories_rounded,
         label: l10n.navLearn,
       ),
       (
         key: tourHistoryTabKey,
-        icon: Icons.history_outlined,
-        selectedIcon: Icons.history,
+        icon: Icons.history_rounded,
+        selectedIcon: Icons.history_rounded,
         label: l10n.navHistory,
       ),
     ];

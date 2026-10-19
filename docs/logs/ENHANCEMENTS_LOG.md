@@ -1,5 +1,15 @@
 ﻿# Enhancements Log
 
+## 2026-10-16 - Quiz answers in color, and rounded navigation icons
+
+- **Type:** enhancement
+- **Area:** quiz, navigation
+- **Files:** `lib/features/quiz/presentation/quiz_play_screen.dart`, `lib/shared/widgets/main_bottom_nav.dart`
+- **Problem / Goal:** The quiz screen was a plain list of radio rows. Home, Learn, and History used the older filled and outlined icons.
+- **Solution:** The quiz page uses a tinted background and a gradient progress bar. True / False and Fill in the blank sit in a colored pill. Each choice has a letter in purple, teal, pink, or green, and the selected row takes that color. The bottom navigation uses the rounded Home, stories, and history icons.
+- **Regression risks:** Voice interview keeps its dark screen and its own progress color. Option order and grading are unchanged. The navigation labels are unchanged.
+- **Verified:** Analyzer on the quiz screen and the bottom navigation. Not checked on a phone.
+
 ## 2026-10-13 - Site copy matches the spoken interview and the flashcard schedule
 
 - **Type:** enhancement

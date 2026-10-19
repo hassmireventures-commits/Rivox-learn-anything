@@ -19,6 +19,7 @@ import '../../../core/services/exam_notification_scheduler.dart';
 import '../../../core/services/exam_plan_sync.dart';
 import '../../../core/services/goal_topic_resolver.dart';
 import '../../../core/services/learner_goal_guard.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../features/reminders/presentation/reminder_setup_sheet.dart';
@@ -215,6 +216,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       await _persistOnboarding();
       if (!mounted) return;
       context.go('/dashboard');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        NotificationService.instance.flushPendingNotificationRoute();
+      });
     } finally {
       if (mounted) setState(() => _saving = false);
     }

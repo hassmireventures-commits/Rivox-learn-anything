@@ -79,7 +79,7 @@ Return JSON only: {"related":true|false,"confidence":0.0-1.0,"reason":"short"}
 ''',
         systemPrompt:
             'You are a study-goal classifier. Respond with a single valid JSON object only.',
-        recordBuiltinQuota: true,
+        recordBuiltinQuota: false,
       );
       return _parseAi(raw, fallback: local);
     } catch (_) {

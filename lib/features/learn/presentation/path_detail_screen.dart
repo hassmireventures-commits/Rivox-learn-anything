@@ -590,7 +590,7 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                           }),
                         )
                       : ListView(
-                    physics: (showOverlay || _activeVideoIndex != null)
+                    physics: showOverlay
                         ? const NeverScrollableScrollPhysics()
                         : const AlwaysScrollableScrollPhysics(),
                     padding: layout.pagePadding,

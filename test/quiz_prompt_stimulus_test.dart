@@ -45,6 +45,20 @@ void main() {
         FillBlankStem.place('What is the capital of France?\n_____', answer: 'Paris'),
         'What is the capital of France?',
       );
+      expect(
+        FillBlankStem.place(
+          'A bank cut manual review and raised efficiency by percent.',
+          answer: '30',
+        ),
+        'A bank cut manual review and raised efficiency by percent _____.',
+      );
+    });
+
+    test('a typed blank matches the correct option ignoring case', () {
+      expect(FillBlankStem.matches(' 30 ', '30'), isTrue);
+      expect(FillBlankStem.matches('Thirty', 'thirty'), isTrue);
+      expect(FillBlankStem.matches('', '30'), isFalse);
+      expect(FillBlankStem.matches('20', '30'), isFalse);
     });
 
     test('fill_blank prompt asks for a mid-sentence blank', () async {

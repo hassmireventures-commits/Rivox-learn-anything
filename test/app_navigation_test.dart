@@ -64,4 +64,25 @@ void main() {
     expect(find.text('open history'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a screen pushed over home stays poppable back to the tab', (tester) async {
+    final router = _router();
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    router.go('/dashboard');
+    await tester.pump();
+    router.push('/chat');
+    await tester.pumpAndSettle();
+
+    expect(find.text('open history'), findsOneWidget);
+    expect(router.canPop(), isTrue);
+
+    router.pop();
+    await tester.pumpAndSettle();
+
+    expect(find.text('HOME BODY'), findsOneWidget);
+    expect(find.text('tab 0'), findsOneWidget);
+    expect(find.text('open history'), findsNothing);
+  });
 }

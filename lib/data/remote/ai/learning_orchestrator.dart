@@ -111,7 +111,24 @@ class LearningOrchestrator {
   Future<OrchestratorDecision> decideNext() async {
     await recommendationEngine.refreshRecommendations();
     final recs = await learnerRepository.activeRecommendations();
-    if (recs.isEmpty) {
+    final activePath = await learnerRepository.primaryActivePath();
+    const studyKinds = {'remedial', 'next_topic', 'path', 'nudge', 'mock', 'interview'};
+    final study = recs.where((r) {
+      if (r.kind == 'layout' || !studyKinds.contains(r.kind)) return false;
+      if (r.kind == 'path' || r.kind == 'nudge') return true;
+      final topic = (r.topic ?? '').trim();
+      return topic.isNotEmpty && topic.toLowerCase() != 'practice';
+    }).toList()
+      ..sort((a, b) => b.score.compareTo(a.score));
+    if (study.isEmpty) {
+      if (activePath != null) {
+        return OrchestratorDecision(
+          action: LearningAction.openPathModule,
+          reason: 'Continue the module you are on',
+          pathId: activePath.uuid,
+          moduleIndex: activePath.currentIndex,
+        );
+      }
       return const OrchestratorDecision(
         action: LearningAction.generateQuiz,
         reason: 'Start a fresh learning session',
@@ -119,9 +136,8 @@ class LearningOrchestrator {
       );
     }
 
-    final top = recs.first;
+    final top = study.first;
     await learnerRepository.markRecommendationShown(top.uuid);
-    final activePath = await learnerRepository.primaryActivePath();
 
     return switch (top.kind) {
       'break' => OrchestratorDecision(
@@ -146,6 +162,12 @@ class LearningOrchestrator {
           action: LearningAction.suggestPath,
           reason: top.reason,
           topic: top.topic,
+        ),
+      'next_topic' => OrchestratorDecision(
+          action: LearningAction.generateQuiz,
+          reason: top.reason,
+          topic: top.topic,
+          questionCount: 5,
         ),
       'nudge' => activePath != null
           ? OrchestratorDecision(
