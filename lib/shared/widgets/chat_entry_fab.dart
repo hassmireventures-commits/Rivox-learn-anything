@@ -1,8 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../../core/constants/product_experience_flags.dart';
 import '../../core/router/app_router.dart';
 import '../../core/router/route_path_observer.dart';
 import '../../core/services/chat_fab_position_store.dart';
+
+/// Visible for tests and [ChatEntryFab].
+bool shouldShowChatEntryFab({
+  required String? pushedRoute,
+  required String shellPath,
+  bool agenticFourTabShell = ProductExperienceFlags.agenticFourTabShell,
+}) {
+  if (agenticFourTabShell) return false;
+  if (pushedRoute != null) return false;
+  return true;
+}
 
 /// Global floating entry point into the RAG chat (B1), added to the same
 /// [Stack] as [GenerationTopBanner] in `app.dart` so it doesn't require
@@ -63,7 +75,10 @@ class _ChatEntryFabState extends State<ChatEntryFab> {
 
   void _onRouteChanged() => setState(() {});
 
-  bool get _shouldShow => currentRoutePath.value == null;
+  bool get _shouldShow => shouldShowChatEntryFab(
+        pushedRoute: currentRoutePath.value,
+        shellPath: appRouter.routerDelegate.currentConfiguration.uri.path,
+      );
 
   double _fractionFromGlobalDy(double globalDy, double safeTop, double availableHeight) {
     if (availableHeight <= 0) return _position.verticalFraction;
@@ -130,7 +145,13 @@ class _ChatEntryFabState extends State<ChatEntryFab> {
                 },
                 child: FloatingActionButton(
                   heroTag: 'chatEntryFab',
-                  onPressed: () => appRouter.push('/chat'),
+                  onPressed: () {
+                    if (ProductExperienceFlags.agenticFourTabShell) {
+                      appRouter.go('/ask');
+                    } else {
+                      appRouter.push('/chat');
+                    }
+                  },
                   child: const Icon(Icons.forum_outlined),
                 ),
               ),

@@ -136,6 +136,7 @@ class TopicGroundingService {
     final candidates = await _wikipedia.searchArticles(searchTerm.trim(), limit: 5);
     for (final hit in candidates) {
       if (hit.url == null) continue;
+      if (hit.summary.trim().length < 40) continue;
       if (excludeUrls.contains(hit.url)) continue;
       if (validateForGoal != null &&
           !_validator

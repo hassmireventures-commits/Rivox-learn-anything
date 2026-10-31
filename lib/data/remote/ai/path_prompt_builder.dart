@@ -14,17 +14,19 @@ class PathPromptBuilder {
     int moduleCount = 6,
     String ragContextBlock = '',
     String topicResolutionBlock = '',
+    String knowledgeGraphBlock = '',
   }) {
     final allowedDocs = OfficialLearningDomains.docDomains.take(28).join(', ');
     // Keep path JSON lean (classic app used 4-6 modules) so generation stays fast.
     final count = moduleCount.clamp(4, 6);
     final rag = ragContextBlock.isNotEmpty ? '$ragContextBlock\n\n' : '';
+    final graph = knowledgeGraphBlock.isNotEmpty ? '$knowledgeGraphBlock\n\n' : '';
     final resolution = topicResolutionBlock.isNotEmpty ? '$topicResolutionBlock\n\n' : '';
     final libraryNote = ragContextBlock.isNotEmpty
         ? '- Library excerpts (resume, job description, notes) are highest priority; lightly normalize messy formatting but do not invent facts.\n'
         : '';
     return '''
-$rag${resolution}Create a personalized learning path as a single JSON object (no markdown).
+$rag$graph${resolution}Create a personalized learning path as a single JSON object (no markdown).
 
 User goals: ${goals.isEmpty ? 'general learning' : goals.join(', ')}
 Weak topics: ${weakTopics.isEmpty ? 'none yet' : weakTopics.join(', ')}

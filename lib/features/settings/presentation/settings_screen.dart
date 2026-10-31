@@ -14,6 +14,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/ai_platform/ai_policy_registry.dart';
 import '../../../core/ai_platform/prompt_firewall.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/product_experience_flags.dart';
 import '../../../core/constants/supported_languages.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/locale/language_change_coordinator.dart';
@@ -48,9 +49,12 @@ import '../../../shared/widgets/dashboard/dashboard_page_scaffold.dart';
 import '../../../shared/widgets/settings_leading_icon.dart';
 import '../../../shared/widgets/hassmire_logo.dart';
 import '../../../shared/widgets/language_picker_field.dart';
+import 'settings_hub.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.hub = SettingsHub.all});
+
+  final SettingsHub hub;
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -71,11 +75,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     for (final id in _sectionExpanded.keys) id: ExpansibleController(),
   };
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.hub != SettingsHub.all) {
+      for (final id in _sectionExpanded.keys) {
+        _sectionExpanded[id] = widget.hub.includesSection(id);
+      }
+    }
+  }
+
+  String _screenTitle(dynamic l10n) {
+    return switch (widget.hub) {
+      SettingsHub.study => l10n.settingsHubStudyTitle,
+      SettingsHub.account => l10n.settingsHubAccountTitle,
+      SettingsHub.ai => l10n.settingsHubAiTitle,
+      SettingsHub.all => l10n.settingsTitle,
+    };
+  }
+
   Widget _sectionTile({
     required String id,
     required String title,
     required List<Widget> children,
   }) {
+    if (!widget.hub.includesSection(id)) return const SizedBox.shrink();
     return _KeepAliveTile(
       child: ExpansionTile(
         key: ValueKey('settings_$id'),
@@ -104,7 +128,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         providers.where((p) => p.isDefault).map((p) => p.name).firstOrNull ?? l10n.commonNone;
 
     return DashboardPageScaffold(
-      title: l10n.settingsTitle,
+      title: _screenTitle(l10n),
       headerHeight: 100,
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
@@ -116,17 +140,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           padding: const EdgeInsets.symmetric(horizontal: AppTheme.pageHorizontal),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
-              AppCard(
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const CircleAvatar(child: Icon(Icons.person_rounded)),
-                  title: Text(profile?.name ?? l10n.settingsLearnerFallback),
-                  subtitle: Text(l10n.settingsTapToRename),
-                  trailing: const Icon(Icons.edit_rounded),
-                  onTap: () => _renameProfile(context, ref, profile?.name ?? ''),
+              if (widget.hub.showsProfileHeader) ...[
+                AppCard(
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const CircleAvatar(child: Icon(Icons.person_rounded)),
+                    title: Text(profile?.name ?? l10n.settingsLearnerFallback),
+                    subtitle: Text(l10n.settingsTapToRename),
+                    trailing: const Icon(Icons.edit_rounded),
+                    onTap: () => _renameProfile(context, ref, profile?.name ?? ''),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
+                const SizedBox(height: 8),
+              ],
               _sectionTile(
                 id: 'goals',
                 title: l10n.settingsSectionYourGoals,
@@ -239,40 +265,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       trailing: const Icon(Icons.chevron_right_rounded),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Consumer(
-                    builder: (context, ref, _) {
-                      final adService = ref.watch(adServiceProvider);
-                      if (!adService.interstitialReady &&
-                          !adService.loadingInterstitial) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          adService.loadInterstitial();
-                        });
-                      }
-                      return OutlinedButton.icon(
-                        onPressed: () async {
-                          final shown = await adService.showInterstitial();
-                          if (!context.mounted) return;
-                          if (shown) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(l10n.settingsThanksForSupport)),
-                            );
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(l10n.supportAdNotReady)),
-                            );
-                            adService.loadInterstitial();
-                          }
-                        },
-                        icon: const Icon(Icons.ondemand_video_rounded),
-                        label: Text(
-                          adService.loadingInterstitial
-                              ? l10n.settingsLoadingAd
-                              : l10n.settingsWatchAdToSupport,
-                        ),
-                      );
-                    },
-                  ),
+                  if (!ProductExperienceFlags.interstitialOnTrustSurfaces) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.settingsSupportNoInterstitialHint,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                 ],
               ),
@@ -508,6 +509,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: AppTheme.cardGap),
                 ],
               ),
+              if (widget.hub != SettingsHub.all && ProductExperienceFlags.settingsHubSplit)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 8),
+                  child: TextButton(
+                    onPressed: () => context.push('/settings'),
+                    child: Text(l10n.settingsHubAllSettings),
+                  ),
+                ),
               const ScrollableNativeAdSlot(slotId: 'settings'),
             ]),
           ),
@@ -714,6 +723,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         await NotificationHistoryStore.instance.clear();
         await AiStudyPulseService(llmManager: ref.read(llmManagerProvider)).clearCache();
         GoalTopicResolver.clearCache();
+        await ref.read(guidanceControllerProvider.notifier).clearOnboardingDemoQuizCompletion();
       }
     } finally {
       if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
@@ -989,8 +999,12 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
     await repo.switchPrimaryGoal(picked);
     await _bootstrapForMode(picked.mode, picked.context, repo.goalsOf(await repo.getOrCreateProfile()));
     ref.invalidate(learnerProfileProvider);
-    ref.invalidate(personalizationProvider);
+    GoalTopicResolver.clearCache();
+    await ref.read(dailyContentSchedulerProvider).resetAttemptState();
+    unawaited(ref.read(dailyContentSchedulerProvider).trySchedule(force: true));
     _lastSyncedAt = null;
+    if (!mounted) return;
+    refocusShellHomeAfterGoalChange(context, ref);
     _syncFromProvider();
     if (mounted) setState(() => _saving = false);
   }
@@ -1145,12 +1159,12 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
     await _bootstrapForMode(_goalMode, ctx, goals);
     ref.invalidate(learnerProfileProvider);
     GoalTopicResolver.clearCache();
-    invalidateHomeProviders(ref);
     await NotificationService.instance.scheduleDailyReminder();
     await ExamNotificationScheduler.instance.reschedule();
     await ref.read(dailyContentSchedulerProvider).resetAttemptState();
     unawaited(ref.read(dailyContentSchedulerProvider).trySchedule(force: true));
     if (!mounted) return;
+    refocusShellHomeAfterGoalChange(context, ref);
     FocusScope.of(context).unfocus();
     FocusManager.instance.primaryFocus?.unfocus();
     SystemChannels.textInput.invokeMethod('TextInput.hide');

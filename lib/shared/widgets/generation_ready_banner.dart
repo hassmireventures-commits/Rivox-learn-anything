@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/app_providers.dart';
+import '../../core/router/app_navigation.dart';
 import '../../core/router/app_router.dart';
 import '../../core/services/generation_job_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -72,7 +73,7 @@ class GenerationReadyBanner extends ConsumerWidget {
                                 appRouter.go('/dashboard');
                                 await Future<void>.delayed(Duration.zero);
                               }
-                              appRouter.push(route);
+                              openAppRouteWithRouter(appRouter, route);
                             } catch (e) {
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(

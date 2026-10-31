@@ -42,59 +42,47 @@ class GuidanceController extends Notifier<GuidancePreferences> {
   }
 
   Future<void> completeWalkthrough() async {
-    final next = GuidancePreferences(
-      walkthroughCompletedAt: DateTime.now(),
-      walkthroughVersion: GuidancePreferencesStore.currentWalkthroughVersion,
-      whatsNewSeenVersion: state.whatsNewSeenVersion,
-      legalAcceptedVersion: state.legalAcceptedVersion,
-      dismissedHintIds: state.dismissedHintIds,
+    await _commit(
+      state.copyWith(
+        walkthroughCompletedAt: DateTime.now(),
+        walkthroughVersion: GuidancePreferencesStore.currentWalkthroughVersion,
+      ),
     );
-    await _commit(next);
   }
 
   Future<void> resetWalkthrough() async {
-    final next = GuidancePreferences(
-      walkthroughCompletedAt: null,
-      walkthroughVersion: 0,
-      whatsNewSeenVersion: state.whatsNewSeenVersion,
-      legalAcceptedVersion: state.legalAcceptedVersion,
-      dismissedHintIds: state.dismissedHintIds,
+    await _commit(
+      state.copyWith(
+        clearWalkthroughCompletedAt: true,
+        walkthroughVersion: 0,
+      ),
     );
-    await _commit(next);
   }
 
   Future<void> markWhatsNewSeen(String version) async {
-    final next = GuidancePreferences(
-      walkthroughCompletedAt: state.walkthroughCompletedAt,
-      walkthroughVersion: state.walkthroughVersion,
-      whatsNewSeenVersion: version,
-      legalAcceptedVersion: state.legalAcceptedVersion,
-      dismissedHintIds: state.dismissedHintIds,
-    );
-    await _commit(next);
+    await _commit(state.copyWith(whatsNewSeenVersion: version));
   }
 
   Future<void> acceptLegal(String version) async {
-    final next = GuidancePreferences(
-      walkthroughCompletedAt: state.walkthroughCompletedAt,
-      walkthroughVersion: state.walkthroughVersion,
-      whatsNewSeenVersion: state.whatsNewSeenVersion,
-      legalAcceptedVersion: version,
-      dismissedHintIds: state.dismissedHintIds,
-    );
-    await _commit(next);
+    await _commit(state.copyWith(legalAcceptedVersion: version));
   }
 
   Future<void> dismissHint(String hintId) async {
     if (state.dismissedHintIds.contains(hintId)) return;
-    final next = GuidancePreferences(
-      walkthroughCompletedAt: state.walkthroughCompletedAt,
-      walkthroughVersion: state.walkthroughVersion,
-      whatsNewSeenVersion: state.whatsNewSeenVersion,
-      legalAcceptedVersion: state.legalAcceptedVersion,
-      dismissedHintIds: [...state.dismissedHintIds, hintId],
+    await _commit(
+      state.copyWith(dismissedHintIds: [...state.dismissedHintIds, hintId]),
     );
-    await _commit(next);
+  }
+
+  Future<void> markOnboardingDemoQuizCompleted() async {
+    if (state.onboardingDemoQuizCompletedAt != null) return;
+    await _commit(state.copyWith(onboardingDemoQuizCompletedAt: DateTime.now()));
+  }
+
+  /// Full app reset → welcome should offer the demo quiz again.
+  Future<void> clearOnboardingDemoQuizCompletion() async {
+    if (state.onboardingDemoQuizCompletedAt == null) return;
+    await _commit(state.copyWith(clearOnboardingDemoQuizCompletedAt: true));
   }
 }
 

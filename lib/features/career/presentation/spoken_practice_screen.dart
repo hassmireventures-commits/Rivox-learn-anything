@@ -76,7 +76,9 @@ class _SpokenPracticeScreenState extends ConsumerState<SpokenPracticeScreen>
     if (!_hasResume && !_skippedResume) {
       return _ResumeAsk(
         onUpload: () async {
-          await context.push('/library?goal=career');
+          final mode =
+              (await ref.read(learnerRepositoryProvider).getOrCreateProfile()).goalMode;
+          await context.push('/library?goal=$mode');
           if (mounted) await _load();
         },
         onSkip: () => setState(() => _skippedResume = true),

@@ -29,19 +29,26 @@ import '../../../shared/widgets/api_limit_banner.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/ai_status_badge.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
+import '../../../core/constants/product_experience_flags.dart';
+import '../../../core/providers/session_director_provider.dart';
 import '../../../shared/widgets/ai_study_pulse_card.dart';
+import '../../../shared/widgets/dashboard/home_banner_slot.dart';
 import '../../../core/services/ai_status_service.dart';
 import '../../../shared/widgets/metric_honesty_banner.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/recent_quiz_activity_card.dart';
 import '../../../shared/widgets/stat_tile.dart';
 import '../../../shared/widgets/dashboard/achievement_badges.dart';
+import '../../../shared/widgets/dashboard/achievement_unlock_listener.dart';
 import '../../../shared/widgets/dashboard/progression_strip.dart';
+import '../../../shared/widgets/dashboard/weekly_xp_chart.dart';
 import '../../../shared/widgets/dashboard/dashboard_section_header.dart';
 import '../../../shared/widgets/dashboard/geometric_wavy_header.dart';
 import '../../../shared/widgets/dashboard/horizontal_feature_card.dart';
 import '../../../shared/widgets/generation_limit_reminder.dart';
 import '../../../shared/widgets/next_session_card.dart';
+import 'home_ask_shortcuts.dart';
+import 'home_progress_sheet.dart';
 
 /// Shown once on Home, only once onboarding has actually finished and the
 /// learner has genuinely reached this screen, never during onboarding
@@ -65,7 +72,7 @@ class DashboardScreen extends ConsumerWidget {
     final learnerProfileAsync = ref.watch(learnerProfileProvider);
     final dailyGoal = learnerProfileAsync.asData?.value.dailyMinutesGoal ?? 15;
     final decision = ref.watch(nextDecisionProvider);
-    final nextSessionAsync = ref.watch(nextSessionProvider);
+    final sessionDirectorAsync = ref.watch(sessionDirectorProvider);
     final providersAsync = ref.watch(aiProvidersProvider);
     final rateLimitAsync = ref.watch(activeRateLimitProvider);
     // Sensible default used while personalization is loading or on error so the
@@ -83,7 +90,8 @@ class DashboardScreen extends ConsumerWidget {
       focusTitles: const [],
     );
 
-    return Column(
+    return SizedBox.expand(
+      child: Column(
       children: [
         GeometricWavyHeader(
           title: profileAsync.when(
@@ -95,13 +103,8 @@ class DashboardScreen extends ConsumerWidget {
             error: (_, _) => l10n.appName,
           ),
           subtitle: ui.goalContextLabel.isNotEmpty ? ui.goalContextLabel : null,
-          actions: [
-            const AiStatusBadge(),
-            IconButton(
-              tooltip: l10n.settingsTooltip,
-              icon: const Icon(Icons.settings_outlined, color: Colors.white),
-              onPressed: () => context.push('/settings'),
-            ),
+          actions: const [
+            AiStatusBadge(onGradient: true),
           ],
         ),
         Expanded(
@@ -115,6 +118,7 @@ class DashboardScreen extends ConsumerWidget {
               ref.invalidate(personalizationProvider);
               ref.invalidate(nextDecisionProvider);
               ref.invalidate(nextSessionProvider);
+              ref.invalidate(sessionDirectorProvider);
               ref.invalidate(providerUsageProvider);
               ref.invalidate(activeRateLimitProvider);
               ref.invalidate(aiStudyPulseProvider);
@@ -134,99 +138,63 @@ class DashboardScreen extends ConsumerWidget {
                           final dismissedHints =
                               ref.watch(guidanceControllerProvider).dismissedHintIds;
                           final children = <Widget>[
-                            if (!dismissedHints.contains(_chatIntroHintId))
-                              AppCard(
-                                color: AppTheme.purpleStart.withValues(alpha: 0.10),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Icon(Icons.chat_bubble_rounded, color: AppTheme.purpleStart),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            l10n.dashboardChatIntroTitle,
-                                            style: const TextStyle(fontWeight: FontWeight.w700),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            l10n.dashboardChatIntroBody,
-                                            style: Theme.of(context).textTheme.bodySmall,
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Row(
-                                            mainAxisAlignment: MainAxisAlignment.end,
-                                            children: [
-                                              TextButton(
-                                                onPressed: () => ref
-                                                    .read(guidanceControllerProvider.notifier)
-                                                    .dismissHint(_chatIntroHintId),
-                                                child: Text(l10n.commonDismiss),
-                                              ),
-                                              const SizedBox(width: 4),
-                                              FilledButton(
-                                                onPressed: () {
-                                                  ref
-                                                      .read(guidanceControllerProvider.notifier)
-                                                      .dismissHint(_chatIntroHintId);
-                                                  context.push('/chat');
-                                                },
-                                                child: Text(l10n.dashboardChatIntroAction),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                            sessionDirectorAsync.when(
+                              data: (view) => NextSessionCard(
+                                session: view.session,
+                                aiBrief: view.aiBrief,
+                                aiBriefOffline: view.aiBriefOffline,
                               ),
-                            if (providersAsync.asData?.value.isEmpty ?? false)
-                              AppCard(
-                                color: AppTheme.accentOrange.withValues(alpha: 0.18),
-                                onTap: () => context.push('/settings/providers'),
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.key_rounded, color: AppTheme.accentOrange),
-                                    const SizedBox(width: 12),
-                                    Expanded(child: Text(l10n.dashboardAddProviderPrompt)),
-                                    const Icon(Icons.chevron_right_rounded),
-                                  ],
-                                ),
-                              ),
-                            rateLimitAsync.when(
-                              data: (limit) {
-                                final until = limit?.retryAfterUntil;
-                                if (until == null || !until.isAfter(DateTime.now())) {
-                                  return const SizedBox.shrink();
-                                }
-                                return ApiLimitCountdownBanner(
-                                  providerName: limit!.providerKey,
-                                  retryAfterUntil: until,
-                                  onExpired: () {
-                                    ref.invalidate(activeRateLimitProvider);
-                                  },
-                                );
-                              },
-                              loading: () => const SizedBox.shrink(),
+                              loading: () => const SizedBox(height: 120),
                               error: (_, _) => const SizedBox.shrink(),
                             ),
                             const SizedBox(height: AppTheme.cardGap),
-                            const AiStudyPulseCard(),
-                            nextSessionAsync.when(
-                              data: (session) => Column(
-                                children: [
-                                  const SizedBox(height: AppTheme.cardGap),
-                                  NextSessionCard(session: session),
-                                ],
+                            if (ProductExperienceFlags.homeSingleBannerQueue)
+                              HomeBannerSlot(chatIntroHintId: _chatIntroHintId)
+                            else ...[
+                              if (!dismissedHints.contains(_chatIntroHintId))
+                                AppCard(
+                                  color: AppTheme.purpleStart.withValues(alpha: 0.10),
+                                  child: Text(l10n.dashboardChatIntroTitle),
+                                ),
+                              if (providersAsync.asData?.value.isEmpty ?? false)
+                                AppCard(
+                                  onTap: () => context.push('/settings/providers'),
+                                  child: Text(l10n.dashboardAddProviderPrompt),
+                                ),
+                              rateLimitAsync.when(
+                                data: (limit) {
+                                  final until = limit?.retryAfterUntil;
+                                  if (until == null || !until.isAfter(DateTime.now())) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return ApiLimitCountdownBanner(
+                                    providerName: limit!.providerKey,
+                                    retryAfterUntil: until,
+                                    onExpired: () => ref.invalidate(activeRateLimitProvider),
+                                  );
+                                },
+                                loading: () => const SizedBox.shrink(),
+                                error: (_, _) => const SizedBox.shrink(),
                               ),
-                              loading: () => const SizedBox.shrink(),
-                              error: (_, _) => const SizedBox.shrink(),
-                            ),
+                            ],
+                            if (!ProductExperienceFlags.minimalTodayHome &&
+                                !ProductExperienceFlags.collapseAiPulseIntoSessionDirector) ...[
+                              const SizedBox(height: AppTheme.cardGap),
+                              const AiStudyPulseCard(),
+                            ],
                             const SizedBox(height: AppTheme.cardGap),
                             const ProgressionStrip(),
+                            if (!ProductExperienceFlags.minimalTodayHome)
+                              Builder(
+                                builder: (context) {
+                                  final stats = statsAsync.asData?.value;
+                                  if (stats == null) return const SizedBox.shrink();
+                                  return Padding(
+                                    padding: const EdgeInsets.only(top: AppTheme.cardGap),
+                                    child: WeeklyXpChart(stats: stats),
+                                  );
+                                },
+                              ),
                             ..._dashboardSections(
                               context: context,
                               ref: ref,
@@ -253,6 +221,7 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ),
       ],
+      ),
     );
   }
 }
@@ -315,48 +284,57 @@ List<Widget> _dashboardSections({
           );
         }
       case DashboardSlot.quizOfDay:
-        widgets.add(gap);
-        widgets.add(
-          DashboardSectionHeader(
-            title: l10n.dashboardQuizOfTheDay,
-            actionLabel: ui.recommendations.isNotEmpty ? l10n.dashboardSeeAll : null,
-            onAction: ui.recommendations.isNotEmpty
-                ? () => showRecommendationsSheet(
-                      context,
-                      recommendations: ui.recommendations,
-                      ui: ui,
-                    )
-                : null,
-          ),
-        );
-        widgets.add(const SizedBox(height: AppTheme.cardGap));
-        widgets.add(
-          SizedBox(
-            height: 200,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: 1 + ui.recommendations.take(3).length,
-              separatorBuilder: (_, _) => const SizedBox(width: AppTheme.cardGap),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return const _QuizOfTheDayFeatureCard();
-                }
-                final rec = ui.recommendations[index - 1];
-                return HorizontalFeatureCard(
-                  width: 200,
-                  variant: HorizontalFeatureCardVariant.secondary,
-                  accentIndex: index,
-                  title: rec.title,
-                  subtitle: rec.reason,
-                  pillLabel: rec.topic,
-                  onTap: () => openRecommendation(context, ref, item: rec),
-                );
-              },
+        if (ProductExperienceFlags.minimalTodayHome) {
+          widgets.add(gap);
+          widgets.add(DashboardSectionHeader(title: l10n.dashboardQuizOfTheDay));
+          widgets.add(const SizedBox(height: AppTheme.cardGap));
+          widgets.add(const _QuizOfTheDayHomeCard());
+          widgets.add(gap);
+          widgets.add(const _DailyLearningPackCard());
+        } else {
+          widgets.add(gap);
+          widgets.add(
+            DashboardSectionHeader(
+              title: l10n.dashboardQuizOfTheDay,
+              actionLabel: ui.recommendations.isNotEmpty ? l10n.dashboardSeeAll : null,
+              onAction: ui.recommendations.isNotEmpty
+                  ? () => showRecommendationsSheet(
+                        context,
+                        recommendations: ui.recommendations,
+                        ui: ui,
+                      )
+                  : null,
             ),
-          ),
-        );
-        widgets.add(gap);
-        widgets.add(const _DailyLearningPackCard());
+          );
+          widgets.add(const SizedBox(height: AppTheme.cardGap));
+          widgets.add(
+            SizedBox(
+              height: 200,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: 1 + ui.recommendations.take(3).length,
+                separatorBuilder: (_, _) => const SizedBox(width: AppTheme.cardGap),
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return const _QuizOfTheDayFeatureCard();
+                  }
+                  final rec = ui.recommendations[index - 1];
+                  return HorizontalFeatureCard(
+                    width: 200,
+                    variant: HorizontalFeatureCardVariant.secondary,
+                    accentIndex: index,
+                    title: rec.title,
+                    subtitle: rec.reason,
+                    pillLabel: rec.topic,
+                    onTap: () => openRecommendation(context, ref, item: rec),
+                  );
+                },
+              ),
+            ),
+          );
+          widgets.add(gap);
+          widgets.add(const _DailyLearningPackCard());
+        }
       case DashboardSlot.learningPulse:
         widgets.add(gap);
         widgets.add(DashboardSectionHeader(title: l10n.dashboardLearningPulse));
@@ -418,36 +396,45 @@ List<Widget> _dashboardSections({
         break;
       case DashboardSlot.stats:
         widgets.add(gap);
-        widgets.add(
-          statsAsync.when(
-            data: (stats) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _StatsSection(stats: stats, columns: layout.statsColumns),
-                const SizedBox(height: AppTheme.cardGap),
-                DashboardSectionHeader(title: l10n.dashboardAchievementsTitle),
-                const SizedBox(height: AppTheme.cardGap),
-                AchievementBadgesSection(stats: stats),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    ref.invalidate(providerUsageProvider);
-                    ref.invalidate(totalAiTokensTodayProvider);
-                    showInsightsExpandSheet(context);
-                  },
-                  icon: const Icon(Icons.insights_outlined),
-                  label: Text(l10n.dashboardMoreInsights),
-                ),
-              ],
+        if (ProductExperienceFlags.minimalTodayHome) {
+          widgets.add(const HomeProgressHubCard());
+          widgets.add(gap);
+          widgets.add(const ReminderSummaryButton());
+        } else {
+          widgets.add(
+            statsAsync.when(
+              data: (stats) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _StatsSection(stats: stats, columns: layout.statsColumns),
+                  const SizedBox(height: AppTheme.cardGap),
+                  DashboardSectionHeader(title: l10n.dashboardAchievementsTitle),
+                  const SizedBox(height: AppTheme.cardGap),
+                  AchievementUnlockListener(
+                    stats: stats,
+                    child: AchievementBadgesSection(stats: stats),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      ref.invalidate(providerUsageProvider);
+                      ref.invalidate(totalAiTokensTodayProvider);
+                      showInsightsExpandSheet(context);
+                    },
+                    icon: const Icon(Icons.insights_outlined),
+                    label: Text(l10n.dashboardMoreInsights),
+                  ),
+                ],
+              ),
+              loading: () => const Center(
+                child: CircularProgressIndicator(color: AppTheme.seedColor),
+              ),
+              error: (e, _) => Text('$e'),
             ),
-            loading: () => const Center(
-              child: CircularProgressIndicator(color: AppTheme.seedColor),
-            ),
-            error: (e, _) => Text('$e'),
-          ),
-        );
-        widgets.add(gap);
-        widgets.add(const ReminderSummaryButton());
+          );
+          widgets.add(gap);
+          widgets.add(const ReminderSummaryButton());
+        }
       case DashboardSlot.analytics:
         widgets.add(
           statsAsync.when(
@@ -473,7 +460,7 @@ List<Widget> _dashboardSections({
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton.icon(
-                      onPressed: () => context.go('/history?segment=quizzes'),
+                      onPressed: () => context.push('/history-full?segment=quizzes'),
                       icon: const Icon(Icons.history_rounded, size: 18),
                       label: Text(l10n.dashboardSeeAllHistory),
                     ),
@@ -492,38 +479,134 @@ List<Widget> _dashboardSections({
         );
       case DashboardSlot.actions:
         widgets.add(gap);
-        widgets.add(
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => context.push('/quiz/create'),
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(l10n.dashboardNewQuiz),
-                ),
-              ),
-              if (providersAsync.asData?.value.isEmpty ?? false) ...[
-                const SizedBox(width: 10),
+        if (ProductExperienceFlags.minimalTodayHome) {
+          widgets.add(const HomeAskShortcuts());
+        } else {
+          widgets.add(
+            Row(
+              children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () async {
-                      final id = await ref.read(demoQuizServiceProvider).createDemoQuiz();
-                      if (context.mounted) context.push('/quiz/play/$id');
-                    },
-                    icon: const Icon(Icons.play_circle_outline_rounded),
-                    label: Text(l10n.dashboardTryDemoQuiz),
+                    onPressed: () => context.push('/quiz/create'),
+                    icon: const Icon(Icons.add_rounded),
+                    label: Text(l10n.dashboardNewQuiz),
                   ),
                 ),
+                if (providersAsync.asData?.value.isEmpty ?? false) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final id = await ref.read(demoQuizServiceProvider).createDemoQuiz();
+                        if (context.mounted) context.push('/quiz/play/$id');
+                      },
+                      icon: const Icon(Icons.play_circle_outline_rounded),
+                      label: Text(l10n.dashboardTryDemoQuiz),
+                    ),
+                  ),
+                ],
               ],
-            ],
-          ),
-        );
+            ),
+          );
+        }
     }
   }
 
   return widgets;
 }
 
+
+/// Compact Quiz of the day row for minimal Today (matches notification → play flow).
+class _QuizOfTheDayHomeCard extends ConsumerStatefulWidget {
+  const _QuizOfTheDayHomeCard();
+
+  @override
+  ConsumerState<_QuizOfTheDayHomeCard> createState() => _QuizOfTheDayHomeCardState();
+}
+
+class _QuizOfTheDayHomeCardState extends ConsumerState<_QuizOfTheDayHomeCard> {
+  bool _bootstrapped = false;
+
+  Future<void> _ensureScheduled() async {
+    if (_bootstrapped) return;
+    _bootstrapped = true;
+    await ref.read(dailyQuizSchedulerProvider).trySchedule();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    ref.listen(calendarDayKeyProvider, (prev, next) {
+      if (prev != null && prev != next) _bootstrapped = false;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_ensureScheduled()));
+    final generating = ref.watch(dailyQuizGeneratingProvider);
+
+    return ref.watch(todaysDailyQuizOfferProvider).when(
+          data: (offer) {
+            final session = offer.session;
+            if (session != null && session.completedAt != null) {
+              final accuracy = (session.accuracy ?? 0).round();
+              return AppCard(
+                onTap: () => context.push('/quiz/results/${session.uuid}'),
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.check_circle_outline, color: AppTheme.accentGreen),
+                  title: Text(l10n.dashboardQuizOfTheDayCompleted),
+                  subtitle: Text('$accuracy% · ${session.topic}'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                ),
+              );
+            }
+            if (session != null) {
+              return AppCard(
+                onTap: () => context.push('/quiz/play/${session.uuid}'),
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.quiz_outlined, color: AppTheme.seedColor),
+                  title: Text(session.topic),
+                  subtitle: Text(l10n.dashboardQuizOfTheDayStart),
+                  trailing: const Icon(Icons.play_arrow_rounded),
+                ),
+              );
+            }
+            return AppCard(
+              onTap: generating
+                  ? null
+                  : () async {
+                      await ref
+                          .read(dailyQuizSchedulerProvider)
+                          .trySchedule(force: true, countBuiltinQuota: true);
+                    },
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: generating
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.today_outlined, color: AppTheme.accentOrange),
+                title: Text(l10n.dashboardQuizOfTheDay),
+                subtitle: Text(
+                  generating
+                      ? l10n.dashboardQuizOfTheDayGenerating
+                      : l10n.dashboardQuizOfTheDayGenerate,
+                ),
+              ),
+            );
+          },
+          loading: () => AppCard(
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.dashboardQuizOfTheDay),
+              subtitle: Text(l10n.dashboardQuizOfTheDayWaiting),
+            ),
+          ),
+          error: (_, _) => const SizedBox.shrink(),
+        );
+  }
+}
 
 class _QuizOfTheDayFeatureCard extends ConsumerStatefulWidget {
   const _QuizOfTheDayFeatureCard();
@@ -872,26 +955,28 @@ class _ExamCountdownBanner extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.dashboardExamSyllabusCoverage(covered),
-                style: theme.textTheme.labelMedium,
-              ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: covered / 100,
-                  minHeight: 8,
-                  backgroundColor: const Color(0xFFE67E22).withValues(alpha: 0.15),
-                  color: const Color(0xFFE67E22),
+          if (ProductExperienceFlags.showHeuristicGoalPercentages) ...[
+            const SizedBox(height: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.dashboardExamSyllabusCoverage(covered),
+                  style: theme.textTheme.labelMedium,
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: covered / 100,
+                    minHeight: 8,
+                    backgroundColor: const Color(0xFFE67E22).withValues(alpha: 0.15),
+                    color: const Color(0xFFE67E22),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 12),
           Row(
             children: [
@@ -939,7 +1024,7 @@ class _CareerReadinessCard extends ConsumerWidget {
     final readinessPct = ui.careerReadinessPercent;
 
     return AppCard(
-      color: const Color(0xFF27AE60).withValues(alpha: 0.07),
+      color: AppTheme.careerCardTint,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -948,10 +1033,10 @@ class _CareerReadinessCard extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF27AE60).withValues(alpha: 0.15),
+                  color: AppTheme.careerCardIconBg,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.work_rounded, color: Color(0xFF27AE60), size: 22),
+                child: const Icon(Icons.work_rounded, color: AppTheme.accentGreen, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -962,7 +1047,7 @@ class _CareerReadinessCard extends ConsumerWidget {
                       l10n.dashboardCareerReadiness,
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF27AE60),
+                        color: AppTheme.accentGreen,
                       ),
                     ),
                     if (ui.goalContextLabel.isNotEmpty)
@@ -979,10 +1064,9 @@ class _CareerReadinessCard extends ConsumerWidget {
                         child: Chip(
                           visualDensity: VisualDensity.compact,
                           label: Text(ui.roleSeniorityLabel!),
-                          backgroundColor:
-                              const Color(0xFF27AE60).withValues(alpha: 0.12),
+                          backgroundColor: AppTheme.careerCardIconBg,
                           labelStyle: theme.textTheme.labelSmall?.copyWith(
-                            color: const Color(0xFF27AE60),
+                            color: AppTheme.accentGreen,
                             fontWeight: FontWeight.w600,
                           ),
                           padding: EdgeInsets.zero,
@@ -993,25 +1077,28 @@ class _CareerReadinessCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              Text(
-                '$readinessPct%',
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF27AE60),
+              if (ProductExperienceFlags.showHeuristicGoalPercentages)
+                Text(
+                  '$readinessPct%',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.accentGreen,
+                  ),
                 ),
-              ),
             ],
           ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: readinessPct / 100,
-              minHeight: 8,
-              backgroundColor: const Color(0xFF27AE60).withValues(alpha: 0.15),
-              color: const Color(0xFF27AE60),
+          if (ProductExperienceFlags.showHeuristicGoalPercentages) ...[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: readinessPct / 100,
+                minHeight: 8,
+                backgroundColor: AppTheme.careerCardIconBg,
+                color: AppTheme.accentGreen,
+              ),
             ),
-          ),
+          ],
           if (ui.focusTitles.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(
@@ -1030,8 +1117,8 @@ class _CareerReadinessCard extends ConsumerWidget {
                   icon: const Icon(Icons.mic_rounded, size: 18),
                   label: Text(l10n.interviewVoiceStart),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF27AE60),
-                    side: const BorderSide(color: Color(0xFF27AE60)),
+                    foregroundColor: AppTheme.accentGreen,
+                    side: const BorderSide(color: AppTheme.accentGreen),
                   ),
                 ),
               ),
@@ -1042,8 +1129,8 @@ class _CareerReadinessCard extends ConsumerWidget {
                   icon: const Icon(Icons.grid_view_rounded, size: 18),
                   label: Text(l10n.careerOpenMatrix),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF27AE60),
-                    side: const BorderSide(color: Color(0xFF27AE60)),
+                    foregroundColor: AppTheme.accentGreen,
+                    side: const BorderSide(color: AppTheme.accentGreen),
                   ),
                 ),
               ),

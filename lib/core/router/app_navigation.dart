@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 /// a shell branch from a root-level route (chat, settings, a quiz) builds a
 /// second shell around the same branch `GlobalKey` navigator, which renders
 /// the tab bar over a blank body.
-const Set<String> kShellTabPaths = {'/dashboard', '/learn', '/history'};
+const Set<String> kShellTabPaths = {'/dashboard', '/ask', '/learn', '/you'};
 
 /// True when [route] (query string allowed) targets a bottom-nav tab.
 bool isShellTabRoute(String route) {
@@ -21,5 +21,14 @@ void openAppRoute(BuildContext context, String route) {
     context.go(route);
   } else {
     context.push(route);
+  }
+}
+
+/// Same rules as [openAppRoute], for code that only holds a [GoRouter].
+void openAppRouteWithRouter(GoRouter router, String route) {
+  if (isShellTabRoute(route)) {
+    router.go(route);
+  } else {
+    router.push(route);
   }
 }

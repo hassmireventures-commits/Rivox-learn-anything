@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_constants.dart';
+import 'core/constants/product_experience_flags.dart';
 import 'core/constants/supported_languages.dart';
 import 'core/providers/app_providers.dart';
 import 'core/router/app_router.dart';
@@ -53,7 +54,7 @@ class AiQuizApp extends ConsumerWidget {
           ?child,
           const GenerationTopBanner(),
           const GenerationReadyBanner(),
-          const ChatEntryFab(),
+          if (!ProductExperienceFlags.agenticFourTabShell) const ChatEntryFab(),
         ],
       ),
     );

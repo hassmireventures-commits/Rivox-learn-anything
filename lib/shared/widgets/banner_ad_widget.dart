@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../core/constants/ad_unit_ids.dart';
+import '../../core/constants/ad_ux_contract.dart';
 import '../../core/network/network_service.dart';
 import '../../core/services/ad_load_logger.dart';
 import '../../core/services/ads_init_service.dart';
@@ -216,20 +217,21 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
       );
     }
 
-    // Online but still loading — reserve space, no placeholder text.
-    final height = (_adSize ?? AdSize.banner).height.toDouble();
-    return SizedBox(
-      height: height,
-      width: double.infinity,
-      child: _loading
-          ? const Center(
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            )
-          : null,
-    );
+    // Do not reserve a grey slab while the ad is loading or retrying — quiz
+    // controls stay flush until a real banner is ready.
+    if (_loading) {
+      return const SizedBox(
+        height: AdUxContract.loadingIndicatorHeight,
+        width: double.infinity,
+        child: Center(
+          child: SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
   }
 }

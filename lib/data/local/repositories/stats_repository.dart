@@ -27,6 +27,7 @@ class DashboardStats {
     this.streakRepairAvailable = false,
     this.thisWeekXp = 0,
     this.weekPlace = 0,
+    this.previousWeekXp = const [],
   });
 
   final int quizzesAttempted;
@@ -59,6 +60,9 @@ class DashboardStats {
 
   /// 1 to 5 among this week and the previous four. Zero hides the line.
   final int weekPlace;
+
+  /// XP for the four weeks before this one (index 0 = most recent past week).
+  final List<int> previousWeekXp;
 
   bool get streakAtRisk => currentStreak > 0 && !activeToday;
   LevelState get level => Progression.level(xp);
@@ -183,6 +187,7 @@ class StatsRepository {
         streakRepairAvailable: streakRepairAvailable,
         thisWeekXp: league.visible ? league.thisWeek : 0,
         weekPlace: league.visible ? league.place : 0,
+        previousWeekXp: league.visible ? league.previous : const [],
       );
     }
 
@@ -223,6 +228,7 @@ class StatsRepository {
       streakRepairAvailable: streakRepairAvailable,
       thisWeekXp: league.visible ? league.thisWeek : 0,
       weekPlace: league.visible ? league.place : 0,
+      previousWeekXp: league.visible ? league.previous : const [],
       recentQuizzes: recent,
     );
   }

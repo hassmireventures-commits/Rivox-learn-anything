@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/product_experience_flags.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../data/local/models/career_skill.dart';
@@ -81,21 +82,23 @@ class SkillMatrixScreen extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(l10n.dashboardCareerRole(role)),
                     ],
-                    const SizedBox(height: 12),
-                    Text(
-                      l10n.careerReadinessPct(readiness),
-                      style: theme.textTheme.labelLarge,
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: readiness / 100,
-                        minHeight: 8,
-                        backgroundColor: const Color(0xFF27AE60).withValues(alpha: 0.15),
-                        color: const Color(0xFF27AE60),
+                    if (ProductExperienceFlags.showHeuristicGoalPercentages) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.careerReadinessPct(readiness),
+                        style: theme.textTheme.labelLarge,
                       ),
-                    ),
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: readiness / 100,
+                          minHeight: 8,
+                          backgroundColor: const Color(0xFF27AE60).withValues(alpha: 0.15),
+                          color: const Color(0xFF27AE60),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

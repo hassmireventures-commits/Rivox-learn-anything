@@ -13,13 +13,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String splashByOrganization(String organizationName) => 'by ${organizationName}';
   @override
-  String get navHome => 'Home';
+  String get navHome => 'Today';
   @override
-  String get navLearn => 'Learn';
+  String get navAsk => 'Ask';
+  @override
+  String get navLearn => 'Path';
   @override
   String get navPlay => 'Play';
   @override
+  String get navYou => 'You';
+  @override
   String get navHistory => 'History';
+  @override
+  String get youScreenSubtitle => 'Settings, progress, and support';
+  @override
+  String get youSettingsSubtitle => 'AI, privacy, reminders, and data';
+  @override
+  String get youHistorySubtitle => 'Quizzes, paths, and activity';
+  @override
+  String get youSupportSubtitle => 'Rate the app or get help';
+  @override
+  String get settingsSupportNoInterstitialHint =>
+      'Support us from the Support screen — no ads while you change trust settings here.';
   @override
   String get settingsTooltip => 'Settings';
   @override
@@ -243,6 +258,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashboardNewQuiz => 'New quiz';
   @override
   String get dashboardAchievementsTitle => 'Achievements';
+  @override
+  String get dashboardProgressHubTitle => 'Progress & achievements';
+  @override
+  String get dashboardProgressHubNoStreak => 'Start a streak today';
+  @override
+  String dashboardProgressHubSubtitle(int streak, int xp) => '$streak-day streak · $xp XP';
+  @override
+  String get dashboardAskShortcutsTitle => 'Or ask Rivox';
+  @override
+  String get dashboardAskShortcutsSubtitle => 'Quizzes, paths, and what to do next — in chat';
+  @override
+  String get dashboardAskShortcutToday => 'Plan my day';
+  @override
+  String get dashboardAskShortcutQuiz => 'Quick quiz';
+  @override
+  String get dashboardAskShortcutPath => 'Next on my path';
+  @override
+  String get settingsHubStudyTitle => 'Study settings';
+  @override
+  String get settingsHubStudySubtitle => 'Goals, daily minutes, reminders, support';
+  @override
+  String get settingsHubAccountTitle => 'Account & app';
+  @override
+  String get settingsHubAccountSubtitle => 'Profile, theme, language, privacy';
+  @override
+  String get settingsHubAiTitle => 'AI & library';
+  @override
+  String get settingsHubAiSubtitle => 'Providers, pacing, library sources';
+  @override
+  String get settingsHubAllSettings => 'All settings';
+  @override
+  String get nextSessionAskInstead => 'Ask Rivox instead';
   @override
   String get statQuizzes => 'Quizzes';
   @override
@@ -1512,6 +1559,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiStatusOffline => 'AI Offline';
   @override
+  String get aiStatusUnavailable => 'AI Unavailable';
+  @override
+  String get aiStatusNoConnection => 'No connection';
+  @override
   String get aiStudyPulseTitle => 'Today\'s AI brief';
   @override
   String get aiStudyPulseLoading => 'Checking your AI connection...';
@@ -1633,6 +1684,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tourHistoryTitle => 'Track progress';
   @override
   String get tourHistoryBody => 'Review past quizzes and see how you improve.';
+  @override
+  String get tourAskTitle => 'Ask Rivox';
+  @override
+  String get tourAskBody =>
+      'Chat is a full tab now. Attach notes, get quizzes, and edit your plan without hunting for a button.';
+  @override
+  String get tourYouTitle => 'You';
+  @override
+  String get tourYouBody => 'Open settings, full history, and support from one place.';
   @override
   String get tourSettingsTitle => 'Settings & help';
   @override

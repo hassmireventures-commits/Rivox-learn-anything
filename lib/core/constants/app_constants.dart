@@ -6,7 +6,7 @@ class AppConstants {
   static const String brandingLogoAsset = 'assets/branding/rivox_logo.png';
   static const String featureGraphicAsset = 'assets/branding/rivox_feature_graphic.png';
   static const String organizationLogoAsset = 'assets/branding/hassmire_logo.png';
-  static const String appVersion = '1.0.5';
+  static const String appVersion = '1.1.2';
   static const String deepLinkScheme = 'learnanything';
   /// Official Play Store listing. Used in share/rate and challenge promo text.
   static const String playStoreUrl =
@@ -19,8 +19,9 @@ class AppConstants {
   static const String supportEmail = 'hassmireventures@gmail.com';
   static const List<String> defaultNavOrder = [
     'home',
+    'ask',
     'learn',
-    'history',
+    'you',
     'settings',
   ];
   static const String analyticsSalt = 'learn_anything_v1';

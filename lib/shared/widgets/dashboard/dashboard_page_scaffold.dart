@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/constants/product_experience_flags.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/theme/app_theme.dart';
 import 'geometric_wavy_header.dart';
 
-/// Settings gear for dashboard-style page headers.
+/// Settings gear for dashboard-style page headers (non-shell pages only).
 Widget dashboardHeaderSettingsAction(BuildContext context) {
+  if (ProductExperienceFlags.agenticFourTabShell) {
+    return const SizedBox.shrink();
+  }
   final l10n = context.l10n;
   return IconButton(
     tooltip: l10n.settingsTooltip,
@@ -43,11 +47,6 @@ class DashboardPageScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final headerActions = <Widget>[
-      ?leading,
-      ...actions,
-    ];
-
     final scrollView = CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: slivers,
@@ -66,7 +65,8 @@ class DashboardPageScaffold extends StatelessWidget {
         GeometricWavyHeader(
           title: title,
           subtitle: subtitle,
-          actions: headerActions,
+          leading: leading,
+          actions: actions,
           gradient: headerGradient,
           height: headerHeight,
         ),
@@ -74,7 +74,9 @@ class DashboardPageScaffold extends StatelessWidget {
       ],
     );
 
-    if (embedInShell) return body;
+    if (embedInShell) {
+      return SizedBox.expand(child: body);
+    }
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,

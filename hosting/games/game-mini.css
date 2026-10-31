@@ -1,0 +1,79 @@
+.mini-game-wrap {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 1rem 0 2rem;
+}
+
+.mini-game-wrap canvas {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  border-radius: 12px;
+  background: #0f0f1a;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mini-game-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.mini-game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.memory-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  max-width: 360px;
+  margin: 0 auto;
+}
+
+.memory-card {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 10px;
+  font-size: 1.5rem;
+  cursor: pointer;
+  background: linear-gradient(135deg, #1e1e2e, #2a2a40);
+  color: transparent;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.memory-card.revealed,
+.memory-card.matched {
+  color: #fff;
+  background: linear-gradient(135deg, #0891b2, #7c3aed);
+}
+
+.memory-card.matched {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.word-scramble-input {
+  width: 100%;
+  max-width: 320px;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  margin: 1rem auto;
+  display: block;
+}
+
+.theme-future .word-scramble-input {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: #eef0ff;
+}

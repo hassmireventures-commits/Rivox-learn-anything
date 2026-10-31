@@ -8,6 +8,7 @@ class GeometricWavyHeader extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.leading,
     this.actions = const [],
     this.height = 112,
     this.gradient = AppTheme.primaryPurpleGradient,
@@ -15,6 +16,7 @@ class GeometricWavyHeader extends StatelessWidget {
 
   final String title;
   final String? subtitle;
+  final Widget? leading;
   final List<Widget> actions;
   final double height;
   final Gradient gradient;
@@ -104,7 +106,12 @@ class GeometricWavyHeader extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
+                        if (leading != null) ...[
+                          leading!,
+                          const SizedBox(width: 4),
+                        ],
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

@@ -25,6 +25,8 @@ import '../../data/local/repositories/provider_repository.dart';
 import '../../data/local/repositories/quiz_repository.dart';
 import '../../data/ml/feature_engineering_service.dart';
 import '../../data/ml/recommendation_engine.dart';
+import '../../core/knowledge_graph/learner_knowledge_graph_service.dart';
+import '../../core/services/agentic/goal_content_validation_agent.dart';
 import '../../data/remote/ai/learning_orchestrator.dart';
 import '../../data/secure/secure_key_storage.dart';
 import '../../data/vector/knowledge_vector_store.dart';
@@ -96,6 +98,7 @@ void callbackDispatcher() {
       if (taskName == BackgroundDailyTasks.dailyContentTask ||
           taskName == Workmanager.iOSBackgroundTask) {
         await _runDailyContent(
+          isar: isar,
           quizRepo: quizRepo,
           learnerRepo: learnerRepo,
           llm: llm,
@@ -120,6 +123,7 @@ void callbackDispatcher() {
           llm: llm,
         );
         await _runDailyContent(
+          isar: isar,
           quizRepo: quizRepo,
           learnerRepo: learnerRepo,
           llm: llm,
@@ -163,6 +167,13 @@ Future<void> _runDailyQuiz({
       auditLog: audit,
       telemetry: telemetry,
     );
+    final knowledgeGraph = LearnerKnowledgeGraphService(
+      learnerRepository: learnerRepo,
+      knowledgeRepository: knowledgeRepo,
+      quizRepository: quizRepo,
+      vectorStore: vectorStore,
+      validationAgent: GoalContentValidationAgent(llmManager: llm),
+    );
     final orchestrator = LearningOrchestrator(
       isarService: isar,
       learnerRepository: learnerRepo,
@@ -178,6 +189,7 @@ Future<void> _runDailyQuiz({
       healthMonitor: health,
       llmManager: llm,
       llmTelemetry: llmTelemetry,
+      knowledgeGraphService: knowledgeGraph,
     );
     final qotd = QuizOfTheDayService(
       quizRepository: quizRepo,
@@ -194,15 +206,36 @@ Future<void> _runDailyQuiz({
 }
 
 Future<void> _runDailyContent({
+  required IsarService isar,
   required QuizRepository quizRepo,
   required LearnerRepository learnerRepo,
   required LlmManager llm,
 }) async {
   try {
+    final vectorStore = KnowledgeVectorStore(isar);
+    final knowledgeRepo = KnowledgeRepository(isar, vectorStore);
+    final consent = AiConsentGate.instance;
+    final audit = AiAuditLog(isar);
+    final pipeline = AiRequestPipeline(
+      auditLog: audit,
+      consentGate: consent,
+      firewall: const PromptFirewall(),
+      ragBuilder: RagContextBuilder(vectorStore: vectorStore, consentGate: consent),
+    );
+    final knowledgeGraph = LearnerKnowledgeGraphService(
+      learnerRepository: learnerRepo,
+      knowledgeRepository: knowledgeRepo,
+      quizRepository: quizRepo,
+      vectorStore: vectorStore,
+      validationAgent: GoalContentValidationAgent(llmManager: llm),
+    );
     final service = DailyContentService(
       quizRepository: quizRepo,
       learnerRepository: learnerRepo,
       llmManager: llm,
+      knowledgeGraphService: knowledgeGraph,
+      aiPipeline: pipeline,
+      knowledgeRepository: knowledgeRepo,
     );
     final hadPack = await service.findTodaysPack();
     final pack = await service.ensureTodaysContent();

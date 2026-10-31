@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/product_experience_flags.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/services/daily_content_scheduler.dart';
@@ -54,7 +55,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       return;
     }
 
-    context.go('/dashboard');
+    if (ProductExperienceFlags.openAskAfterColdStart) {
+      context.go('/ask?prompt=${Uri.encodeQueryComponent('What should I do today?')}');
+    } else {
+      context.go('/dashboard');
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       NotificationService.instance.flushPendingNotificationRoute();
     });

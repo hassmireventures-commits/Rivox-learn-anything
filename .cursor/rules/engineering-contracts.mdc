@@ -1,0 +1,24 @@
+---
+description: Non-regression engineering contracts (ads, notifications, library AI, voice)
+globs:
+  - lib/shared/widgets/banner_ad_widget.dart
+  - lib/shared/widgets/quiz_bottom_banner_ad.dart
+  - lib/core/services/notification*.dart
+  - lib/data/remote/ai/learning_orchestrator.dart
+  - lib/core/knowledge_graph/**
+  - lib/core/services/daily_content_service.dart
+  - lib/core/ai_platform/rag_context_builder.dart
+  - lib/features/career/**/*.dart
+  - lib/features/quiz/presentation/quiz_play_screen.dart
+---
+
+Before changing these areas, read `docs/ENGINEERING_CONTRACTS.md` and the **Regression risks** in the latest related log entry.
+
+Do not regress:
+
+1. **Ad UX** — no fixed banner height without a loaded ad.
+2. **Notification channels** — isolated ids; bump `_vN` when Android channel behavior changes.
+3. **Library-first** — resume/JD excerpts + stronger RAG when those sources exist.
+4. **Parallel context** — overlap RAG, open knowledge, and source DB reads where safe.
+5. **Voice turn-taking** — block mic while question TTS is playing.
+6. **Learner knowledge graph** — when goals exist, use `LearnerKnowledgeGraphService` for daily topic pick and generation prompt blocks (quiz, path, daily).

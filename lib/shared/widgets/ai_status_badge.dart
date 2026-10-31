@@ -10,7 +10,10 @@ import '../../l10n/app_localizations.dart';
 ///
 /// Designed to be placed in an AppBar's [actions] or a settings header.
 class AiStatusBadge extends ConsumerWidget {
-  const AiStatusBadge({super.key});
+  const AiStatusBadge({super.key, this.onGradient = false});
+
+  /// When true, uses high-contrast colors for [GeometricWavyHeader] backgrounds.
+  final bool onGradient;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -18,23 +21,11 @@ class AiStatusBadge extends ConsumerWidget {
     final statusState = ref.watch(aiStatusProvider);
     final notifier = ref.read(aiStatusProvider.notifier);
 
-    final (color, icon, statusText) = switch (statusState.status) {
-      AiProviderCheckStatus.connecting => (
-          AppTheme.accentOrange,
-          Icons.hourglass_top_rounded,
-          l10n.aiStatusConnecting,
-        ),
-      AiProviderCheckStatus.online => (
-          AppTheme.accentGreen,
-          Icons.circle,
-          l10n.aiStatusOnline,
-        ),
-      AiProviderCheckStatus.offline => (
-          Colors.red,
-          Icons.circle,
-          l10n.aiStatusOffline,
-        ),
-    };
+    final (color, icon, statusText) = _presentation(
+      l10n: l10n,
+      status: statusState.status,
+      onGradient: onGradient,
+    );
 
     final providerLine = statusState.providerName;
     final detailLine = statusState.detail;
@@ -76,9 +67,9 @@ class AiStatusBadge extends ConsumerWidget {
                         )
                       : Icon(icon, size: 10, color: color),
                   const SizedBox(width: 5),
-              Text(
-                statusText,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  Text(
+                    statusText,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: color,
                           fontWeight: FontWeight.w700,
                         ),
@@ -90,6 +81,47 @@ class AiStatusBadge extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  (Color, IconData, String) _presentation({
+    required AppLocalizations l10n,
+    required AiProviderCheckStatus status,
+    required bool onGradient,
+  }) {
+    final onlineColor =
+        onGradient ? AppTheme.headerStatusOnline : AppTheme.accentGreen;
+    final warnColor =
+        onGradient ? AppTheme.headerStatusWarn : AppTheme.accentOrange;
+    final errorColor =
+        onGradient ? AppTheme.headerStatusError : Colors.red;
+
+    return switch (status) {
+      AiProviderCheckStatus.connecting => (
+          warnColor,
+          Icons.hourglass_top_rounded,
+          l10n.aiStatusConnecting,
+        ),
+      AiProviderCheckStatus.online => (
+          onlineColor,
+          Icons.circle,
+          l10n.aiStatusOnline,
+        ),
+      AiProviderCheckStatus.noConnection => (
+          errorColor,
+          Icons.wifi_off_rounded,
+          l10n.aiStatusNoConnection,
+        ),
+      AiProviderCheckStatus.unavailable => (
+          warnColor,
+          Icons.cloud_off_outlined,
+          l10n.aiStatusUnavailable,
+        ),
+      AiProviderCheckStatus.offline => (
+          errorColor,
+          Icons.circle,
+          l10n.aiStatusOffline,
+        ),
+    };
   }
 
   String _formatTime(DateTime dt) {

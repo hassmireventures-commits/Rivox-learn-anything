@@ -7,7 +7,23 @@ import '../providers/app_providers.dart';
 import 'ai_readiness_service.dart';
 import 'ai_study_pulse_service.dart';
 
-enum AiProviderCheckStatus { connecting, online, offline }
+enum AiProviderCheckStatus {
+  connecting,
+  online,
+  offline,
+  unavailable,
+  noConnection,
+}
+
+/// Maps cloud readiness failures to header badge states (cloud-only product).
+AiProviderCheckStatus aiCheckStatusForReadinessIssue(AiReadinessIssue issue) {
+  return switch (issue) {
+    AiReadinessIssue.noConnection => AiProviderCheckStatus.noConnection,
+    AiReadinessIssue.noProvider => AiProviderCheckStatus.unavailable,
+    AiReadinessIssue.unavailable => AiProviderCheckStatus.unavailable,
+    AiReadinessIssue.none => AiProviderCheckStatus.offline,
+  };
+}
 
 class AiProviderStatusState {
   const AiProviderStatusState({
@@ -56,6 +72,16 @@ class AiStatusNotifier extends Notifier<AiProviderStatusState>
       WidgetsBinding.instance.removeObserver(this);
       _timer?.cancel();
     });
+    ref.listen(aiStudyPulseProvider, (previous, next) {
+      final pulse = next.asData?.value;
+      if (pulse == null || !pulse.online || state.isOnline) return;
+      state = AiProviderStatusState(
+        status: AiProviderCheckStatus.online,
+        providerName: pulse.providerName,
+        detail: 'Cloud AI verified on Home',
+        lastChecked: DateTime.now(),
+      );
+    });
     return const AiProviderStatusState(status: AiProviderCheckStatus.connecting);
   }
 
@@ -79,8 +105,31 @@ class AiStatusNotifier extends Notifier<AiProviderStatusState>
     final result = await _readiness().evaluate(forceRefresh: isManual);
     if (!ref.mounted) return;
 
+    if (result.ready) {
+      state = AiProviderStatusState(
+        status: AiProviderCheckStatus.online,
+        providerName: result.providerName,
+        detail: result.detail,
+        lastChecked: DateTime.now(),
+        handshakeLatencyMs: result.handshakeLatencyMs,
+      );
+      return;
+    }
+
+    final pulse = ref.read(aiStudyPulseProvider);
+    final pulseData = pulse.asData?.value;
+    if (pulseData != null && pulseData.online) {
+      state = AiProviderStatusState(
+        status: AiProviderCheckStatus.online,
+        providerName: pulseData.providerName ?? result.providerName,
+        detail: result.detail ?? 'Cloud AI verified on Home',
+        lastChecked: DateTime.now(),
+      );
+      return;
+    }
+
     state = AiProviderStatusState(
-      status: result.ready ? AiProviderCheckStatus.online : AiProviderCheckStatus.offline,
+      status: aiCheckStatusForReadinessIssue(result.issue),
       providerName: result.providerName,
       detail: result.detail,
       lastChecked: DateTime.now(),
@@ -89,12 +138,11 @@ class AiStatusNotifier extends Notifier<AiProviderStatusState>
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
-    if (lifecycleState == AppLifecycleState.paused ||
-        lifecycleState == AppLifecycleState.detached) {
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
       _timer?.cancel();
       _timer = null;
-    } else if (lifecycleState == AppLifecycleState.resumed) {
+    } else if (state == AppLifecycleState.resumed) {
       _timer ??= Timer.periodic(
         const Duration(seconds: 60),
         (_) => _runCheck(),

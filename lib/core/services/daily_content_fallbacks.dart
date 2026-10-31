@@ -1,6 +1,8 @@
 import '../../data/remote/ai/resource_link_validator.dart';
 import 'coding_tutorial_sources.dart';
+import 'daily_content_quality.dart';
 import 'daily_content_service.dart';
+import 'youtube_search_service.dart';
 import 'goal_topic_resolver.dart';
 import 'learning_article_resolver.dart';
 import 'skill_articles.dart';
@@ -18,7 +20,17 @@ class DailyContentFallbacks {
     required String dateKey,
     bool trustedOnly = false,
     Set<String> excludeUrls = const {},
+    Set<String> excludeVideoIds = const {},
   }) async {
+    if (type == 'video') {
+      final fromSearch = await _pickVideoFromSearch(
+        topic: topic,
+        dateKey: dateKey,
+        excludeVideoIds: excludeVideoIds,
+      );
+      if (fromSearch != null) return fromSearch;
+    }
+
     if (type != 'video') {
       final article = SkillArticles.curated(topic, excludeUrls: excludeUrls);
       if (article != null) {
@@ -39,6 +51,7 @@ class DailyContentFallbacks {
         topic: topic,
         dateKey: dateKey,
         excludeUrls: excludeUrls,
+        excludeVideoIds: excludeVideoIds,
       );
     }
 
@@ -48,6 +61,7 @@ class DailyContentFallbacks {
         topic: topic,
         dateKey: dateKey,
         excludeUrls: excludeUrls,
+        excludeVideoIds: excludeVideoIds,
       );
       if (orgPick != null) return orgPick;
     }
@@ -75,10 +89,14 @@ class DailyContentFallbacks {
     }
 
     final candidates = type == 'video'
-        ? _videoCandidates(topic)
+        ? _rotatedVideoCandidates(topic, dateKey, excludeVideoIds)
         : _articleCandidates(topic);
     for (final c in candidates) {
       if (excludeUrls.contains(c.url)) continue;
+      if (type == 'video') {
+        final id = ResourceLinkValidator.extractYouTubeId(c.url);
+        if (id != null && excludeVideoIds.contains(id)) continue;
+      }
       final accepted = await ResourceLinkValidator.acceptDailyResource(
         type: type,
         url: c.url,
@@ -87,7 +105,7 @@ class DailyContentFallbacks {
         trustedFallback: c.trusted,
       );
       if (!accepted.ok) continue;
-      return DailyContentItem(
+      final item = DailyContentItem(
         dateKey: dateKey,
         type: type == 'video' ? 'video' : 'article',
         title: c.title,
@@ -96,13 +114,81 @@ class DailyContentFallbacks {
         topic: topic,
         youtubeVideoId: accepted.youtubeVideoId,
       );
+      if (type == 'video' && !DailyContentQuality.isVideoUsable(item)) continue;
+      if (type != 'video' && !DailyContentQuality.isArticleUsable(item)) continue;
+      return item;
     }
     return _guaranteedMinimum(
       type: type,
       topic: topic,
       dateKey: dateKey,
       excludeUrls: excludeUrls,
+      excludeVideoIds: excludeVideoIds,
     );
+  }
+
+  static Future<DailyContentItem?> _pickVideoFromSearch({
+    required String topic,
+    required String dateKey,
+    Set<String> excludeVideoIds = const {},
+  }) async {
+    final service = YoutubeSearchService();
+    final hits = await service.search('$topic tutorial', limit: 12);
+    if (hits.isEmpty) return null;
+    final start = _dayRotationIndex(dateKey, hits.length);
+    for (var i = 0; i < hits.length; i++) {
+      final hit = hits[(start + i) % hits.length];
+      if (excludeVideoIds.contains(hit.videoId)) continue;
+      final accepted = await ResourceLinkValidator.acceptDailyResource(
+        type: 'video',
+        url: 'https://www.youtube.com/watch?v=${hit.videoId}',
+        topic: topic,
+        title: hit.title,
+        trustedFallback: false,
+      );
+      if (!accepted.ok || accepted.youtubeVideoId == null) continue;
+      final item = DailyContentItem(
+        dateKey: dateKey,
+        type: 'video',
+        title: hit.title.isNotEmpty ? hit.title : topic,
+        url: accepted.url,
+        summary: 'Watch a tutorial on $topic.',
+        topic: topic,
+        youtubeVideoId: accepted.youtubeVideoId,
+      );
+      if (DailyContentQuality.isVideoUsable(item)) return item;
+    }
+    return null;
+  }
+
+  static int _dayRotationIndex(String dateKey, int length) {
+    if (length <= 0) return 0;
+    final parts = dateKey.split('-');
+    if (parts.length < 3) return dateKey.hashCode.abs() % length;
+    final y = int.tryParse(parts[0]) ?? 1;
+    final m = int.tryParse(parts[1]) ?? 1;
+    final d = int.tryParse(parts[2]) ?? 1;
+    return DateTime(y, m, d).millisecondsSinceEpoch ~/ Duration.millisecondsPerDay % length;
+  }
+
+  static List<({String url, String title, String summary, bool trusted})>
+      _rotatedVideoCandidates(
+    String topic,
+    String dateKey,
+    Set<String> excludeVideoIds,
+  ) {
+    final all = _videoCandidates(topic);
+    if (all.isEmpty) return all;
+    final start = _dayRotationIndex(dateKey, all.length);
+    final rotated = [...all.sublist(start), ...all.sublist(0, start)];
+    return [
+      for (final c in rotated)
+        if (() {
+          final id = ResourceLinkValidator.extractYouTubeId(c.url);
+          return id == null || !excludeVideoIds.contains(id);
+        }())
+          c,
+    ];
   }
 
   static Future<DailyContentItem?> _pickCodingArticle({
@@ -136,6 +222,7 @@ class DailyContentFallbacks {
     required String topic,
     required String dateKey,
     Set<String> excludeUrls = const {},
+    Set<String> excludeVideoIds = const {},
   }) async {
     if (type == 'article') {
       final brand = TopicGroundingService.wikipediaSearchTerm(topic);
@@ -195,7 +282,7 @@ class DailyContentFallbacks {
         );
       }
     } else {
-      for (final c in _orgDomainVideoCandidates(topic)) {
+      for (final c in _rotatedOrgDomainVideos(topic, dateKey, excludeVideoIds)) {
         final accepted = await ResourceLinkValidator.acceptDailyResource(
           type: 'video',
           url: c.url,
@@ -224,6 +311,7 @@ class DailyContentFallbacks {
     required String topic,
     required String dateKey,
     Set<String> excludeUrls = const {},
+    Set<String> excludeVideoIds = const {},
   }) async {
     if (type == 'article') {
       final wikiPick = await topicAwareMinimumArticle(
@@ -231,22 +319,24 @@ class DailyContentFallbacks {
         dateKey: dateKey,
         excludeUrls: excludeUrls,
       );
-      final accepted = await ResourceLinkValidator.acceptDailyResource(
-        type: 'article',
-        url: wikiPick.url,
-        topic: topic,
-        title: wikiPick.title,
-        trustedFallback: true,
-      );
-      if (accepted.ok && !excludeUrls.contains(accepted.url)) {
-        return DailyContentItem(
-          dateKey: dateKey,
+      if (wikiPick != null && DailyContentQuality.isArticleUsable(wikiPick)) {
+        final accepted = await ResourceLinkValidator.acceptDailyResource(
           type: 'article',
-          title: wikiPick.title,
-          url: accepted.url,
-          summary: wikiPick.summary,
+          url: wikiPick.url,
           topic: topic,
+          title: wikiPick.title,
+          trustedFallback: true,
         );
+        if (accepted.ok && !excludeUrls.contains(accepted.url)) {
+          return DailyContentItem(
+            dateKey: dateKey,
+            type: 'article',
+            title: wikiPick.title,
+            url: accepted.url,
+            summary: wikiPick.summary,
+            topic: topic,
+          );
+        }
       }
 
       final candidates = _articleCandidates(topic);
@@ -269,20 +359,39 @@ class DailyContentFallbacks {
           topic: topic,
         );
       }
-      // Last resort: every candidate has been shown recently. Returning the
-      // Wikipedia pick anyway keeps the pack complete rather than empty.
-      // TODO: rotate through subtopics (see DailyContentService._pickTopic)
-      // so a single-goal learner gets genuinely new topics, not just new URLs.
-      return wikiPick;
+      return null;
     }
 
-    return topicAwareMinimumVideo(topic: topic, dateKey: dateKey);
+    return topicAwareMinimumVideo(
+      topic: topic,
+      dateKey: dateKey,
+      excludeVideoIds: excludeVideoIds,
+    );
+  }
+
+  static List<({String url, String title, String summary})> _rotatedOrgDomainVideos(
+    String topic,
+    String dateKey,
+    Set<String> excludeVideoIds,
+  ) {
+    final raw = _orgDomainVideoCandidates(topic);
+    if (raw.isEmpty) return raw;
+    final start = _dayRotationIndex(dateKey, raw.length);
+    final rotated = [...raw.sublist(start), ...raw.sublist(0, start)];
+    return [
+      for (final c in rotated)
+        if (() {
+          final id = ResourceLinkValidator.extractYouTubeId(c.url);
+          return id == null || !excludeVideoIds.contains(id);
+        }())
+          c,
+    ];
   }
 
   /// Offline last resort — topic-specific Wikipedia or slug when possible.
   /// [excludeUrls] skips URLs shown recently (daily-pack recent-URL history)
   /// so a fixed topic doesn't resolve to the same article every day.
-  static Future<DailyContentItem> topicAwareMinimumArticle({
+  static Future<DailyContentItem?> topicAwareMinimumArticle({
     required String topic,
     required String dateKey,
     Set<String> excludeUrls = const {},
@@ -312,7 +421,7 @@ class DailyContentFallbacks {
     for (final q in LearningArticleResolver.buildSearchQueries(topic: trimmed)) {
       final wiki = await _grounding.findWikipediaArticle(q, excludeUrls: excludeUrls);
       if (wiki == null) continue;
-      return DailyContentItem(
+      final item = DailyContentItem(
         dateKey: dateKey,
         type: 'article',
         title: wiki.title,
@@ -322,34 +431,60 @@ class DailyContentFallbacks {
             : wiki.extract,
         topic: trimmed,
       );
+      if (DailyContentQuality.isArticleUsable(item)) return item;
     }
-    final slug = _wikiSlug(trimmed);
-    return DailyContentItem(
-      dateKey: dateKey,
-      type: 'article',
-      title: trimmed,
-      url: 'https://en.wikipedia.org/wiki/$slug',
-      summary: 'Free overview related to $trimmed.',
+    final resolved = await LearningArticleResolver.resolve(
       topic: trimmed,
+      excludeUrls: excludeUrls,
     );
+    if (resolved != null) {
+      final item = DailyContentItem(
+        dateKey: dateKey,
+        type: 'article',
+        title: resolved.title,
+        url: resolved.url,
+        summary: resolved.summary,
+        topic: trimmed,
+      );
+      if (DailyContentQuality.isArticleUsable(item)) return item;
+    }
+    return null;
   }
 
-  /// Search-only video fallback aligned with the pack topic (no generic TED clip).
-  static DailyContentItem topicAwareMinimumVideo({
+  /// Embeddable YouTube pick for the pack topic (rotates by day; no search URL).
+  static Future<DailyContentItem?> topicAwareMinimumVideo({
     required String topic,
     required String dateKey,
-  }) {
-    final trimmed = topic.trim();
-    final query = Uri.encodeComponent('$trimmed tutorial');
-    return DailyContentItem(
+    Set<String> excludeVideoIds = const {},
+  }) async {
+    final fromSearch = await _pickVideoFromSearch(
+      topic: topic,
       dateKey: dateKey,
-      type: 'video',
-      title: trimmed,
-      url: 'https://www.youtube.com/results?search_query=$query',
-      summary: 'Search YouTube for tutorials on $trimmed.',
-      topic: trimmed,
-      youtubeVideoId: null,
+      excludeVideoIds: excludeVideoIds,
     );
+    if (fromSearch != null) return fromSearch;
+
+    for (final c in _rotatedVideoCandidates(topic, dateKey, excludeVideoIds)) {
+      final accepted = await ResourceLinkValidator.acceptDailyResource(
+        type: 'video',
+        url: c.url,
+        topic: topic,
+        title: c.title,
+        trustedFallback: c.trusted,
+      );
+      if (!accepted.ok || accepted.youtubeVideoId == null) continue;
+      final item = DailyContentItem(
+        dateKey: dateKey,
+        type: 'video',
+        title: c.title,
+        url: accepted.url,
+        summary: c.summary,
+        topic: topic,
+        youtubeVideoId: accepted.youtubeVideoId,
+      );
+      if (DailyContentQuality.isVideoUsable(item)) return item;
+    }
+    return null;
   }
 
   @Deprecated('Use topicAwareMinimumArticle')

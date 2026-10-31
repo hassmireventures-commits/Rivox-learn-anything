@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../services/ai_status_service.dart';
 import '../services/daily_quiz_scheduler.dart';
@@ -9,13 +11,16 @@ import '../services/learner_memory_scheduler.dart';
 import '../services/notification_service.dart';
 import '../utils/calendar_day.dart';
 import 'app_providers.dart';
+import 'session_director_provider.dart';
 import 'study_minutes_provider.dart';
 
 /// Refreshes dashboard/home providers after goal or profile changes.
 void invalidateHomeProviders(WidgetRef ref) {
+  ref.invalidate(learnerKnowledgeGraphServiceProvider);
   ref.invalidate(personalizationProvider);
   ref.invalidate(nextDecisionProvider);
   ref.invalidate(nextSessionProvider);
+  ref.invalidate(sessionDirectorProvider);
   ref.invalidate(aiStudyPulseProvider);
   ref.invalidate(dashboardStatsProvider);
   ref.invalidate(todaysDailyQuizOfferProvider);
@@ -23,6 +28,13 @@ void invalidateHomeProviders(WidgetRef ref) {
   ref.read(todayStudyProgressProvider.notifier).refresh();
   ref.read(learningDataEpochProvider.notifier).state++;
   syncStreakReminder(ref);
+}
+
+/// After a goal switch or reset, invalidate home state and land on Today with
+/// `go` (never `push`) so the shell is not stacked with a blank tab body.
+void refocusShellHomeAfterGoalChange(BuildContext context, WidgetRef ref) {
+  invalidateHomeProviders(ref);
+  if (context.mounted) context.go('/dashboard');
 }
 
 String? _lastStreakReminderKey;

@@ -10,12 +10,34 @@ Master index for all changes. **Agents must read this file and the relevant sect
 | [ENHANCEMENTS_LOG.md](logs/ENHANCEMENTS_LOG.md) | UX and quality improvements |
 | [BUGFIX_LOG.md](logs/BUGFIX_LOG.md) | Bug fixes and regression notes |
 | [BACKLOG.md](BACKLOG.md) | Open / Coming soon / partial work (not shipped) |
+| [ENGINEERING_CONTRACTS.md](ENGINEERING_CONTRACTS.md) | Non-regression product/engineering contracts |
 | [RETRO_2026-08-23.md](logs/RETRO_2026-08-23.md) | 27-bug + hosting + ads workstream retro |
 
 ## Chronological index
 
 | Date | Type | Title | Log |
 |------|------|-------|-----|
+| 2026-10-31 | release | Rivox 1.1.2 (build 25) AAB + release notes | [RELEASE_NOTES_1.1.2_build25](RELEASE_NOTES_1.1.2_build25.md) |
+| 2026-10-31 | bugfix | Remove onboarding demo quiz; blank tabs after reset + goal switch | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | enhancement | Learn hub search, blog theme, typing and flashcard games | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-31 | enhancement | Futuristic hosting, /learn SEO hub, four mini games | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-31 | bugfix | Voice interview hub routing; goal practice on Today | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | bugfix | Skip repeat onboarding demo quiz; Quick Quiz all goals | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | bugfix | Blank shell tabs after career goal switch | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | bugfix | Ask Home prompts; QOTD notification + Today card | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | bugfix | Results scroll ad, progress insights ad, History back, Quick Quiz | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | enhancement | REA agentic UX: minimal Today, Ask-first, settings hubs, Path tab | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) · [PREMIUM_AGENTIC_UPGRADE](PREMIUM_AGENTIC_UPGRADE.md) |
+| 2026-10-31 | enhancement | Gamification tone pass (REA, human copy, daily goal on Home) | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-31 | enhancement | Gamification: unlock celebrations, weekly XP chart, results XP | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-31 | feature | Learner Knowledge Graph (local v1) | [FEATURES_LOG](logs/FEATURES_LOG.md) · [ENGINEERING_CONTRACTS](ENGINEERING_CONTRACTS.md) |
+| 2026-10-31 | enhancement | Play R8 optimization: mapping upload, full mode, build 24 | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) · [R8_PLAY_OPTIMIZATION](R8_PLAY_OPTIMIZATION.md) |
+| 2026-10-31 | enhancement | Five engineering contracts (ads, notifications, library AI, voice) | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) · [ENGINEERING_CONTRACTS](ENGINEERING_CONTRACTS.md) |
+| 2026-10-31 | bugfix | Quiz ad grey bar, quick notification, library grounding | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | bugfix | Daily pack: no empty wiki articles, rotating unique YouTube picks | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | enhancement | Today shell: no FAB/settings dupes, cloud AI badge, UI tokens | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-25 | release | Rivox 1.1.2 (build 23): agentic shell AAB + ASO release notes | [RELEASE_NOTES_1.1.2](RELEASE_NOTES_1.1.2.md) · [REA gate](REA_RELEASE_GATE_2026-10-25.md) |
+| 2026-10-25 | enhancement | Bottom banner ads on daily/standard quiz play and results | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-25 | enhancement | Premium agentic shell + Home session director (NVIDIA keys unchanged) | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) · [PREMIUM_AGENTIC_UPGRADE](PREMIUM_AGENTIC_UPGRADE.md) |
 | 2026-10-16 | release | Rivox 1.1.1 (build 22): quiz, video, voice, and notification fixes | [RELEASE_NOTES_1.1.0](RELEASE_NOTES_1.1.0.md) |
 | 2026-10-16 | bugfix | Notification back closed the app | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
 | 2026-10-16 | bugfix | Streak reminder after quizzes already done, and it opened chat | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |

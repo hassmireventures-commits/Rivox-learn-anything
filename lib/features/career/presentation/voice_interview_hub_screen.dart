@@ -145,6 +145,9 @@ class _VoiceInterviewHubScreenState extends ConsumerState<VoiceInterviewHubScree
       final hasResume = await knowledge.hasIndexedType(profile.goalMode, 'resume');
       final hasJd = await knowledge.hasIndexedType(profile.goalMode, 'jd');
       final generationMode = (hasResume || hasJd) ? 'grounded' : null;
+      final groundingText = (hasResume || hasJd)
+          ? await knowledge.interviewGroundingExcerpt(profile.goalMode)
+          : '';
 
       final quizId = await ref.read(learningOrchestratorProvider).runQuizGeneration(
             topic: topic,
@@ -156,6 +159,7 @@ class _VoiceInterviewHubScreenState extends ConsumerState<VoiceInterviewHubScree
             quizKind: QuizKind.interview,
             passPercent: 60,
             generationMode: generationMode,
+            groundingText: groundingText.isEmpty ? null : groundingText,
             interviewPersona: _persona.id,
             voiceInterviewOnly: true,
           );

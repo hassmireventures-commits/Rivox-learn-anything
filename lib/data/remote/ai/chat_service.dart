@@ -10,7 +10,9 @@ import '../../../core/services/llm_manager.dart';
 import '../../../core/services/open_knowledge/open_knowledge_models.dart';
 import '../../../core/services/open_knowledge/open_knowledge_service.dart';
 import '../../local/models/chat_message.dart';
+import '../../../core/constants/quiz_kind.dart';
 import '../../../core/personalization/learning_domain.dart';
+import '../../local/models/quiz_session.dart';
 import '../../../core/services/agentic/learning_plan_editor.dart';
 import '../../../core/services/agentic/skill_matrix_editor.dart';
 import '../../../core/services/agentic/syllabus_editor.dart';
@@ -176,7 +178,10 @@ class ChatService {
       'interactive form the learner answers in place, with instant feedback. '
       'Use it when the learner says things like "quiz me", "test me", "check '
       'my understanding", "ask me a question", or right after you explained '
-      'a concept and they agree to a quick check. Prefer it over proposeQuiz '
+      'a concept and they agree to a quick check. Do not open with quizzes '
+      'about Rivox itself, BYOK, or app trivia unless they explicitly ask '
+      'how the app works; quiz their study goal and recent mistakes instead. '
+      'Prefer it over proposeQuiz '
       'for quick checks; use proposeQuiz only when they want a full, saved '
       'quiz (many questions, a set difficulty, or "make/generate a quiz"). '
       'Rules: 1 to ${ChatInlineQuiz.maxQuestions} questions (default 3), 3 or '
@@ -437,6 +442,11 @@ class ChatService {
     return buffer.toString();
   }
 
+  Future<List<QuizSession>> _recentQuizzesForChat(int limit) async {
+    final recent = await _quizRepository.getRecent(limit: limit + 8);
+    return recent.where((s) => s.quizKind != QuizKind.demo).take(limit).toList();
+  }
+
   /// A compact summary of the learner's recent quiz performance and recent
   /// mistakes — folded into the prompt so chat can answer questions like
   /// "what did I get wrong?" or "how am I doing on X?" without needing the
@@ -444,7 +454,7 @@ class ChatService {
   /// empty history) just means an empty/absent section, never an error.
   Future<String?> _buildLearningHistorySummary() async {
     try {
-      final recent = await _quizRepository.getRecent(limit: kLearningHistoryRecentQuizzes);
+      final recent = await _recentQuizzesForChat(kLearningHistoryRecentQuizzes);
       final wrong = await _quizRepository.getWrongQuestions(limit: kLearningHistoryWrongAnswers);
       if (recent.isEmpty && wrong.isEmpty) return null;
 
@@ -528,7 +538,7 @@ class ChatService {
           hasContent = true;
         }
       }
-      final recent = await _quizRepository.getRecent(limit: kLearningPlanRecentQuizzes);
+      final recent = await _recentQuizzesForChat(kLearningPlanRecentQuizzes);
       if (recent.isNotEmpty) {
         buffer.writeln('Recent quizzes (id: topic, score):');
         for (final s in recent) {

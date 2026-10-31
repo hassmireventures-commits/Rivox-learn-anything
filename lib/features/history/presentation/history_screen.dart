@@ -230,9 +230,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       : isQuizzes
                           ? l10n.historySessionCount(_total)
                           : null,
-                  embedInShell: true,
+                  embedInShell: false,
+                  leading: IconButton(
+                    icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    onPressed: () => context.pop(),
+                  ),
                   actions: [
-                    dashboardHeaderSettingsAction(context),
                     IconButton(
                       onPressed: canClear ? _clearAll : null,
                       icon: Icon(

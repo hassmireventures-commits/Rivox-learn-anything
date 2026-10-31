@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/personalization/learning_domain.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/providers/study_minutes_provider.dart';
 import '../../../core/services/notification_quick_question.dart';
 import '../../../core/services/streak_repair.dart';
 import '../../../core/theme/app_theme.dart';
@@ -17,6 +18,9 @@ class ProgressionStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final stats = ref.watch(dashboardStatsProvider).asData?.value;
     final personalization = ref.watch(personalizationProvider).asData?.value;
+    final studyToday = ref.watch(todayStudyProgressProvider);
+    final dailyGoalMinutes =
+        ref.watch(learnerProfileProvider).asData?.value.dailyMinutesGoal ?? 15;
     if (stats == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -95,11 +99,18 @@ class ProgressionStrip extends ConsumerWidget {
             ),
           ],
         ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: _DailyMinutesLine(
+                todayMinutes: studyToday.todayMinutes,
+                goalMinutes: dailyGoalMinutes,
+              ),
+            ),
             if (stats.weekPlace > 0)
               Padding(
-                padding: const EdgeInsets.only(top: 4),
+                padding: const EdgeInsets.only(top: 2),
                 child: Text(
-                  'This week ${stats.thisWeekXp} XP · ${_placeLabel(stats.weekPlace)} of your last 5 weeks',
+                  '${stats.thisWeekXp} pts this week · ${_placeLabel(stats.weekPlace)} of your last 5',
                   style: theme.textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ),
@@ -114,6 +125,46 @@ class ProgressionStrip extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _DailyMinutesLine extends StatelessWidget {
+  const _DailyMinutesLine({required this.todayMinutes, required this.goalMinutes});
+
+  final int todayMinutes;
+  final int goalMinutes;
+
+  @override
+  Widget build(BuildContext context) {
+    if (goalMinutes <= 0) return const SizedBox.shrink();
+    final done = todayMinutes >= goalMinutes;
+    final text = done
+        ? 'Daily goal hit ($goalMinutes min)'
+        : '$todayMinutes / $goalMinutes min today';
+    final scheme = Theme.of(context).colorScheme;
+    final progress = (todayMinutes / goalMinutes).clamp(0.0, 1.0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          text,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: done ? AppTheme.accentGreen : scheme.onSurfaceVariant,
+              ),
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 4,
+            color: done ? AppTheme.accentGreen : AppTheme.purpleStart,
+            backgroundColor: scheme.surfaceContainerHighest,
+          ),
+        ),
+      ],
     );
   }
 }

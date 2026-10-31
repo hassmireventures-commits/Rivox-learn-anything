@@ -124,6 +124,7 @@ class _MyLibraryScreenState extends ConsumerState<MyLibraryScreen> {
         rethrow;
       }
       ref.invalidate(knowledgeSourcesProvider(_goalMode));
+      ref.invalidate(learnerKnowledgeGraphServiceProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.libraryIndexed(title))),
@@ -175,6 +176,7 @@ class _MyLibraryScreenState extends ConsumerState<MyLibraryScreen> {
         rethrow;
       }
       ref.invalidate(knowledgeSourcesProvider(_goalMode));
+      ref.invalidate(learnerKnowledgeGraphServiceProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.libraryIndexed(title))),
@@ -238,6 +240,7 @@ class _MyLibraryScreenState extends ConsumerState<MyLibraryScreen> {
         consent: _consent,
       );
       ref.invalidate(knowledgeSourcesProvider(_goalMode));
+      ref.invalidate(learnerKnowledgeGraphServiceProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.libraryIndexed(

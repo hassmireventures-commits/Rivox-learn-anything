@@ -7,8 +7,10 @@ import 'route_path_observer.dart';
 import '../locale/app_localizations_ext.dart';
 import '../services/daily_content_service.dart';
 
+import '../../features/career/presentation/drill_create_screen.dart';
 import '../../features/career/presentation/skill_matrix_screen.dart';
 import '../../features/career/presentation/spoken_practice_screen.dart';
+import '../../features/career/presentation/voice_interview_hub_screen.dart';
 import '../../features/settings/presentation/backup_settings_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
@@ -29,8 +31,10 @@ import '../../features/quiz/presentation/create_quiz_screen.dart';
 import '../../features/quiz/presentation/quiz_play_screen.dart';
 import '../../features/quiz/presentation/results_screen.dart';
 import '../../features/settings/presentation/providers_screen.dart';
+import '../../features/settings/presentation/settings_hub.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
+import '../../features/shell/presentation/you_screen.dart';
 import '../../features/legal/presentation/legal_document_screen.dart';
 import '../../features/guidance/presentation/help_center_screen.dart';
 import '../../features/library/presentation/camera_scan_screen.dart';
@@ -39,8 +43,9 @@ import '../../features/support/presentation/support_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorHomeKey = GlobalKey<NavigatorState>(debugLabel: 'home');
+final _shellNavigatorAskKey = GlobalKey<NavigatorState>(debugLabel: 'ask');
 final _shellNavigatorLearnKey = GlobalKey<NavigatorState>(debugLabel: 'learn');
-final _shellNavigatorHistoryKey = GlobalKey<NavigatorState>(debugLabel: 'history');
+final _shellNavigatorYouKey = GlobalKey<NavigatorState>(debugLabel: 'you');
 
 /// Zero-duration cut - used only for /splash and /welcome (no spatial context).
 ///
@@ -119,6 +124,8 @@ final appRouter = GoRouter(
       path: '/welcome',
       pageBuilder: (context, state) => _instantPage(child: const WelcomeScreen(), state: state),
     ),
+    GoRoute(path: '/history', redirect: (context, state) => '/you'),
+    GoRoute(path: '/chat', redirect: (context, state) => '/ask'),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) => AppShell(navigationShell: navigationShell),
       branches: [
@@ -137,6 +144,20 @@ final appRouter = GoRouter(
           ],
         ),
         StatefulShellBranch(
+          navigatorKey: _shellNavigatorAskKey,
+          routes: [
+            GoRoute(
+              path: '/ask',
+              pageBuilder: (context, state) {
+                final prompt = state.uri.queryParameters['prompt'];
+                return NoTransitionPage(
+                  child: ChatScreen(initialPrompt: prompt),
+                );
+              },
+            ),
+          ],
+        ),
+        StatefulShellBranch(
           navigatorKey: _shellNavigatorLearnKey,
           routes: [
             GoRoute(
@@ -146,11 +167,11 @@ final appRouter = GoRouter(
           ],
         ),
         StatefulShellBranch(
-          navigatorKey: _shellNavigatorHistoryKey,
+          navigatorKey: _shellNavigatorYouKey,
           routes: [
             GoRoute(
-              path: '/history',
-              pageBuilder: (context, state) => const NoTransitionPage(child: HistoryScreen()),
+              path: '/you',
+              pageBuilder: (context, state) => const NoTransitionPage(child: YouScreen()),
             ),
           ],
         ),
@@ -261,6 +282,21 @@ final appRouter = GoRouter(
       pageBuilder: (context, state) => _pushPage(child: const SettingsScreen(), state: state),
     ),
     GoRoute(
+      path: '/settings/study',
+      pageBuilder: (context, state) =>
+          _pushPage(child: const SettingsScreen(hub: SettingsHub.study), state: state),
+    ),
+    GoRoute(
+      path: '/settings/account',
+      pageBuilder: (context, state) =>
+          _pushPage(child: const SettingsScreen(hub: SettingsHub.account), state: state),
+    ),
+    GoRoute(
+      path: '/settings/ai',
+      pageBuilder: (context, state) =>
+          _pushPage(child: const SettingsScreen(hub: SettingsHub.ai), state: state),
+    ),
+    GoRoute(
       path: '/exam/mock/create',
       pageBuilder: (context, state) => _pushPage(child: const MockCreateScreen(), state: state),
     ),
@@ -275,11 +311,17 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/career/voice-interview',
       pageBuilder: (context, state) =>
+          _pushPage(child: const VoiceInterviewHubScreen(), state: state),
+    ),
+    GoRoute(
+      path: '/career/spoken-practice',
+      pageBuilder: (context, state) =>
           _pushPage(child: const SpokenPracticeScreen(), state: state),
     ),
     GoRoute(
       path: '/career/drill/create',
-      redirect: (context, state) => '/career/voice-interview',
+      pageBuilder: (context, state) =>
+          _pushPage(child: const DrillCreateScreen(), state: state),
     ),
     GoRoute(
       path: '/settings/providers',
@@ -327,8 +369,8 @@ final appRouter = GoRouter(
       ),
     ),
     GoRoute(
-      path: '/chat',
-      pageBuilder: (context, state) => _pushPage(child: const ChatScreen(), state: state),
+      path: '/history-full',
+      pageBuilder: (context, state) => _pushPage(child: const HistoryScreen(), state: state),
     ),
   ],
   errorBuilder: (context, state) {

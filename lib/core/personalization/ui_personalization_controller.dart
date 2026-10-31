@@ -101,20 +101,28 @@ class UiPersonalizationController {
     var focusTitles = weakTitles;
 
     if (goalMode == 'exam_prep') {
-      await _ensureExamBootstrap(profile, goalContext);
-      syllabusCoveragePercent = await _goalProgress.syllabusCoveragePercent();
-      final planFocus = await _goalProgress.studyPlanFocusTitles(limit: 3);
-      if (planFocus.isNotEmpty) {
-        focusTitles = planFocus;
-      } else {
-        final units = await _goalProgress.weakUnitTitles(limit: 3);
-        if (units.isNotEmpty) focusTitles = units;
+      try {
+        await _ensureExamBootstrap(profile, goalContext);
+        syllabusCoveragePercent = await _goalProgress.syllabusCoveragePercent();
+        final planFocus = await _goalProgress.studyPlanFocusTitles(limit: 3);
+        if (planFocus.isNotEmpty) {
+          focusTitles = planFocus;
+        } else {
+          final units = await _goalProgress.weakUnitTitles(limit: 3);
+          if (units.isNotEmpty) focusTitles = units;
+        }
+      } catch (_) {
+        // Keep Home usable if syllabus/plan bootstrap fails mid-switch.
       }
     } else if (goalMode == 'career') {
-      await _ensureCareerBootstrap(profile, goalContext);
-      careerReadinessPercent = await _goalProgress.careerReadinessPercent();
-      final gaps = await _goalProgress.topGapSkillTitles(limit: 3);
-      if (gaps.isNotEmpty) focusTitles = gaps;
+      try {
+        await _ensureCareerBootstrap(profile, goalContext);
+        careerReadinessPercent = await _goalProgress.careerReadinessPercent();
+        final gaps = await _goalProgress.topGapSkillTitles(limit: 3);
+        if (gaps.isNotEmpty) focusTitles = gaps;
+      } catch (_) {
+        // Keep shell tabs usable if career matrix bootstrap fails.
+      }
     }
 
     return UiPersonalizationState(

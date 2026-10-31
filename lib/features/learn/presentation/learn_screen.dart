@@ -532,7 +532,8 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
       _pushPath(route);
     });
 
-    return PopScope(
+    return SizedBox.expand(
+      child: PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop && pathJobBlocking) _onLeaveWhileGenerating();
@@ -545,7 +546,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
           loading: () => DashboardPageScaffold(
             title: l10n.navLearn,
             subtitle: subtitle,
-            actions: [const AiStatusBadge(), dashboardHeaderSettingsAction(context)],
+            actions: const [AiStatusBadge(onGradient: true)],
             embedInShell: true,
             onRefresh: _refresh,
             slivers: const [
@@ -559,7 +560,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
           error: (e, _) => DashboardPageScaffold(
             title: l10n.navLearn,
             subtitle: subtitle,
-            actions: [const AiStatusBadge(), dashboardHeaderSettingsAction(context)],
+            actions: const [AiStatusBadge(onGradient: true)],
             embedInShell: true,
             onRefresh: _refresh,
             slivers: [
@@ -569,7 +570,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
           data: (state) => DashboardPageScaffold(
             title: l10n.navLearn,
             subtitle: subtitle,
-            actions: [const AiStatusBadge(), dashboardHeaderSettingsAction(context)],
+            actions: const [AiStatusBadge(onGradient: true)],
             embedInShell: true,
             onRefresh: _refresh,
             slivers: [
@@ -992,6 +993,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
           onContinueInBackground: pathJobBlocking ? _continuePathInBackground : null,
         ),
       ],
+    ),
     ),
     );
   }

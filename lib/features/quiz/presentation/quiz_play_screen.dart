@@ -8,10 +8,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_exception.dart';
 import '../../../core/constants/quiz_kind.dart';
+import '../../../core/services/results_banner_cache.dart';
 import '../../../core/constants/scoring_tone.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/services/speech_delivery_metrics.dart';
 import '../../../core/services/study_session_tracker.dart';
+import '../../../core/guidance/guidance_controller.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/providers/home_refresh.dart';
 import '../../../core/theme/app_theme.dart';
@@ -22,6 +24,7 @@ import '../../../data/local/repositories/quiz_repository.dart';
 import '../../../data/remote/ai/interview_rubric_scorer.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/quiz_bottom_banner_ad.dart';
 import '../../../shared/widgets/report_issue_button.dart';
 import '../../../data/remote/ai/fill_blank_stem.dart';
 import 'fill_blank_text.dart';
@@ -73,6 +76,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
   bool _breakNudgeShownThisSession = false;
   bool _submitting = false;
   bool _ttsMuted = false;
+  bool _ttsSpeaking = false;
   int? _ttsSpokenForIndex;
 
   bool get _voiceInterview => widget.voiceMode;
@@ -193,6 +197,12 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
       );
     }
     _speakCurrentQuestionIfNeeded();
+    if (!_voiceInterview && quizKindShowsBottomBanner(session?.quizKind)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(ResultsBannerCache.preload(MediaQuery.sizeOf(context).width));
+      });
+    }
   }
 
   /// B2 follow-up — reads the current question aloud once per index, so
@@ -203,7 +213,16 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
     if (!_voiceInterview || _ttsMuted || _questions.isEmpty) return;
     if (_ttsSpokenForIndex == _index) return;
     _ttsSpokenForIndex = _index;
-    unawaited(ref.read(interviewTtsServiceProvider).speak(_questions[_index].text));
+    final tts = ref.read(interviewTtsServiceProvider);
+    setState(() => _ttsSpeaking = true);
+    tts.onDone(() {
+      if (mounted) setState(() => _ttsSpeaking = false);
+    });
+    unawaited(
+      tts.speak(_questions[_index].text).catchError((_) {
+        if (mounted) setState(() => _ttsSpeaking = false);
+      }),
+    );
   }
 
   void _toggleTtsMuted() {
@@ -579,6 +598,10 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
         }
       }
 
+      if (completed.quizKind == QuizKind.demo) {
+        await ref.read(guidanceControllerProvider.notifier).markOnboardingDemoQuizCompleted();
+      }
+
       ref.invalidate(dashboardStatsProvider);
       ref.invalidate(personalizationProvider);
       ref.invalidate(nextDecisionProvider);
@@ -649,10 +672,14 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
 
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final showBottomBanner =
+        !_voiceInterview && quizKindShowsBottomBanner(_session!.quizKind);
+
     final scaffold = Scaffold(
       backgroundColor: _voiceInterview
           ? VoiceInterviewTheme.background
           : (isDark ? const Color(0xFF12121C) : const Color(0xFFF4F1FF)),
+      bottomNavigationBar: showBottomBanner ? const QuizBottomBannerAd() : null,
       appBar: AppBar(
         backgroundColor: _voiceInterview ? Colors.transparent : null,
         elevation: _voiceInterview ? 0 : null,
@@ -862,10 +889,13 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                                 stt: ref.read(whisperSttServiceProvider),
                                 persona: persona,
                                 darkTheme: true,
+                                recordingBlocked: _ttsSpeaking,
                                 onTranscript: _setVoiceTranscript,
                                 onSpeechMetrics: _setVoiceSpeechMetrics,
-                                onRecordingStart: () =>
-                                    ref.read(interviewTtsServiceProvider).stop(),
+                                onRecordingStart: () {
+                                  setState(() => _ttsSpeaking = false);
+                                  ref.read(interviewTtsServiceProvider).stop();
+                                },
                               )
                             : Semantics(
                                 label: l10n.quizOpenAnswerLabel,

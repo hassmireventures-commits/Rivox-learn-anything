@@ -19,9 +19,14 @@ class ChatNavigationTargets {
 
   static const Map<String, String> routes = {
     'Home': '/dashboard',
+    'Today': '/dashboard',
+    'Ask': '/ask',
+    'Chat': '/ask',
     'Learn': '/learn',
-    'History': '/history',
-    'Library': '/library',
+    'Library': '/learn',
+    'History': '/history-full',
+    'You': '/you',
+    'My Library': '/library',
     'Flashcards': '/flashcards',
     'Create Quiz': '/quiz/create',
     "Today's Pick": '/daily-content',

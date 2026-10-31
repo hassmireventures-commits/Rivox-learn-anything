@@ -34,7 +34,7 @@ Agents: read this file with `docs/PROJECT_LOG.md` before starting a listed item.
 | B26 | Scoped Android App Links (reserved app-deep-link path) | backlog (proposed 2026-08-29) | mobile, hosting, deep-linking | Could have |
 | B27 | Onboarding is already API-key-free; remove dead BYOK onboarding step | backlog (proposed 2026-09-07) | onboarding, ux | Won't have (already satisfied) |
 | B28 | Export quiz results / learning path as a shareable image | done (2026-09-19) | quiz, learn, sharing | Should have |
-| B29 | Achievement unlock celebration + persisted unlock history | backlog (proposed 2026-09-07) | gamification, dashboard | Could have |
+| B29 | Achievement unlock celebration + persisted unlock history | partial (2026-10-31: JSON unlock store + celebration; no background notification) | gamification, dashboard | Could have |
 | B30 | Ad-free premium subscription (IAP) for unlimited Built-in AI | backlog (proposed 2026-09-07) | monetization | Should have |
 | B31 | Classroom quiz-code sharing for teacher-led groups | backlog (proposed 2026-09-07) | social, career, accounts | Could have |
 | B32 | ASO: beta-suggested title change is invalid/redundant — no action | backlog (proposed 2026-09-07) | aso, marketing | Won't have |
@@ -50,7 +50,7 @@ Agents: read this file with `docs/PROJECT_LOG.md` before starting a listed item.
 | B42 | Realtime conversational voice interview (Gemini Live-style) | backlog (proposed 2026-09-07) | career, ai, voice | Won't have (this cycle) |
 | B43 | Lock-screen "answer to unlock" gamification | backlog (proposed 2026-09-07) | gamification, platform | Won't have (not feasible) |
 | B44 | Screen-time-aware streak nudge via Android UsageStatsManager | backlog (proposed 2026-09-07) | gamification, platform, retention | Could have |
-| B45 | R8/AGP optimisation: enable optimised resource shrinking + upgrade AGP to 9.0+ | partial (2026-10-11: AGP 8.13.2 + optimized resource shrinking, build 18; AGP 9 still open) | android, build, platform | Must have |
+| B45 | R8/AGP optimisation: enable optimised resource shrinking + upgrade AGP to 9.0+ | partial (2026-10-31: R8 full mode + mapping upload + build 24 doc; AGP 9 blocked on resValues/new DSL — see R8_PLAY_OPTIMIZATION.md) | android, build, platform | Must have |
 | B46 | Show passage, chart, table, or spoken transcript on questions that need them | done (2026-09-27) | quiz | Should have |
 | B47 | Connect goal, path, and module before any generation (no wrong-sense content) | done (2026-10-11) | ai, quiz, agentic | Must have |
 | B48 | Self-healing chat agent: edit the learning path and replace a broken quiz | done (2026-10-11) | chat, agentic, learn | Must have |
@@ -67,6 +67,8 @@ Agents: read this file with `docs/PROJECT_LOG.md` before starting a listed item.
 | B59 | NVIDIA multimodal tutor: photo questions, voice input, read-aloud, semantic RAG, safety guard, cloud OCR fallback | done (2026-10-11) | ai, chat, library | Must have |
 | B60 | Move NVIDIA calls behind a server proxy; rotate shared keys | backlog (proposed 2026-10-11) | ai, security, infra | Must have (before scale) |
 | B61 | Clear the semantic vector cache on source delete and Reset app | done (2026-10-12) | library, privacy | Should have |
+| B62 | Learner knowledge graph v1 (composed local snapshot for quiz/path/daily) | done (2026-10-31) | ai, learn, agentic | Must have |
+| B63 | Persisted learner knowledge graph + cloud sync | backlog (proposed 2026-10-31) | ai, infra | Won't have (this cycle) |
 
 ---
 

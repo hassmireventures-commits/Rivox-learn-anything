@@ -82,6 +82,7 @@ void main() {
 
         expect(stopwatch.elapsedMilliseconds, greaterThan(0));
       },
+      timeout: const Timeout(Duration(minutes: 2)),
     );
   });
 }

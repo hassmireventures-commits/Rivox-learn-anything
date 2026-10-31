@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../constants/notification_channels.dart';
 import '../../data/local/models/question.dart';
 
 /// One multiple-choice question small enough to answer from a notification:
@@ -136,7 +137,10 @@ class QuickQuestionIds {
   static const int result = 6199;
 }
 
-const String kQuickQuestionChannelId = 'quick_question';
+/// Bumped when Android channel importance / behavior changes (channels are immutable).
+const String kQuickQuestionChannelId = NotificationChannels.quickQuestion;
+
+const String kStreakSaverChannelId = NotificationChannels.streakSaver;
 
 /// Grades a tapped answer and replaces the question with the result. Shared
 /// by the foreground handler and [quickQuestionBackgroundHandler]. Returns
@@ -163,7 +167,9 @@ Future<bool> handleQuickQuestionResponse(
         kQuickQuestionChannelId,
         'Quick question',
         channelDescription: 'One question a day you can answer from the notification',
-        importance: Importance.defaultImportance,
+        importance: Importance.max,
+        priority: Priority.max,
+        autoCancel: false,
         styleInformation: BigTextStyleInformation(result.body),
       ),
     ),

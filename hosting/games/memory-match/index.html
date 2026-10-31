@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Memory Match: study symbols mini game | Hassmire Games</title>
+  <meta name="description" content="Flip cards and match pairs. Free memory game for a quick brain break between learning sessions and AI quizzes.">
+  <link rel="canonical" href="https://learn-anything-43970.web.app/games/memory-match/">
+  <link rel="stylesheet" href="/styles.css?v=20261031">
+  <link rel="stylesheet" href="/theme-future.css?v=20261031">
+  <link rel="stylesheet" href="/games/game-mini.css?v=20261031">
+</head>
+<body class="home theme-future">
+  <div class="page">
+    <header class="topbar">
+      <a class="logo" href="/"><img src="/assets/hassmire_logo.png" width="40" height="40" alt="Hassmire"><span>hassmire</span></a>
+      <nav class="nav"><a href="/games/">Games</a><a href="/rivox">Rivox</a><a href="/learn/">Learn</a></nav>
+    </header>
+    <main class="mini-game-wrap">
+      <h1>Memory Match</h1>
+      <p class="hero-sub">Match all pairs. Moves: <strong id="moves">0</strong></p>
+      <div class="memory-grid" id="grid" role="grid" aria-label="Memory cards"></div>
+      <div class="mini-game-actions"><button type="button" class="btn-download" id="reset">New game</button></div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      var icons = ["📚", "🧠", "✏️", "🎯", "🔬", "🎓", "💡", "📝"];
+      var deck = icons.concat(icons).sort(function () { return Math.random() - 0.5; });
+      var grid = document.getElementById("grid");
+      var movesEl = document.getElementById("moves");
+      var moves = 0;
+      var open = [];
+      var lock = false;
+      function render() {
+        grid.innerHTML = "";
+        deck.forEach(function (sym, i) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "memory-card";
+          btn.dataset.i = String(i);
+          btn.setAttribute("aria-label", "Card");
+          btn.addEventListener("click", flip);
+          grid.appendChild(btn);
+        });
+      }
+      function flip(e) {
+        var btn = e.currentTarget;
+        var i = parseInt(btn.dataset.i, 10);
+        if (lock || btn.classList.contains("revealed") || btn.classList.contains("matched")) return;
+        btn.classList.add("revealed");
+        btn.textContent = deck[i];
+        open.push({ btn: btn, sym: deck[i] });
+        if (open.length === 2) {
+          moves++;
+          movesEl.textContent = String(moves);
+          lock = true;
+          if (open[0].sym === open[1].sym) {
+            open[0].btn.classList.add("matched");
+            open[1].btn.classList.add("matched");
+            open = [];
+            lock = false;
+          } else {
+            setTimeout(function () {
+              open[0].btn.classList.remove("revealed");
+              open[1].btn.classList.remove("revealed");
+              open[0].btn.textContent = "";
+              open[1].btn.textContent = "";
+              open = [];
+              lock = false;
+            }, 700);
+          }
+        }
+      }
+      document.getElementById("reset").addEventListener("click", function () {
+        deck = icons.concat(icons).sort(function () { return Math.random() - 0.5; });
+        moves = 0;
+        movesEl.textContent = "0";
+        open = [];
+        lock = false;
+        render();
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

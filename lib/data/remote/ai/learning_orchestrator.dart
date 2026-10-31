@@ -6,6 +6,7 @@ import 'package:isar_community/isar.dart';
 import '../../../core/constants/quiz_kind.dart';
 import '../../../core/ai_platform/ai_consent_gate.dart';
 import '../../../core/ai_platform/ai_request_pipeline.dart';
+import '../../../core/ai_platform/rag_context_builder.dart';
 import '../../../core/error/app_exception.dart';
 import '../../../core/network/network_service.dart';
 import '../../../core/services/built_in_ai_config.dart';
@@ -13,6 +14,8 @@ import '../../../core/services/built_in_ai_quota.dart';
 import '../../../core/services/goal_topic_resolver.dart';
 import '../../../core/personalization/learning_domain.dart';
 import '../../../core/services/language_exam_resources.dart';
+import '../../../core/knowledge_graph/learner_knowledge_graph_service.dart';
+import '../../../core/knowledge_graph/learner_knowledge_snapshot.dart';
 import '../../../core/services/learning_context.dart';
 import '../../local/models/learner_profile.dart';
 import '../../../core/services/skill_articles.dart';
@@ -65,6 +68,7 @@ class LearningOrchestrator {
     required this.healthMonitor,
     required this.llmManager,
     this.llmTelemetry,
+    this.knowledgeGraphService,
   });
 
   final IsarService isarService;
@@ -81,6 +85,7 @@ class LearningOrchestrator {
   final HealthMonitor healthMonitor;
   final LlmManager llmManager;
   final LlmTelemetryRecorder? llmTelemetry;
+  final LearnerKnowledgeGraphService? knowledgeGraphService;
 
   Isar get _db => isarService.db;
 
@@ -239,14 +244,21 @@ class LearningOrchestrator {
       throw TopicNotAllowedException(firewallResult.reason ?? 'Topic not allowed.');
     }
 
-    final topicResolution = await _resolveTopicForGeneration(firewallResult.sanitized);
+    final topicResolutionFuture = _resolveTopicForGeneration(firewallResult.sanitized);
+    final enabledSourcesFuture =
+        knowledgeRepository.enabledSourceUuids(profile.goalMode);
+    final sourceTypesFuture =
+        knowledgeRepository.enabledSourceTypes(profile.goalMode);
+    final openKnowledgeFuture = OpenKnowledgeService()
+        .gatherPromptContext(firewallResult.sanitized)
+        .timeout(const Duration(seconds: 6), onTimeout: () => '');
+    final topicResolution = await topicResolutionFuture;
     final effectiveFocus = topicResolution.topic;
-
-    final enabledSources = await knowledgeRepository.enabledSourceUuids(profile.goalMode);
-    final sourceTypes = await knowledgeRepository.enabledSourceTypes(profile.goalMode);
+    final enabledSources = await enabledSourcesFuture;
+    final sourceTypes = await sourceTypesFuture;
     final pathMode = generationMode ??
         (enabledSources.isNotEmpty ? 'grounded' : null);
-    final rag = await aiPipeline.buildRag(
+    final ragFuture = aiPipeline.buildRag(
       AiRequestContext(
         task: 'path',
         providerKey: 'pending',
@@ -257,6 +269,19 @@ class LearningOrchestrator {
         generationMode: pathMode,
       ),
     );
+    final graphFuture = knowledgeGraphService?.build(focusTopic: effectiveFocus) ??
+        Future<LearnerKnowledgeSnapshot?>.value(null);
+    final pathContext = await Future.wait<Object?>([
+      ragFuture,
+      openKnowledgeFuture.catchError((_) => ''),
+      graphFuture,
+    ]);
+    final rag = pathContext[0]! as RagContext;
+    final openKnowledgeBlock = pathContext[1]! as String;
+    final graphSnapshot = pathContext[2] as LearnerKnowledgeSnapshot?;
+    final knowledgeGraphBlock = graphSnapshot != null
+        ? knowledgeGraphService!.promptBlock(graphSnapshot, task: 'path')
+        : '';
 
     await aiPipeline.ensureTokenBudget();
     final resolved = await llmManager.resolve();
@@ -264,18 +289,26 @@ class LearningOrchestrator {
     final settings = await profileRepository.getSettings();
     final languageName = aiLanguageName(settings.language);
 
+    final pathWeakFromGraph = graphSnapshot?.weakTopicLabels(limit: 5) ?? const <String>[];
+    final mergedWeak = {
+      ...onGoalWeak,
+      ...pathWeakFromGraph,
+    }.toList();
+
     final prompt = PathPromptBuilder.build(
       goals: goals,
-      weakTopics: onGoalWeak,
+      weakTopics: mergedWeak,
       skillLevel: profile.skillLevel,
       dailyMinutes: profile.dailyMinutesGoal ?? 15,
       focus: effectiveFocus,
       language: languageName,
       moduleCount: moduleCount,
       ragContextBlock: rag.promptBlock,
+      knowledgeGraphBlock: knowledgeGraphBlock,
       topicResolutionBlock: [
         _domainGuidance([profile.goalContext, ...goals, effectiveFocus]),
         topicResolution.resolutionBlock,
+        openKnowledgeBlock,
       ].where((s) => s.isNotEmpty).join('\n'),
     );
 
@@ -446,7 +479,7 @@ class LearningOrchestrator {
         : OpenKnowledgeService()
             .gatherPromptContext(effectiveTopic)
             .timeout(const Duration(seconds: 6), onTimeout: () => '');
-    final rag = await aiPipeline.buildRag(
+    final ragFuture = aiPipeline.buildRag(
       AiRequestContext(
         task: 'quiz',
         providerKey: 'pending',
@@ -457,7 +490,22 @@ class LearningOrchestrator {
         generationMode: effectiveMode,
       ),
     );
-    final openKnowledgeBlock = await openKnowledgeFuture.catchError((_) => '');
+    final graphFuture = knowledgeGraphService?.build(
+          focusTopic: effectiveTopic,
+          pathId: pathId,
+        ) ??
+        Future<LearnerKnowledgeSnapshot?>.value(null);
+    final results = await Future.wait<Object?>([
+      ragFuture,
+      openKnowledgeFuture.catchError((_) => ''),
+      graphFuture,
+    ]);
+    final rag = results[0]! as RagContext;
+    final openKnowledgeBlock = results[1]! as String;
+    final graphSnapshot = results[2] as LearnerKnowledgeSnapshot?;
+    final graphBlock = graphSnapshot != null
+        ? knowledgeGraphService!.promptBlock(graphSnapshot, task: 'quiz')
+        : '';
     // Most quizzes have no uploaded library content, so ragContextBlock is
     // usually empty and the model free-recalls with no grounding at all,
     // which is what let a factually wrong "correct" answer through (reported
@@ -471,6 +519,7 @@ class LearningOrchestrator {
         'LEARNER SOURCE (every question must be answerable from this, and must correct any problem it names):\n$clipped',
       rag.promptBlock,
       openKnowledgeBlock,
+      graphBlock,
     ].where((s) => s.isNotEmpty).join('\n\n');
 
     final strategy = await _pickStrategy();
@@ -518,6 +567,26 @@ class LearningOrchestrator {
         pattern = LearningPatternContext(
           moduleTitle: topic,
           priorAccuracy: accuracy,
+        );
+      }
+    }
+    if (pattern != null && graphSnapshot != null) {
+      final weakSubs = graphSnapshot.weakTopicLabels(limit: 4);
+      if (weakSubs.isNotEmpty) {
+        pattern = LearningPatternContext(
+          moduleTitle: pattern.moduleTitle,
+          pathPosition: pattern.pathPosition,
+          pathLength: pattern.pathLength,
+          priorAccuracy: pattern.priorAccuracy,
+          weakSubtopics: weakSubs,
+        );
+      }
+    } else if (pattern == null && graphSnapshot != null) {
+      final weakSubs = graphSnapshot.weakTopicLabels(limit: 4);
+      if (weakSubs.isNotEmpty) {
+        pattern = LearningPatternContext(
+          moduleTitle: effectiveTopic,
+          weakSubtopics: weakSubs,
         );
       }
     }

@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/providers/app_providers.dart';
+import '../../core/locale/app_localizations_ext.dart';
 import '../../core/router/app_navigation.dart';
+import '../../core/router/ask_navigation.dart';
 import '../../core/services/agentic/learner_session_action.dart';
 import '../../core/services/generation_job_service.dart';
 import '../../core/services/agentic/proposed_action_runner.dart';
@@ -13,9 +15,16 @@ import 'primary_button.dart';
 
 /// Primary Home CTA for the agentic “next session” (MoSCoW M1).
 class NextSessionCard extends ConsumerWidget {
-  const NextSessionCard({super.key, required this.session});
+  const NextSessionCard({
+    super.key,
+    required this.session,
+    this.aiBrief,
+    this.aiBriefOffline = false,
+  });
 
   final LearnerSessionAction session;
+  final String? aiBrief;
+  final bool aiBriefOffline;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,7 +35,7 @@ class NextSessionCard extends ConsumerWidget {
     final ready = job.pendingReadyRoute;
     final failed = !job.isBusy && job.errorMessage != null;
     return AppCard(
-      color: AppTheme.purpleStart.withValues(alpha: 0.08),
+      color: AppTheme.sessionCardTint,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -47,6 +56,16 @@ class NextSessionCard extends ConsumerWidget {
             session.reason,
             style: theme.textTheme.bodySmall,
           ),
+          if (aiBrief != null && aiBrief!.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              aiBrief!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontStyle: aiBriefOffline ? FontStyle.italic : FontStyle.normal,
+              ),
+            ),
+          ],
           if (failed) ...[
             const SizedBox(height: 8),
             Text(job.errorMessage!, style: theme.textTheme.bodySmall),
@@ -68,6 +87,16 @@ class NextSessionCard extends ConsumerWidget {
                       }
                     : () => _onTap(context, ref),
           ),
+          if (!building && ready == null) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => openAsk(context, prompt: AskStarters.today),
+                child: Text(context.l10n.nextSessionAskInstead),
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -138,6 +138,9 @@ class _DrillCreateScreenState extends ConsumerState<DrillCreateScreen> {
       final hasResume = await knowledge.hasIndexedType(profile.goalMode, 'resume');
       final hasJd = await knowledge.hasIndexedType(profile.goalMode, 'jd');
       final generationMode = (hasResume || hasJd) ? 'grounded' : null;
+      final groundingText = (hasResume || hasJd)
+          ? await knowledge.interviewGroundingExcerpt(profile.goalMode)
+          : '';
 
       final quizId = await ref.read(learningOrchestratorProvider).runQuizGeneration(
             topic: topic,
@@ -149,6 +152,7 @@ class _DrillCreateScreenState extends ConsumerState<DrillCreateScreen> {
             quizKind: QuizKind.interview,
             passPercent: 60,
             generationMode: generationMode,
+            groundingText: groundingText.isEmpty ? null : groundingText,
             voiceInterviewOnly: voice,
           );
 

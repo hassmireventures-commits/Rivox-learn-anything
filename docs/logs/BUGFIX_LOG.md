@@ -1,5 +1,95 @@
 # Bug Fix Log
 
+## 2026-10-31 — Remove onboarding demo quiz; blank tabs after reset + goal switch
+
+- **Type:** bugfix
+- **Area:** onboarding, chat, settings, shell
+- **Files:** `product_experience_flags.dart`, `welcome_screen.dart`, `home_banner_slot.dart`, `chat_service.dart`, `home_refresh.dart`, `settings_screen.dart`, `onboarding_demo_quiz_test.dart`
+- **Problem / Goal:** Release testing: drop first-run demo quiz about the app; chat kept quizzing on Rivox trivia at start; after full reset on exam prep then switching to career, shell tabs went blank gray.
+- **Solution:** `demoQuizImmediatelyAfterOnboarding = false`; welcome goes straight to `/dashboard` and marks demo complete. Chat intro uses goal-based starter; chat prompt excludes app-trivia opens; demo quizzes omitted from chat history context. Goal save/switch calls `refocusShellHomeAfterGoalChange` (`invalidateHomeProviders` + `go('/dashboard')`) to avoid stacked shell routes.
+- **Regression risks:** Shell tab routes must never be `push`\'d; optional demo quiz still available from legacy Home row when not minimal Today and no API key.
+- **Verified:** `flutter test test/onboarding_demo_quiz_test.dart test/shell_tab_layout_test.dart test/app_navigation_test.dart`.
+
+## 2026-10-31 — Voice interview routing + goal practice on Today
+
+- **Type:** bugfix
+- **Area:** career, exam, dashboard, router
+- **Files:** `app_router.dart`, `home_ask_shortcuts.dart`, `home_goal_practice.dart`, `spoken_practice_screen.dart`, `test/home_goal_practice_test.dart`
+- **Problem / Goal:** `/career/voice-interview` opened `SpokenPracticeScreen` while `VoiceInterviewHubScreen` (HR/Tech drill + grounded quiz play) was unreachable; `/career/drill/create` redirected to the hub URL and skipped `DrillCreateScreen`. Evaluate parity of voice/mock vs Quick Quiz across goals.
+- **Solution:** Voice interview route → `VoiceInterviewHubScreen`; spoken call + written tab → `/career/spoken-practice`; drill create restored. Today `HomeAskShortcuts` adds a second card for career (voice interview) and exam (mock). Learning keeps Quick Quiz only. Resume upload in spoken practice uses active `goalMode` for library.
+- **Regression risks:** Bookmarks/deep links to old spoken-only hub behavior now land on hub; use `/career/spoken-practice` for the tabbed speak flow.
+- **Verified:** `flutter test test/home_goal_practice_test.dart`.
+
+## 2026-10-31 — Skip repeat onboarding demo quiz; Quick Quiz on all goals
+
+- **Type:** bugfix
+- **Area:** onboarding, guidance, dashboard
+- **Files:** `guidance_preferences_store.dart`, `guidance_controller.dart`, `onboarding_demo_quiz.dart`, `welcome_screen.dart`, `quiz_play_screen.dart`, `quiz_repository.dart`, `settings_screen.dart`, `dashboard_section_planner_test.dart`, `onboarding_demo_quiz_test.dart`
+- **Problem / Goal:** Re-running welcome/onboarding after a goal switch always opened the offline demo quiz. Confirm Quick Quiz entry on Today for every goal mode.
+- **Solution:** Persist `onboardingDemoQuizCompletedAt` in guidance prefs; set when a demo quiz finishes; skip demo on later onboarding; backfill from any completed demo session; clear flag only on full app reset. Minimal Today `actions` slot (HomeAskShortcuts / Quick Quiz) verified for learning, exam_prep, and career.
+- **Regression risks:** Full reset shows demo once again (intended). Learners who abandon demo mid-quiz may see it once more until they finish.
+- **Verified:** `flutter test test/onboarding_demo_quiz_test.dart test/dashboard_section_planner_test.dart`.
+
+## 2026-10-31 — Blank shell tabs after switching to career goal
+
+- **Type:** bugfix
+- **Area:** shell, dashboard, settings, personalization, navigation
+- **Files:** `app_shell.dart`, `dashboard_screen.dart`, `dashboard_page_scaffold.dart`, `learn_screen.dart`, `ui_personalization_controller.dart`, `app_providers.dart`, `settings_screen.dart`, `app_navigation.dart`, `notification_service.dart`, `generation_ready_banner.dart`, `dashboard_section_planner.dart`, `chat_screen.dart`, `test/shell_tab_layout_test.dart`
+- **Problem / Goal:** After switching the primary goal to “Prepare for a new role”, bottom-nav tabs showed only empty scaffold gray (no Today header/cards, Path, Ask, or You content).
+- **Solution:** Expand shell tab bodies (`SizedBox.expand` on shell + tab scaffolds). Harden career/exam personalization bootstrap (try/catch + provider timeout/fallback). Goal switch now mirrors Save: `invalidateHomeProviders`, daily pack reschedule. Route shell tabs with `go` via `openAppRouteWithRouter` from global banners/notifications. Minimal Today shows career readiness card again.
+- **Regression risks:** Personalization fallback may briefly show 0% readiness until a successful rebuild; tab routes must never be `push`’d onto the root stack.
+- **Verified:** `flutter test test/shell_tab_layout_test.dart test/app_navigation_test.dart`.
+
+## 2026-10-31 — Ask prompt from Home; Quiz-of-the-day notification + Today card
+
+- **Type:** bugfix
+- **Area:** chat, dashboard, notifications
+- **Files:** `chat_screen.dart`, `chat_route_prompt.dart`, `home_banner_slot.dart`, `home_ask_shortcuts.dart` (via router), `notification_service.dart`, `dashboard_screen.dart` (`_QuizOfTheDayHomeCard`)
+- **Problem / Goal:** Home “Ask Rivox” chips opened Ask without prefilled templates (shell keeps ChatScreen alive; prompts skipped when chat history exists). Minimal Today hid Quiz of the day while OS notifications still pointed at play. Quick-question notification body opened blank chat.
+- **Solution:** Apply `/ask?prompt=` on every route change into the composer; chat intro uses starter text. QOTD notification payload is `/quiz/play/{id}`; minimal Home shows compact quiz-of-the-day card aligned with notification tap. Notification quick-question body opens Ask with the question in the prompt.
+- **Regression risks:** Re-tapping the same Home chip with the same URL will not overwrite edited composer text until the query changes.
+- **Verified:** Pending device: Home chips, chat intro, QOTD notification tap, quick-question actions.
+
+## 2026-10-31 — Ads, History nav, Quick Quiz on Today
+
+- **Type:** bugfix
+- **Area:** ads, dashboard, history, quiz results
+- **Files:** `native_ad_widget.dart`, `results_screen.dart`, `home_progress_sheet.dart`, `home_ask_shortcuts.dart`, `history_screen.dart`, `geometric_wavy_header.dart`, `dashboard_page_scaffold.dart`, `tool/build_release_apk.ps1`
+- **Problem / Goal:** Results showed a fixed bottom grey/banner slab instead of scroll-end native ad; progress insights sheet had no ad; History lacked in-header back and used shell layout on a pushed route (theme mismatch); Quick Quiz entry removed with minimal Today; native slots reserved 320px empty height.
+- **Solution:** Results use inline `ScrollableNativeAdSlot` at list bottom (no pinned bottom banner). Native ads follow `AdUxContract` (no full slot until loaded). Progress sheet includes native ad. History uses full scaffold + back in gradient header. Today restores Quick Quiz card → `/quiz/create`. Header `leading` renders on the left.
+- **Regression risks:** Quiz play still uses bottom anchored banner; results no longer preload banner into bottom nav (cache may still warm during play).
+- **Verified:** `flutter test test/ad_ux_contract_test.dart test/quiz_bottom_banner_ad_test.dart`.
+
+## 2026-10-31 - Release AAB asset path (space in filename)
+
+- **Type:** bugfix
+- **Area:** build, assets
+- **Files:** `assets/branding/feature_image.png` (renamed from `feature image.png`)
+- **Problem / Goal:** `flutter build appbundle --release` failed: Flutter copied `feature image.png` to `feature%20image.png` and hit `PathExistsException` (errno 183).
+- **Solution:** Renamed branding asset to `feature_image.png` (no spaces); folder still listed via `assets/branding/` in pubspec.
+- **Regression risks:** None if no code referenced the old literal path (none found).
+- **Verified:** Pending `flutter build appbundle --release`.
+
+## 2026-10-31 - Quiz ad grey bar, quick notification, library grounding
+
+- **Type:** bugfix / enhancement
+- **Area:** ads, notifications, voice interview, AI generation
+- **Files:** `lib/shared/widgets/banner_ad_widget.dart`, `lib/shared/widgets/quiz_bottom_banner_ad.dart`, `lib/core/services/notification_service.dart`, `lib/core/services/notification_quick_question.dart`, `lib/data/local/repositories/knowledge_repository.dart`, `lib/data/remote/ai/learning_orchestrator.dart`, `lib/core/ai_platform/rag_context_builder.dart`, voice interview + quiz play files
+- **Problem / Goal:** Quiz bottom ad reserved a grey slab when no fill loaded. Quick daily question heads-up vanished quickly (shared channel with streak saver, low importance, action auto-cancel). Voice interview and paths under-used library resume/JD; quiz RAG and open knowledge ran sequentially.
+- **Solution:** Collapse banner placeholder when not loaded; drop heavy Material under quiz ad. New notification channels (`quick_question_v2`, `streak_saver`, `quiz_of_the_day_v2`) with max importance, `autoCancel: false`, answer actions no longer dismiss before result. Interview passes explicit resume/JD block; richer RAG for resume/JD sources; parallel RAG + open knowledge for quizzes; path generation parallelizes source fetch and open knowledge. Voice mode blocks mic until TTS finishes reading the question.
+- **Regression risks:** Users must re-enable notification channels on Android if they muted old IDs. Empty ad slot means no bottom padding until load (intended).
+- **Verified:** Pending `flutter test` / device check.
+
+## 2026-10-31 - Daily article empty wiki and repeating YouTube video
+
+- **Type:** bugfix
+- **Area:** daily content, open knowledge, YouTube
+- **Files:** `lib/core/services/daily_content_quality.dart`, `lib/core/services/daily_content_service.dart`, `lib/core/services/daily_content_fallbacks.dart`, `lib/core/services/topic_grounding_service.dart`, `test/daily_content_quality_test.dart`, `test/daily_content_article_exclusion_test.dart`
+- **Problem / Goal:** Today's article could be a guessed Wikipedia slug with no real summary (empty page in-app). Daily video often repeated yesterday because fallbacks always picked the first curated ID and search-only URLs counted as "complete".
+- **Solution:** Quality gates on persisted packs (substantive article summary, embeddable video ID only). Removed slug-only Wikipedia fallback; skip wiki hits under 40 chars. Track `recentVideoIds` like articles; rotate picks by calendar day; prefer `YoutubeSearchService` before static IDs. Stale or low-quality cached packs are deleted and regenerated.
+- **Regression risks:** Single-goal learners may see no daily pack if AI and fallbacks all fail validation (better than empty wiki). First open after upgrade regenerates today's pack.
+- **Verified:** `test/daily_content_quality_test.dart`, `test/daily_content_article_exclusion_test.dart`.
+
 ## 2026-10-16 - Notification back closed the app
 
 - **Type:** bugfix

@@ -16,6 +16,18 @@ class AppTheme {
   static const Color accentBlue = Color(0xFF74B9FF);
   static const Color brandGold = Color(0xFFC9A962);
 
+  /// Header / gradient foreground (AI status on Today).
+  static const Color headerOnGradient = Color(0xFFFFFFFF);
+  static const Color headerStatusOnline = Color(0xFFB8F5D8);
+  static const Color headerStatusWarn = Color(0xFFFFEAA7);
+  static const Color headerStatusError = Color(0xFFFF7675);
+
+  static Color get sessionCardTint => purpleStart.withValues(alpha: 0.08);
+
+  static Color get careerCardTint => accentGreen.withValues(alpha: 0.07);
+
+  static Color get careerCardIconBg => accentGreen.withValues(alpha: 0.15);
+
   // Dashboard-inspired palette (presentation layer).
   static const Color purpleStart = Color(0xFF00B4D8);
   static const Color purpleEnd = Color(0xFF9D4EDD);
@@ -32,7 +44,7 @@ class AppTheme {
   static const double pageHorizontal = 24;
   static const double cardGap = 16;
 
-  static const double cardRadius = 22;
+  static const double cardRadius = dashboardCardRadius;
   static const double buttonRadius = 16;
 
   static Color get scaffoldTint => Colors.blueGrey.withValues(alpha: 0.04);

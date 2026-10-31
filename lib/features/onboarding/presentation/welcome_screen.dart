@@ -215,6 +215,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     try {
       await _persistOnboarding();
       if (!mounted) return;
+      await ref.read(guidanceControllerProvider.notifier).markOnboardingDemoQuizCompleted();
+      if (!mounted) return;
       context.go('/dashboard');
       WidgetsBinding.instance.addPostFrameCallback((_) {
         NotificationService.instance.flushPendingNotificationRoute();

@@ -44,6 +44,7 @@ import '../../../shared/widgets/built_in_chat_quota_dialog.dart';
 import 'chat_action_chip.dart';
 import 'chat_generation_status.dart';
 import 'chat_inline_quiz_card.dart';
+import 'chat_route_prompt.dart';
 import 'chat_turn_text.dart';
 
 const String _chatAvatarAsset = 'assets/branding/rivox_logo.png';
@@ -62,7 +63,10 @@ const String _skillEditStatusKey = 'skillEditStatus';
 /// `KnowledgeRepository.allEnabledSourceUuids`) rather than the goal-scoped
 /// subset quiz/path generation uses.
 class ChatScreen extends ConsumerStatefulWidget {
-  const ChatScreen({super.key});
+  const ChatScreen({super.key, this.initialPrompt});
+
+  /// Prefilled composer text from `/ask?prompt=…` (cold start & Home shortcuts).
+  final String? initialPrompt;
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -81,6 +85,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   String? _attachmentText;
   String? _attachmentLabel;
   String? _chatQuotaLabel;
+  String? _lastAppliedPromptRoute;
 
   @override
   void initState() {
@@ -90,6 +95,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
     _load();
     _refreshChatQuota();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _applyPromptFromRoute();
+  }
+
+  void _applyPromptFromRoute() {
+    String routeUri;
+    try {
+      routeUri = GoRouterState.of(context).uri.toString();
+    } catch (_) {
+      return;
+    }
+    final starter = askPromptFromRoute(context) ?? widget.initialPrompt?.trim();
+    if (starter == null || starter.isEmpty) return;
+    if (_lastAppliedPromptRoute == routeUri && _controller.text == starter) return;
+    _lastAppliedPromptRoute = routeUri;
+    _controller.text = starter;
+    _controller.selection = TextSelection.collapsed(offset: starter.length);
   }
 
   @override
@@ -117,6 +143,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _messages = history;
       _loading = false;
     });
+    _applyPromptFromRoute();
     _scrollToBottom();
   }
 

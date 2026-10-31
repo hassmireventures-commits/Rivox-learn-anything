@@ -33,13 +33,15 @@ void main() {
         OpenKnowledgeHit(
           source: 'Wikipedia',
           title: 'Dart (programming language)',
-          summary: 'A client-optimized language for fast apps.',
+          summary:
+              'Dart is a client-optimized programming language for fast apps on multiple platforms.',
           url: 'https://en.wikipedia.org/wiki/Dart_(programming_language)',
         ),
         OpenKnowledgeHit(
           source: 'Wikipedia',
           title: 'Flutter (software)',
-          summary: 'An open-source UI toolkit.',
+          summary:
+              'Flutter is an open-source UI software development kit for building cross-platform applications.',
           url: 'https://en.wikipedia.org/wiki/Flutter_(software)',
         ),
       ]);
@@ -61,7 +63,8 @@ void main() {
         OpenKnowledgeHit(
           source: 'Wikipedia',
           title: 'Dart (programming language)',
-          summary: 'A client-optimized language for fast apps.',
+          summary:
+              'Dart is a client-optimized programming language for fast apps on multiple platforms.',
           url: 'https://en.wikipedia.org/wiki/Dart_(programming_language)',
         ),
       ]);
@@ -82,7 +85,8 @@ void main() {
         OpenKnowledgeHit(
           source: 'Wikipedia',
           title: 'Dart (programming language)',
-          summary: 'A client-optimized language for fast apps.',
+          summary:
+              'Dart is a client-optimized programming language for fast apps on multiple platforms.',
           url: 'https://en.wikipedia.org/wiki/Dart_(programming_language)',
         ),
       ]);

@@ -1,5 +1,15 @@
 # Features Log
 
+## 2026-10-31 — Learner Knowledge Graph (local v1)
+
+- **Type:** feature
+- **Area:** ai, learn, quiz, daily content
+- **Files:** `lib/core/knowledge_graph/**`, `lib/core/providers/app_providers.dart`, `lib/core/providers/home_refresh.dart`, `lib/data/remote/ai/learning_orchestrator.dart`, `lib/data/remote/ai/path_prompt_builder.dart`, `lib/core/services/daily_content_service.dart`, `lib/core/services/background_daily_tasks.dart`, `lib/data/local/repositories/quiz_repository.dart`, `lib/data/local/repositories/knowledge_repository.dart`, `test/learner_knowledge_graph_test.dart`, `docs/ENGINEERING_CONTRACTS.md`, `docs/BACKLOG.md`
+- **Problem / Goal:** Quiz, path, and daily generation used fragmented signals (weak topics, goal rotation, RAG) with no shared view of active path module, library overlap, or recent quiz/daily dedupe.
+- **Solution:** Added client-only `LearnerKnowledgeGraphService` that composes goals, path position, `TopicNode` weakness, library vector overlap, wrong-answer hints, and recent quiz/daily topics into a ranked snapshot + token-budgeted `promptBlock`. Wired in parallel with RAG/open knowledge for quiz and path; daily pack uses validated `pickTopicForDailyPack()` plus optional lightweight RAG. In-memory cache with invalidation on home refresh and library ingest.
+- **Regression risks:** Extra parallel work must stay bounded (cache TTL ~7 min); graph block capped ~3600 chars; stricter daily validation may fall back more often (existing fallbacks unchanged); goal-less users still bypass graph (empty snapshot).
+- **Verified:** `flutter test test/learner_knowledge_graph_test.dart`; analyzer on touched Dart files.
+
 ## 2026-10-16 - Several quiz types, past learning by goal, and one ad reminder
 
 - **Type:** feature

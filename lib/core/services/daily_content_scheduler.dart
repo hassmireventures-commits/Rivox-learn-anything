@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/providers/ai_platform_providers.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/services/notification_service.dart';
 import 'ai_status_service.dart';
@@ -190,6 +191,9 @@ final dailyContentServiceProvider = Provider<DailyContentService>((ref) {
     quizRepository: ref.watch(quizRepositoryProvider),
     learnerRepository: ref.watch(learnerRepositoryProvider),
     llmManager: ref.watch(llmManagerProvider),
+    knowledgeGraphService: ref.watch(learnerKnowledgeGraphServiceProvider),
+    aiPipeline: ref.watch(aiRequestPipelineProvider),
+    knowledgeRepository: ref.watch(knowledgeRepositoryProvider),
   );
 });
 

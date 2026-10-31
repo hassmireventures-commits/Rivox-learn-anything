@@ -21,6 +21,7 @@ import '../../data/local/isar_service.dart';
 import '../../data/local/models/question.dart';
 import '../../data/local/models/quiz_session.dart';
 import '../../data/local/repositories/quiz_repository.dart';
+import '../constants/notification_channels.dart';
 import 'notification_copy_bandit.dart';
 import 'notification_quick_question.dart';
 import 'daily_content_service.dart';
@@ -155,10 +156,10 @@ class NotificationService {
     );
 
     const qotdChannel = AndroidNotificationChannel(
-      'quiz_of_the_day',
+      NotificationChannels.quizOfTheDay,
       'Quiz of the day',
       description: 'Daily quiz challenge notifications',
-      importance: Importance.defaultImportance,
+      importance: Importance.max,
     );
     const examChannel = AndroidNotificationChannel(
       'exam_countdown',
@@ -196,6 +197,14 @@ class NotificationService {
         kQuickQuestionChannelId,
         'Quick question',
         description: 'One question a day you can answer from the notification',
+        importance: Importance.max,
+      ),
+    );
+    await androidPlugin?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        kStreakSaverChannelId,
+        'Streak reminder',
+        description: 'Evening nudge when your streak is at risk',
         importance: Importance.high,
       ),
     );
@@ -251,8 +260,11 @@ class NotificationService {
             kQuickQuestionChannelId,
             'Quick question',
             channelDescription: 'One question a day you can answer from the notification',
-            importance: Importance.high,
-            priority: Priority.high,
+            importance: Importance.max,
+            priority: Priority.max,
+            visibility: NotificationVisibility.public,
+            category: AndroidNotificationCategory.reminder,
+            autoCancel: false,
             styleInformation: BigTextStyleInformation(q.body),
             actions: [
               for (var i = 0; i < q.options.length; i++)
@@ -260,7 +272,7 @@ class NotificationService {
                   QuickQuestion.actionIdFor(i),
                   QuickQuestion.letters[i],
                   showsUserInterface: false,
-                  cancelNotification: true,
+                  cancelNotification: false,
                 ),
             ],
           ),
@@ -341,11 +353,12 @@ class NotificationService {
       scheduledDate: at,
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          kQuickQuestionChannelId,
-          'Quick question',
-          channelDescription: 'One question a day you can answer from the notification',
+          kStreakSaverChannelId,
+          'Streak reminder',
+          channelDescription: 'Evening nudge when your streak is at risk',
           importance: Importance.high,
           priority: Priority.high,
+          autoCancel: false,
           styleInformation: BigTextStyleInformation(body),
         ),
       ),
@@ -432,8 +445,14 @@ class NotificationService {
     }
     if (await handleQuickQuestionResponse(_plugin, response)) return;
     if (response.payload?.startsWith(QuickQuestion.payloadPrefix) ?? false) {
-      // Body tapped instead of an answer button: open chat for a proper go.
-      await _navigateFromNotification('/chat');
+      final quick = QuickQuestion.fromPayload(response.payload);
+      final qText = quick?.text.trim() ?? '';
+      final prompt = qText.isEmpty
+          ? 'Help me practice with a quick question from my notification.'
+          : 'Help me understand this notification quiz question: $qText';
+      await _navigateFromNotification(
+        '/ask?prompt=${Uri.encodeQueryComponent(prompt)}',
+      );
       return;
     }
     if (response.actionId == 'dismiss') {
@@ -498,7 +517,7 @@ class NotificationService {
     final router = _router;
     if (route == null || router == null) return;
     _pendingNotificationRoute = null;
-    router.push(route);
+    openAppRouteWithRouter(router, route);
   }
 
   Future<void> cancelDailyContentNotification() async {
@@ -913,15 +932,18 @@ class NotificationService {
       body: body,
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
-          'quiz_of_the_day',
+          NotificationChannels.quizOfTheDay,
           'Quiz of the day',
           channelDescription: 'Daily quiz challenge notifications',
-          importance: Importance.high,
-          priority: Priority.high,
+          importance: Importance.max,
+          priority: Priority.max,
+          visibility: NotificationVisibility.public,
+          category: AndroidNotificationCategory.reminder,
+          autoCancel: false,
         ),
         iOS: DarwinNotificationDetails(),
       ),
-      payload: quizId,
+      payload: quizId != null && quizId.isNotEmpty ? '/quiz/play/$quizId' : '/dashboard',
     );
     // QOTD stays as OS push only — not listed in History Daily study.
   }

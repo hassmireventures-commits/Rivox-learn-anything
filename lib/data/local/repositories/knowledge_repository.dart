@@ -345,6 +345,33 @@ class KnowledgeRepository {
     return atCompany?.group(1)?.trim();
   }
 
+  /// Indexed job-description text for interview / path grounding.
+  Future<String> jdExcerpt(String goalMode, {int maxChars = 1500}) async {
+    final sources = await enabledSourcesForGoal(goalMode);
+    final jd = sources.where((s) => s.type == 'jd').firstOrNull;
+    if (jd == null) return '';
+    final chunks = await _db.documentChunks
+        .filter()
+        .sourceUuidEqualTo(jd.uuid)
+        .findAll();
+    final text = chunks.map((c) => c.text.trim()).where((c) => c.isNotEmpty).join('\n');
+    if (text.length <= maxChars) return text;
+    return text.substring(0, maxChars);
+  }
+
+  /// Resume + JD excerpts for voice interview quiz generation (RAG + explicit block).
+  Future<String> interviewGroundingExcerpt(String goalMode, {int maxChars = 4500}) async {
+    final half = maxChars ~/ 2;
+    final resume = await resumeExcerpt(goalMode, maxChars: half);
+    final jd = await jdExcerpt(goalMode, maxChars: half);
+    final parts = <String>[];
+    if (resume.isNotEmpty) parts.add('RESUME:\n$resume');
+    if (jd.isNotEmpty) parts.add('JOB DESCRIPTION:\n$jd');
+    final combined = parts.join('\n\n');
+    if (combined.length <= maxChars) return combined;
+    return combined.substring(0, maxChars);
+  }
+
   /// Text already indexed from the learner's resume. Empty when none is saved.
   Future<String> resumeExcerpt(String goalMode, {int maxChars = 1500}) async {
     final sources = await enabledSourcesForGoal(goalMode);
@@ -465,6 +492,11 @@ class KnowledgeRepository {
     }
     if (result.length > limit) return result.sublist(0, limit);
     return result;
+  }
+
+  /// Chunk count for local knowledge-graph cache invalidation.
+  Future<int> documentChunkCount() async {
+    return _db.documentChunks.count();
   }
 
   /// All knowledge-library data (sources, chunks, allowlisted websites), for

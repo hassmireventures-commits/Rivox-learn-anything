@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Math Blitz: free mental math mini game | Hassmire Games</title>
+  <meta name="description" content="Free browser math blitz: answer as many arithmetic problems as you can in 60 seconds. Warm up before exams or Rivox quizzes.">
+  <link rel="canonical" href="https://learn-anything-43970.web.app/games/math-blitz/">
+  <link rel="stylesheet" href="/styles.css?v=20261031">
+  <link rel="stylesheet" href="/theme-future.css?v=20261031">
+  <link rel="stylesheet" href="/games/game-mini.css?v=20261031">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body class="home theme-future">
+  <div class="page">
+    <header class="topbar">
+      <a class="logo" href="/"><img src="/assets/hassmire_logo.png" width="40" height="40" alt="Hassmire"><span>hassmire</span></a>
+      <nav class="nav"><a href="/">Home</a><a href="/rivox">Rivox</a><a href="/learn/">Learn</a><a class="is-active" href="/games">Games</a></nav>
+      <a class="btn-download" href="https://play.google.com/store/apps/details?id=com.aiquiz.ai_quiz_app" target="_blank" rel="noopener">Get Rivox</a>
+    </header>
+    <main class="mini-game-wrap">
+      <h1>Math Blitz</h1>
+      <p class="hero-sub">60 seconds. Type the answer and press Enter. Good warm-up before exam prep.</p>
+      <div class="mini-game-stats"><span id="score">Score: 0</span><span id="timer">60s</span></div>
+      <p id="problem" style="font-size:2rem;text-align:center;font-weight:700;margin:1.5rem 0;">Press Start</p>
+      <input type="number" id="answer" class="word-scramble-input" inputmode="numeric" aria-label="Your answer" disabled>
+      <div class="mini-game-actions">
+        <button type="button" class="btn-download" id="startBtn">Start</button>
+        <a class="btn-ghost" href="/games/">All games</a>
+      </div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      var scoreEl = document.getElementById("score");
+      var timerEl = document.getElementById("timer");
+      var problemEl = document.getElementById("problem");
+      var answerEl = document.getElementById("answer");
+      var startBtn = document.getElementById("startBtn");
+      var score = 0;
+      var left = 60;
+      var tick = null;
+      var a = 0;
+      var b = 0;
+      function next() {
+        a = 2 + Math.floor(Math.random() * 18);
+        b = 2 + Math.floor(Math.random() * 18);
+        problemEl.textContent = a + " + " + b + " = ?";
+        answerEl.value = "";
+        answerEl.focus();
+      }
+      function end() {
+        clearInterval(tick);
+        tick = null;
+        answerEl.disabled = true;
+        startBtn.disabled = false;
+        problemEl.textContent = "Time! Final score: " + score;
+      }
+      startBtn.addEventListener("click", function () {
+        score = 0;
+        left = 60;
+        scoreEl.textContent = "Score: 0";
+        answerEl.disabled = false;
+        startBtn.disabled = true;
+        next();
+        tick = setInterval(function () {
+          left--;
+          timerEl.textContent = left + "s";
+          if (left <= 0) end();
+        }, 1000);
+      });
+      answerEl.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" || tick === null) return;
+        if (parseInt(answerEl.value, 10) === a + b) {
+          score++;
+          scoreEl.textContent = "Score: " + score;
+        }
+        next();
+      });
+    })();
+  </script>
+</body>
+</html>

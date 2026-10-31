@@ -4,8 +4,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/product_experience_flags.dart';
 import '../../../core/locale/app_localizations_ext.dart';
-import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
@@ -21,9 +21,6 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(adServiceProvider).loadInterstitial();
-    });
   }
 
   Future<void> _sendEmail({required String subject, required String body}) async {
@@ -53,30 +50,9 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     );
   }
 
-  Future<void> _showSupportAd() async {
-    final l10n = context.l10n;
-    final adService = ref.read(adServiceProvider);
-    if (!adService.interstitialReady && !adService.loadingInterstitial) {
-      adService.loadInterstitial();
-    }
-    final shown = await adService.showInterstitial();
-    if (!mounted) return;
-    if (shown) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.settingsThanksForSupport)),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.supportAdNotReady)),
-      );
-      adService.loadInterstitial();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final adService = ref.watch(adServiceProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.supportTitle)),
@@ -95,17 +71,22 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                 ),
           ),
           const SizedBox(height: 20),
-          _SupportTile(
-            icon: Icons.ondemand_video_rounded,
-            color: AppTheme.seedColor,
-            title: l10n.supportWatchVideoTitle,
-            subtitle: adService.loadingInterstitial
-                ? l10n.supportLoadingAd
-                : adService.interstitialReady
-                    ? l10n.supportAdReady
-                    : l10n.supportAdUnavailable,
-            onTap: _showSupportAd,
-          ),
+          if (ProductExperienceFlags.interstitialOnTrustSurfaces)
+            _SupportTile(
+              icon: Icons.ondemand_video_rounded,
+              color: AppTheme.seedColor,
+              title: l10n.supportWatchVideoTitle,
+              subtitle: l10n.supportAdUnavailable,
+              onTap: () {},
+            )
+          else
+            _SupportTile(
+              icon: Icons.volunteer_activism_rounded,
+              color: AppTheme.seedColor,
+              title: l10n.supportDonateTitle,
+              subtitle: l10n.supportDonateSubtitle,
+              onTap: _openPlayStore,
+            ),
           _SupportTile(
             icon: Icons.campaign_rounded,
             color: AppTheme.accentTeal,

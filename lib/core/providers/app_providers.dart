@@ -30,6 +30,7 @@ import '../theme/app_theme.dart';
 import '../personalization/ui_personalization_controller.dart';
 import '../services/ai_engine_mode_store.dart';
 import '../services/demo_quiz_service.dart';
+import '../services/agentic/goal_content_validation_agent.dart';
 import '../services/agentic/learner_session_action.dart';
 import '../services/agentic/learner_session_planner.dart';
 import '../services/generation_job_service.dart';
@@ -46,6 +47,7 @@ import '../telemetry/telemetry_service.dart';
 import '../constants/supported_languages.dart';
 import '../locale/locale_utils.dart';
 import '../utils/calendar_day.dart';
+import '../knowledge_graph/learner_knowledge_graph_service.dart';
 import 'ai_platform_providers.dart';
 
 /// Bumped after learning/full reset so KeepAlive tabs (History/Learn/Home) reload.
@@ -153,6 +155,16 @@ final vectorStoreProvider = Provider<KnowledgeVectorStore>((ref) {
   return KnowledgeVectorStore(ref.watch(isarServiceProvider), semantic: SemanticIndex());
 });
 
+final learnerKnowledgeGraphServiceProvider = Provider<LearnerKnowledgeGraphService>((ref) {
+  return LearnerKnowledgeGraphService(
+    learnerRepository: ref.watch(learnerRepositoryProvider),
+    knowledgeRepository: ref.watch(knowledgeRepositoryProvider),
+    quizRepository: ref.watch(quizRepositoryProvider),
+    vectorStore: ref.watch(vectorStoreProvider),
+    validationAgent: GoalContentValidationAgent(llmManager: ref.watch(llmManagerProvider)),
+  );
+});
+
 final llmManagerProvider = Provider<LlmManager>((ref) {
   return LlmManager(
     providerRepository: ref.watch(providerRepositoryProvider),
@@ -179,6 +191,7 @@ final learningOrchestratorProvider = Provider<LearningOrchestrator>((ref) {
     healthMonitor: ref.watch(healthMonitorProvider),
     llmManager: ref.watch(llmManagerProvider),
     llmTelemetry: ref.watch(llmTelemetryProvider),
+    knowledgeGraphService: ref.watch(learnerKnowledgeGraphServiceProvider),
   );
 });
 
@@ -224,9 +237,31 @@ final learnerProfileProvider = FutureProvider<LearnerProfile>((ref) async {
 
 final personalizationProvider = FutureProvider<UiPersonalizationState>((ref) async {
   final health = ref.watch(healthMonitorProvider);
-  return ref.watch(uiPersonalizationControllerProvider).build(
-        degradeCharts: health.degradeNonCriticalUi,
-      );
+  final controller = ref.watch(uiPersonalizationControllerProvider);
+  final learnerRepo = ref.watch(learnerRepositoryProvider);
+  try {
+    return await controller
+        .build(degradeCharts: health.degradeNonCriticalUi)
+        .timeout(const Duration(seconds: 20));
+  } catch (_) {
+    final profile = await learnerRepo.getOrCreateProfile();
+    final goals = learnerRepo.goalsOf(profile);
+    return UiPersonalizationState(
+      density: ContentDensity.comfortable,
+      navOrder: learnerRepo.navOrderOf(profile),
+      recommendations: const [],
+      weakTopics: const [],
+      degradeCharts: health.degradeNonCriticalUi,
+      goalMode: profile.goalMode,
+      goalContextLabel: profile.goalContext.trim().isNotEmpty
+          ? profile.goalContext.trim()
+          : goals.take(3).join(', '),
+      careerReadinessPercent: 0,
+      syllabusCoveragePercent: 0,
+      focusTitles: const [],
+      primaryTopics: goals,
+    );
+  }
 });
 
 final localeProvider = Provider<Locale>((ref) {
