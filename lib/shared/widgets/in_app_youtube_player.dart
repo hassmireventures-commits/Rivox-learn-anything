@@ -49,6 +49,7 @@ class InAppYoutubePlayer extends StatefulWidget {
     final extra = searchTopic?.trim() ?? '';
     return extra.isNotEmpty ? extra : title;
   }
+
   final bool failed;
   final bool isActive;
   final VoidCallback onActivate;
@@ -164,7 +165,9 @@ class _InAppYoutubePlayerState extends State<InAppYoutubePlayer> {
   /// Secondary action under the player. Playback itself stays in the app.
   Future<void> _searchYouTube() async {
     final query = Uri.encodeComponent('${widget._searchText} tutorial');
-    final uri = Uri.parse('https://www.youtube.com/results?search_query=$query');
+    final uri = Uri.parse(
+      'https://www.youtube.com/results?search_query=$query',
+    );
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -225,10 +228,8 @@ class _InAppYoutubePlayerState extends State<InAppYoutubePlayer> {
             final videoId = id;
             Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => YoutubeWatchScreen(
-                  videoId: videoId,
-                  title: widget.title,
-                ),
+                builder: (_) =>
+                    YoutubeWatchScreen(videoId: videoId, title: widget.title),
               ),
             );
           },
@@ -256,7 +257,11 @@ class _InAppYoutubePlayerState extends State<InAppYoutubePlayer> {
                   borderRadius: BorderRadius.circular(40),
                 ),
                 padding: const EdgeInsets.all(12),
-                child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 40),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 40,
+                ),
               ),
             ],
           ),
@@ -317,26 +322,41 @@ class _VideoSearchCard extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.smart_display_rounded, color: Colors.white70, size: 40),
+            const Icon(
+              Icons.smart_display_rounded,
+              color: Colors.white70,
+              size: 40,
+            ),
             const SizedBox(height: 10),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 6),
             Text(
               l10n.pathVideoSearchSubtitle,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12),
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.7),
+                fontSize: 12,
+              ),
             ),
             if (showButton) ...[
               const SizedBox(height: 14),
               FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF0000)),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFFF0000),
+                ),
                 onPressed: onSearch,
                 icon: const Icon(Icons.play_arrow_rounded, color: Colors.white),
-                label: Text(l10n.pathVideoSearchButton, style: const TextStyle(color: Colors.white)),
+                label: Text(
+                  l10n.pathVideoSearchButton,
+                  style: const TextStyle(color: Colors.white),
+                ),
               ),
             ],
           ],
@@ -352,7 +372,11 @@ class _VideoSearchCard extends StatelessWidget {
 /// The embed is loaded as a real YouTube URL with a Referer header. An HTML
 /// string has no origin, and YouTube answers that with error 153.
 class YoutubeWatchScreen extends StatefulWidget {
-  const YoutubeWatchScreen({super.key, required this.videoId, required this.title});
+  const YoutubeWatchScreen({
+    super.key,
+    required this.videoId,
+    required this.title,
+  });
 
   final String videoId;
   final String title;
@@ -372,14 +396,15 @@ class _YoutubeWatchScreenState extends State<YoutubeWatchScreen> {
   @override
   void initState() {
     super.initState();
-    final embed = Uri.https('www.youtube-nocookie.com', '/embed/${widget.videoId}', {
-      'autoplay': '1',
-      'playsinline': '1',
-      'controls': '1',
-      'rel': '0',
-      'modestbranding': '1',
-      'fs': '1',
-    });
+    final embed =
+        Uri.https('www.youtube-nocookie.com', '/embed/${widget.videoId}', {
+          'autoplay': '1',
+          'playsinline': '1',
+          'controls': '1',
+          'rel': '0',
+          'modestbranding': '1',
+          'fs': '1',
+        });
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.black)

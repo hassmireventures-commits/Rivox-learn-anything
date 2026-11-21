@@ -17,7 +17,8 @@ class HomeAskShortcuts extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final goalMode = ref.watch(learnerProfileProvider).asData?.value.goalMode ?? 'learning';
+    final goalMode =
+        ref.watch(learnerProfileProvider).asData?.value.goalMode ?? 'learning';
     final practiceKind = homeGoalPracticeKindFor(goalMode);
 
     return Column(
@@ -45,7 +46,7 @@ class HomeAskShortcuts extends ConsumerWidget {
                     : Icons.timer_outlined,
                 color: practiceKind == HomeGoalPracticeKind.voiceInterview
                     ? AppTheme.accentGreen
-                    : const Color(0xFFE67E22),
+                    : const Color(0xFFE8710A),
               ),
               title: Text(
                 practiceKind == HomeGoalPracticeKind.voiceInterview
@@ -64,7 +65,9 @@ class HomeAskShortcuts extends ConsumerWidget {
         const SizedBox(height: AppTheme.cardGap),
         Text(
           l10n.dashboardAskShortcutsTitle,
-          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 8),
         Wrap(

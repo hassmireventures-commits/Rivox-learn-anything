@@ -14,6 +14,11 @@ class ResultsBannerCache {
   static BannerAd? _banner;
   static AdSize? _size;
   static bool _loading = false;
+  static final Set<BannerAd> _impressed = {};
+
+  /// True once a preloaded banner has actually drawn on screen. A banner that
+  /// reports loaded but never records an impression is a blank slot.
+  static bool wasImpressed(BannerAd ad) => _impressed.contains(ad);
 
   static bool get hasReadyAd => _banner != null && _size != null;
 
@@ -25,8 +30,9 @@ class ResultsBannerCache {
 
     _loading = true;
     try {
-      final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width.truncate());
-      if (size == null) return;
+      // The standard 320x50 banner: compact and well filled. The adaptive sizes
+      // are up to 15% of the screen height, which is too tall above quiz controls.
+      const size = AdSize.banner;
 
       final completer = Completer<void>();
       _banner?.dispose();
@@ -38,6 +44,7 @@ class ResultsBannerCache {
         size: size,
         request: const AdRequest(),
         listener: BannerAdListener(
+          onAdImpression: (ad) => _impressed.add(ad as BannerAd),
           onAdLoaded: (ad) {
             _banner = ad as BannerAd;
             _size = size;
@@ -75,6 +82,7 @@ class ResultsBannerCache {
   }
 
   static void disposeUnused() {
+    _impressed.clear();
     _banner?.dispose();
     _banner = null;
     _size = null;

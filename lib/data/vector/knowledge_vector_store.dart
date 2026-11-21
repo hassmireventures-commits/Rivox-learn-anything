@@ -283,5 +283,3 @@ class KnowledgeVectorStore {
   }
 }
 
-/// Back-compat alias - existing code imports LocalVectorStore.
-typedef LocalVectorStore = KnowledgeVectorStore;

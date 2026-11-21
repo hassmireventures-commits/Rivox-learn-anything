@@ -46,7 +46,7 @@ class _GoalMode {
 
 const _goalModes = [
   _GoalMode(value: 'learning', icon: Icons.auto_stories_rounded, color: Color(0xFF5B4BDB)),
-  _GoalMode(value: 'exam_prep', icon: Icons.emoji_events_rounded, color: Color(0xFFE67E22)),
+  _GoalMode(value: 'exam_prep', icon: Icons.emoji_events_rounded, color: Color(0xFFE8710A)),
   _GoalMode(value: 'career', icon: Icons.work_rounded, color: Color(0xFF27AE60)),
 ];
 
@@ -519,7 +519,6 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final topInset = MediaQuery.paddingOf(context).top;
 
     return PopScope(
       canPop: _page == 0 && !_saving,
@@ -531,34 +530,30 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       backgroundColor: theme.colorScheme.surface,
       body: Column(
         children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Semantics(
-                label: _stepTitle(l10n),
-                value: l10n.onboardingStepProgress(_page + 1, _totalPages),
-                child: GeometricWavyHeader(
-                  title: _stepTitle(l10n),
-                  subtitle: l10n.onboardingStepProgress(_page + 1, _totalPages),
-                  actions: [
-                    Icon(
-                      _stepIcon(),
-                      color: Colors.white.withValues(alpha: 0.9),
-                      size: 28,
-                    ),
-                  ],
-                ),
-              ),
-              if (_page > 0)
-                Positioned(
-                  top: topInset + 4,
-                  left: 4,
-                  child: IconButton(
-                    onPressed: _saving ? null : _prevPage,
-                    icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          Semantics(
+            label: _stepTitle(l10n),
+            value: l10n.onboardingStepProgress(_page + 1, _totalPages),
+            child: GeometricWavyHeader(
+              title: _stepTitle(l10n),
+              subtitle: l10n.onboardingStepProgress(_page + 1, _totalPages),
+              leading: _page > 0
+                  ? IconButton(
+                      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                      onPressed: _saving ? null : _prevPage,
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    )
+                  : null,
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Icon(
+                    _stepIcon(),
+                    color: AppTheme.onBarColor(theme.colorScheme),
+                    size: 28,
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(

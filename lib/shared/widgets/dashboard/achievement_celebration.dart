@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/gamification/achievement_copy.dart';
-import '../../../core/theme/app_theme.dart';
 import '../app_card.dart';
 import '../primary_button.dart';
 import 'achievement_badges.dart';
@@ -37,10 +36,16 @@ Future<void> showAchievementCelebration(
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppTheme.seedColor.withValues(alpha: 0.12),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.primary.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(achievement.icon, color: AppTheme.seedColor, size: 26),
+                    child: Icon(
+                      achievement.icon,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 26,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(

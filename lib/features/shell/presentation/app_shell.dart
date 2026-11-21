@@ -10,7 +10,6 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/providers/home_refresh.dart';
 import '../../../core/services/built_in_ai_quota.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../core/constants/product_experience_flags.dart';
 import '../../../core/guidance/guidance_controller.dart';
 import '../../../core/guidance/guidance_preferences_store.dart';
 import '../../../core/guidance/tour_steps.dart';
@@ -81,53 +80,32 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     if (!mounted) return;
 
     final l10n = context.l10n;
-    final steps = ProductExperienceFlags.agenticFourTabShell
-        ? <TourStepDefinition>[
-            TourStepDefinition(
-              targetKey: tourHomeTabKey,
-              title: l10n.tourHomeTitle,
-              description: l10n.tourHomeBody,
-              align: ContentAlign.top,
-            ),
-            TourStepDefinition(
-              targetKey: tourAskTabKey,
-              title: l10n.tourAskTitle,
-              description: l10n.tourAskBody,
-              align: ContentAlign.top,
-            ),
-            TourStepDefinition(
-              targetKey: tourLearnTabKey,
-              title: l10n.tourLearnTitle,
-              description: l10n.tourLearnBody,
-              align: ContentAlign.top,
-            ),
-            TourStepDefinition(
-              targetKey: tourYouTabKey,
-              title: l10n.tourYouTitle,
-              description: l10n.tourYouBody,
-              align: ContentAlign.top,
-            ),
-          ]
-        : <TourStepDefinition>[
-            TourStepDefinition(
-              targetKey: tourHomeTabKey,
-              title: l10n.tourHomeTitle,
-              description: l10n.tourHomeBody,
-              align: ContentAlign.top,
-            ),
-            TourStepDefinition(
-              targetKey: tourLearnTabKey,
-              title: l10n.tourLearnTitle,
-              description: l10n.tourLearnBody,
-              align: ContentAlign.top,
-            ),
-            TourStepDefinition(
-              targetKey: tourHistoryTabKey,
-              title: l10n.tourHistoryTitle,
-              description: l10n.tourHistoryBody,
-              align: ContentAlign.top,
-            ),
-          ];
+    final steps = <TourStepDefinition>[
+      TourStepDefinition(
+        targetKey: tourHomeTabKey,
+        title: l10n.tourHomeTitle,
+        description: l10n.tourHomeBody,
+        align: ContentAlign.top,
+      ),
+      TourStepDefinition(
+        targetKey: tourAskTabKey,
+        title: l10n.tourAskTitle,
+        description: l10n.tourAskBody,
+        align: ContentAlign.top,
+      ),
+      TourStepDefinition(
+        targetKey: tourLearnTabKey,
+        title: l10n.tourLearnTitle,
+        description: l10n.tourLearnBody,
+        align: ContentAlign.top,
+      ),
+      TourStepDefinition(
+        targetKey: tourYouTabKey,
+        title: l10n.tourYouTitle,
+        description: l10n.tourYouBody,
+        align: ContentAlign.top,
+      ),
+    ];
 
     startCoachMarkTour(
       context,

@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/provider_guide_registry.dart';
 import '../../../core/locale/app_localizations_ext.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../data/remote/ai/ai_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import 'external_link_confirm_dialog.dart';
@@ -64,14 +63,16 @@ class ProviderGuideSheet extends StatelessWidget {
         children: [
           Text(
             l10n.providerGuideTitle(type.label),
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Text(
             _resolveSummary(l10n, guide),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 16),
           for (var i = 0; i < guide.stepKeys.length; i++)
@@ -82,10 +83,15 @@ class ProviderGuideSheet extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 12,
-                    backgroundColor: AppTheme.purpleStart.withValues(alpha: 0.15),
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.primary.withValues(alpha: 0.15),
                     child: Text(
                       '${i + 1}',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),

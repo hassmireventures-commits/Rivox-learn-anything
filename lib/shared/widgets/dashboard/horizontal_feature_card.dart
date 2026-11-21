@@ -14,7 +14,7 @@ class HorizontalFeatureCard extends StatelessWidget {
     this.width = 260,
     this.height = 200,
     this.variant = HorizontalFeatureCardVariant.primary,
-    this.gradient = AppTheme.secondaryCoralGradient,
+    this.gradient,
     this.accentIndex = 0,
     this.leading,
     this.onTap,
@@ -27,7 +27,9 @@ class HorizontalFeatureCard extends StatelessWidget {
   final double width;
   final double height;
   final HorizontalFeatureCardVariant variant;
-  final Gradient gradient;
+
+  /// Defaults to the theme's secondary gradient.
+  final Gradient? gradient;
   final int accentIndex;
   final Widget? leading;
   final VoidCallback? onTap;
@@ -67,18 +69,21 @@ class HorizontalFeatureCard extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppTheme.cardSubtitle(
-                color: onColored ? Colors.white.withValues(alpha: 0.85) : AppTheme.mutedSlate,
+                color: onColored
+                    ? Colors.white.withValues(alpha: 0.85)
+                    : AppTheme.mutedSlate,
               ),
             ),
           ],
           if (pillLabel != null) ...[
             const SizedBox(height: 8),
-            _CountPill(label: pillLabel!, onColored: onColored, accent: accent.$2),
+            _CountPill(
+              label: pillLabel!,
+              onColored: onColored,
+              accent: accent.$2,
+            ),
           ],
-          if (footer != null) ...[
-            const SizedBox(height: 8),
-            footer!,
-          ],
+          if (footer != null) ...[const SizedBox(height: 8), footer!],
         ],
       ),
     );
@@ -90,7 +95,11 @@ class HorizontalFeatureCard extends StatelessWidget {
         borderRadius: radius,
         child: isPrimary
             ? Container(
-                decoration: BoxDecoration(gradient: gradient),
+                decoration: BoxDecoration(
+                  gradient:
+                      gradient ??
+                      AppTheme.secondaryGradient(Theme.of(context).colorScheme),
+                ),
                 child: content,
               )
             : Container(
@@ -112,11 +121,7 @@ class HorizontalFeatureCard extends StatelessWidget {
     if (onTap == null) return child;
     return Material(
       color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        child: child,
-      ),
+      child: InkWell(onTap: onTap, borderRadius: radius, child: child),
     );
   }
 }
@@ -146,9 +151,7 @@ class _CountPill extends StatelessWidget {
         label,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: AppTheme.chipLabel(
-          color: onColored ? Colors.white : accent,
-        ),
+        style: AppTheme.chipLabel(color: onColored ? Colors.white : accent),
       ),
     );
   }

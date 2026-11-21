@@ -1,11 +1,17 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:isar_community/isar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/services/exam_notification_scheduler.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../core/services/notification_quick_question.dart';
+import '../../../core/services/learning_fact_store.dart';
+import '../../../data/local/models/quiz_session.dart';
+import '../../../core/services/learning_fact_refresh.dart';
 import '../../../core/services/reminder_preferences.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../data/local/isar_service.dart';
 import '../../../data/local/repositories/learner_repository.dart';
 import '../../../data/local/repositories/quiz_repository.dart';
@@ -20,10 +26,14 @@ class ReminderPrefsTick extends Notifier<int> {
   void bump() => state++;
 }
 
-final reminderPrefsTickProvider =
-    NotifierProvider<ReminderPrefsTick, int>(ReminderPrefsTick.new);
+final reminderPrefsTickProvider = NotifierProvider<ReminderPrefsTick, int>(
+  ReminderPrefsTick.new,
+);
 
-Future<void> showReminderSetupSheet(BuildContext context, {WidgetRef? ref}) async {
+Future<void> showReminderSetupSheet(
+  BuildContext context, {
+  WidgetRef? ref,
+}) async {
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -45,6 +55,10 @@ class ReminderSetupSheet extends ConsumerStatefulWidget {
   ConsumerState<ReminderSetupSheet> createState() => _ReminderSetupSheetState();
 }
 
+/// Shows the "send a test now" buttons in a release build made for testing
+/// notifications: `--dart-define=RIVOX_NOTIF_TEST=true`. Never set for store builds.
+const bool _notifTestButtons = bool.fromEnvironment('RIVOX_NOTIF_TEST');
+
 class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
   ReminderPreferences _prefs = ReminderPreferencesStore.instance.current;
   bool _loading = true;
@@ -64,7 +78,9 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
     final prefs = await ReminderPreferencesStore.instance.load();
     var goalMode = 'learning';
     try {
-      final profile = await LearnerRepository(IsarService.instance).getOrCreateProfile();
+      final profile = await LearnerRepository(
+        IsarService.instance,
+      ).getOrCreateProfile();
       goalMode = profile.goalMode;
     } catch (_) {}
     if (!mounted) return;
@@ -79,28 +95,59 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
     await ReminderPreferencesStore.instance.save(next);
     List<String>? weakTopics;
     try {
-      final weak = await LearnerRepository(IsarService.instance).weakTopics(limit: 3);
+      final weak = await LearnerRepository(
+        IsarService.instance,
+      ).weakTopics(limit: 3);
       weakTopics = weak.map((e) => e.topic).toList();
     } catch (_) {}
     await NotificationService.instance.scheduleDailyReminder(
       weakTopics: weakTopics,
-      languageCode: mounted ? Localizations.localeOf(context).languageCode : null,
+      languageCode: mounted
+          ? Localizations.localeOf(context).languageCode
+          : null,
     );
     await ExamNotificationScheduler.instance.reschedule();
     await NotificationService.instance.scheduleQuickQuestions();
+    await NotificationService.instance.scheduleLearningFacts();
+    if (next.learningFactEnabled) unawaited(refreshLearningFacts());
     if (mounted) setState(() => _prefs = next);
+  }
+
+  /// Turning a notification on asks for the system permission first, so the
+  /// switch never says "on" for something Android will silently drop.
+  Future<void> _toggleWithPermission(
+    bool on,
+    ReminderPreferences Function(bool on) apply,
+  ) async {
+    if (on) {
+      final granted = await NotificationService.instance
+          .ensureNotificationPermission(context);
+      if (!granted) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(context.l10n.settingsReminderPermissionDenied),
+            ),
+          );
+        }
+        return;
+      }
+    }
+    await _save(apply(on));
   }
 
   Future<void> _saveAndClose() async {
     setState(() => _saving = true);
     try {
       if (_prefs.dailyReminderEnabled) {
-        final granted =
-            await NotificationService.instance.ensureNotificationPermission(context);
+        final granted = await NotificationService.instance
+            .ensureNotificationPermission(context);
         if (!granted) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(context.l10n.settingsReminderPermissionDenied)),
+              SnackBar(
+                content: Text(context.l10n.settingsReminderPermissionDenied),
+              ),
             );
           }
           return;
@@ -117,11 +164,13 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
 
   Future<void> _toggleEnabled(bool enabled) async {
     if (enabled) {
-      final granted =
-          await NotificationService.instance.ensureNotificationPermission(context);
+      final granted = await NotificationService.instance
+          .ensureNotificationPermission(context);
       if (!granted && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.settingsReminderPermissionDenied)),
+          SnackBar(
+            content: Text(context.l10n.settingsReminderPermissionDenied),
+          ),
         );
         return;
       }
@@ -131,11 +180,13 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
 
   Future<void> _toggleAlarmMode(bool enabled) async {
     if (enabled) {
-      final exactOk =
-          await NotificationService.instance.ensureExactAlarmPermission();
+      final exactOk = await NotificationService.instance
+          .ensureExactAlarmPermission();
       if (!exactOk && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.settingsReminderAlarmExactDenied)),
+          SnackBar(
+            content: Text(context.l10n.settingsReminderAlarmExactDenied),
+          ),
         );
       }
     }
@@ -147,17 +198,18 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
   }
 
   String _soundLabel(String id) => switch (id) {
-        'alarm' => 'Alarm',
-        'urgent' => 'Urgent',
-        _ => 'Alarm',
-      };
+    'alarm' => 'Alarm',
+    'urgent' => 'Urgent',
+    _ => 'Alarm',
+  };
 
   Future<void> _pickAlarmSound() async {
     final next = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => _AlarmSoundPickerSheet(initialSoundId: _prefs.alarmSound),
+      builder: (ctx) =>
+          _AlarmSoundPickerSheet(initialSoundId: _prefs.alarmSound),
     );
     if (next == null || !mounted) return;
     await _save(_prefs.copyWith(alarmSound: next));
@@ -180,14 +232,19 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
   Future<void> _pickDefaultTime() async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay(hour: _prefs.reminderHour, minute: _prefs.reminderMinute),
+      initialTime: TimeOfDay(
+        hour: _prefs.reminderHour,
+        minute: _prefs.reminderMinute,
+      ),
     );
     if (!mounted || picked == null) return;
-    await _save(_prefs.copyWith(
-      reminderHour: picked.hour,
-      reminderMinute: picked.minute,
-      perDayTimes: {},
-    ));
+    await _save(
+      _prefs.copyWith(
+        reminderHour: picked.hour,
+        reminderMinute: picked.minute,
+        perDayTimes: {},
+      ),
+    );
   }
 
   Future<void> _pickPerDayTime(int day) async {
@@ -205,21 +262,28 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
   Future<void> _suggestTimes() async {
     setState(() => _suggesting = true);
     try {
-      final sessions = await QuizRepository(IsarService.instance).getRecent(limit: 200);
+      final sessions = await QuizRepository(
+        IsarService.instance,
+      ).getRecent(limit: 200);
       final completions = sessions
           .where((s) => s.completedAt != null)
           .map((s) => s.completedAt!)
           .toList();
-      final dayCounts = <int, Map<int, int>>{for (var d = 1; d <= 7; d++) d: {}};
+      final dayCounts = <int, Map<int, int>>{
+        for (var d = 1; d <= 7; d++) d: {},
+      };
       for (final dt in completions) {
-        dayCounts[dt.weekday]![dt.hour] = (dayCounts[dt.weekday]![dt.hour] ?? 0) + 1;
+        dayCounts[dt.weekday]![dt.hour] =
+            (dayCounts[dt.weekday]![dt.hour] ?? 0) + 1;
       }
       final perDayTimes = Map<int, ReminderTime>.of(_prefs.perDayTimes);
       var anyFound = false;
       for (var d = 1; d <= 7; d++) {
         final counts = dayCounts[d]!;
         if (counts.isEmpty) continue;
-        final bestHour = counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
+        final bestHour = counts.entries
+            .reduce((a, b) => a.value >= b.value ? a : b)
+            .key;
         perDayTimes[d] = ReminderTime(hour: bestHour, minute: 0);
         anyFound = true;
       }
@@ -264,11 +328,14 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
     if (_loading) {
       return SizedBox(
         height: 200,
-        child: Center(child: CircularProgressIndicator(color: AppTheme.seedColor)),
+        child: Center(child: CircularProgressIndicator()),
       );
     }
 
-    final defaultTimeLabel = _formatTime(_prefs.reminderHour, _prefs.reminderMinute);
+    final defaultTimeLabel = _formatTime(
+      _prefs.reminderHour,
+      _prefs.reminderMinute,
+    );
 
     return DraggableScrollableSheet(
       expand: false,
@@ -280,7 +347,10 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
           controller: scrollController,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
           children: [
-            Text(l10n.settingsSmartReminderTitle, style: theme.textTheme.titleLarge),
+            Text(
+              l10n.settingsSmartReminderTitle,
+              style: theme.textTheme.titleLarge,
+            ),
             const SizedBox(height: 4),
             Text(
               l10n.settingsReminderSheetSubtitle,
@@ -341,7 +411,10 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.settingsReminderActiveDays, style: theme.textTheme.titleSmall),
+                    Text(
+                      l10n.settingsReminderActiveDays,
+                      style: theme.textTheme.titleSmall,
+                    ),
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
@@ -353,9 +426,14 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
                             ? _formatTime(override.hour, override.minute)
                             : defaultTimeLabel;
                         return GestureDetector(
-                          onLongPress: active ? () => _pickPerDayTime(day) : null,
+                          onLongPress: active
+                              ? () => _pickPerDayTime(day)
+                              : null,
                           child: FilterChip(
-                            label: Text('${_dayLabel(day)}\n$timeLabel', textAlign: TextAlign.center),
+                            label: Text(
+                              '${_dayLabel(day)}\n$timeLabel',
+                              textAlign: TextAlign.center,
+                            ),
                             selected: active,
                             showCheckmark: false,
                             onSelected: (_) => _toggleDay(day),
@@ -367,7 +445,9 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
                     OutlinedButton.icon(
                       onPressed: _pickDefaultTime,
                       icon: const Icon(Icons.schedule_rounded, size: 18),
-                      label: Text(l10n.settingsReminderDefaultTime(defaultTimeLabel)),
+                      label: Text(
+                        l10n.settingsReminderDefaultTime(defaultTimeLabel),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     FilledButton.tonalIcon(
@@ -387,6 +467,22 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
             ],
             const SizedBox(height: 12),
             AppCard(
+              child: SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.today_outlined),
+                title: const Text('Daily quiz ready'),
+                subtitle: const Text(
+                  'A notification when today\x27s quiz has been prepared. Tap it to start.',
+                ),
+                value: _prefs.dailyQuizPushEnabled,
+                onChanged: (v) => _toggleWithPermission(
+                  v,
+                  (on) => _prefs.copyWith(dailyQuizPushEnabled: on),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            AppCard(
               child: Column(
                 children: [
                   SwitchListTile(
@@ -397,7 +493,10 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
                       'One question from your recent mistakes. Answer A, B or C right from the notification.',
                     ),
                     value: _prefs.quickQuestionEnabled,
-                    onChanged: (v) => _save(_prefs.copyWith(quickQuestionEnabled: v)),
+                    onChanged: (v) => _toggleWithPermission(
+                      v,
+                      (on) => _prefs.copyWith(quickQuestionEnabled: on),
+                    ),
                   ),
                   if (_prefs.quickQuestionEnabled)
                     ListTile(
@@ -412,16 +511,165 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
                       onTap: () async {
                         final picked = await showTimePicker(
                           context: context,
-                          initialTime: TimeOfDay(hour: _prefs.quickQuestionHour, minute: 0),
+                          initialTime: TimeOfDay(
+                            hour: _prefs.quickQuestionHour,
+                            minute: 0,
+                          ),
                         );
                         if (picked != null) {
-                          await _save(_prefs.copyWith(quickQuestionHour: picked.hour));
+                          await _save(
+                            _prefs.copyWith(quickQuestionHour: picked.hour),
+                          );
                         }
                       },
                     ),
                 ],
               ),
             ),
+            const SizedBox(height: 12),
+            AppCard(
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.lightbulb_outline_rounded),
+                    title: const Text('Did you know'),
+                    subtitle: const Text(
+                      'A new one-line fact about what you are learning, once a day. Not a reminder.',
+                    ),
+                    value: _prefs.learningFactEnabled,
+                    onChanged: (v) => _toggleWithPermission(
+                      v,
+                      (on) => _prefs.copyWith(learningFactEnabled: on),
+                    ),
+                  ),
+                  if (_prefs.learningFactEnabled)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.schedule_rounded),
+                      title: const Text('Arrives at'),
+                      trailing: Text(
+                        MaterialLocalizations.of(context).formatTimeOfDay(
+                          TimeOfDay(hour: _prefs.learningFactHour, minute: 0),
+                        ),
+                      ),
+                      onTap: () async {
+                        final picked = await showTimePicker(
+                          context: context,
+                          initialTime: TimeOfDay(
+                            hour: _prefs.learningFactHour,
+                            minute: 0,
+                          ),
+                        );
+                        if (picked != null) {
+                          await _save(
+                            _prefs.copyWith(learningFactHour: picked.hour),
+                          );
+                        }
+                      },
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            AppCard(
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.newspaper_rounded),
+                    title: const Text('In the news'),
+                    subtitle: const Text(
+                      'One real headline about what you are learning, at most once a day. Tap to read it.',
+                    ),
+                    value: _prefs.newsEnabled,
+                    onChanged: (v) => _toggleWithPermission(
+                      v,
+                      (on) => _prefs.copyWith(newsEnabled: on),
+                    ),
+                  ),
+                  if (_prefs.newsEnabled)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.schedule_rounded),
+                      title: const Text('Not before'),
+                      trailing: Text(
+                        MaterialLocalizations.of(context).formatTimeOfDay(
+                          TimeOfDay(hour: _prefs.newsHour, minute: 0),
+                        ),
+                      ),
+                      onTap: () async {
+                        final picked = await showTimePicker(
+                          context: context,
+                          initialTime: TimeOfDay(hour: _prefs.newsHour, minute: 0),
+                        );
+                        if (picked != null) {
+                          await _save(_prefs.copyWith(newsHour: picked.hour));
+                        }
+                      },
+                    ),
+                ],
+              ),
+            ),
+            if (kDebugMode || _notifTestButtons) ...[
+              const SizedBox(height: 12),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Debug: send a test now'),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        OutlinedButton(
+                          onPressed: () =>
+                              NotificationService.instance.showQuickQuestionNow(
+                                const QuickQuestion(
+                                  text:
+                                      'Which gas do plants take in for photosynthesis?',
+                                  options: [
+                                    'Oxygen',
+                                    'Carbon dioxide',
+                                    'Nitrogen',
+                                  ],
+                                  correctIndex: 1,
+                                  explanation:
+                                      'Plants use CO2 and water to make sugar.',
+                                ),
+                              ),
+                          child: const Text('Quick question'),
+                        ),
+                        OutlinedButton(
+                          onPressed: () =>
+                              NotificationService.instance.showLearningFactNow(
+                                const LearningFact(
+                                  topic: 'Photosynthesis',
+                                  text:
+                                      'Chlorophyll absorbs red and blue light and reflects green, which is why leaves look green.',
+                                ),
+                              ),
+                          child: const Text('Did you know'),
+                        ),
+                        OutlinedButton(
+                          onPressed: () async {
+                            final id = await IsarService
+                                .instance
+                                .db
+                                .quizSessions
+                                .where()
+                                .anyId()
+                                .findFirst();
+                            await NotificationService.instance
+                                .notifyQuizOfTheDayReady(quizId: id?.uuid);
+                          },
+                          child: const Text('Quiz ready'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
             if (_goalMode == 'exam_prep') ...[
               const SizedBox(height: 12),
               AppCard(
@@ -429,7 +677,8 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.reminderExamEnabled),
                   value: _prefs.examRemindersEnabled,
-                  onChanged: (v) => _save(_prefs.copyWith(examRemindersEnabled: v)),
+                  onChanged: (v) =>
+                      _save(_prefs.copyWith(examRemindersEnabled: v)),
                 ),
               ),
             ],
@@ -460,10 +709,7 @@ class _AlarmSoundPickerSheetState extends State<_AlarmSoundPickerSheet> {
   late String _selected;
   String? _previewingId;
 
-  static const _options = [
-    ('alarm', 'Alarm'),
-    ('urgent', 'Urgent'),
-  ];
+  static const _options = [('alarm', 'Alarm'), ('urgent', 'Urgent')];
 
   @override
   void initState() {
@@ -503,31 +749,40 @@ class _AlarmSoundPickerSheetState extends State<_AlarmSoundPickerSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            for (final (id, label) in _options)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(label),
-                leading: Radio<String>(
-                  value: id,
-                  groupValue: _selected,
-                  onChanged: (v) {
-                    if (v == null) return;
-                    setState(() => _selected = v);
-                  },
-                ),
-                trailing: IconButton(
-                  tooltip: l10n.settingsAlarmSoundPreviewPlay,
-                  onPressed: _previewingId == id ? null : () => _preview(id),
-                  icon: _previewingId == id
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.volume_up_rounded),
-                ),
-                onTap: () => setState(() => _selected = id),
+            RadioGroup<String>(
+              groupValue: _selected,
+              onChanged: (v) {
+                if (v == null) return;
+                setState(() => _selected = v);
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (id, label) in _options)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(label),
+                      leading: Radio<String>(value: id),
+                      trailing: IconButton(
+                        tooltip: l10n.settingsAlarmSoundPreviewPlay,
+                        onPressed: _previewingId == id
+                            ? null
+                            : () => _preview(id),
+                        icon: _previewingId == id
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.volume_up_rounded),
+                      ),
+                      onTap: () => setState(() => _selected = id),
+                    ),
+                ],
               ),
+            ),
             const SizedBox(height: 8),
             PrimaryButton(
               label: l10n.settingsAlarmSoundSet,
@@ -561,8 +816,10 @@ class ReminderSummaryButton extends ConsumerWidget {
       child: ListTile(
         contentPadding: EdgeInsets.zero,
         leading: Icon(
-          prefs.alarmMode ? Icons.alarm_rounded : Icons.notifications_active_rounded,
-          color: AppTheme.seedColor,
+          prefs.alarmMode
+              ? Icons.alarm_rounded
+              : Icons.notifications_active_rounded,
+          color: Theme.of(context).colorScheme.primary,
         ),
         title: Text(l10n.settingsSetReminderButton),
         subtitle: Text(summary),

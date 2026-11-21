@@ -13,7 +13,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:url_launcher/url_launcher.dart';
 import '../locale/app_localizations_ext.dart';
 import '../router/app_navigation.dart';
 import '../../l10n/app_localizations.dart';
@@ -23,6 +22,8 @@ import '../../data/local/models/quiz_session.dart';
 import '../../data/local/repositories/quiz_repository.dart';
 import '../constants/notification_channels.dart';
 import 'notification_copy_bandit.dart';
+import 'learning_fact_store.dart';
+import 'learning_news.dart';
 import 'notification_quick_question.dart';
 import 'daily_content_service.dart';
 import 'daily_content_scheduler.dart';
@@ -47,7 +48,8 @@ class NotificationService {
   static const dailyContentId = 2100;
   static const supportNagId = 5100;
 
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
   bool _initialized = false;
   GoRouter? _router;
   String _lastReminderLanguageCode = 'en';
@@ -58,10 +60,29 @@ class NotificationService {
     final status = await Permission.notification.status;
     if (status.isGranted) return true;
     final result = await Permission.notification.request();
-    final androidPlugin =
-        _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final androidPlugin = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     final flnGranted = await androidPlugin?.requestNotificationsPermission();
     return result.isGranted || flnGranted == true;
+  }
+
+  /// Asks for notification permission once, the first time Home opens, with the
+  /// usual explanation. The daily question, the "did you know" line and the quiz
+  /// of the day are on by default but cannot show until this is granted, and
+  /// before this the only place that asked was the daily-reminder switch. A
+  /// marker file keeps it to one ask; the switches in Settings ask again.
+  Future<void> askPermissionOnce(BuildContext context) async {
+    try {
+      if (await Permission.notification.isGranted) return;
+      final dir = await getApplicationDocumentsDirectory();
+      final marker = File('${dir.path}/notification_permission_asked');
+      if (marker.existsSync()) return;
+      await marker.writeAsString('1');
+      if (!context.mounted) return;
+      await ensureNotificationPermission(context);
+    } catch (_) {}
   }
 
   /// Shows rationale (optional), requests system permission, or opens settings if blocked.
@@ -152,8 +173,10 @@ class NotificationService {
       settings: InitializationSettings(android: android, iOS: ios),
       onDidReceiveNotificationResponse: _onNotificationTap,
       // Answer buttons on the quick question work with the app closed.
-      onDidReceiveBackgroundNotificationResponse: quickQuestionBackgroundHandler,
+      onDidReceiveBackgroundNotificationResponse:
+          quickQuestionBackgroundHandler,
     );
+    await _handleLaunchNotification();
 
     const qotdChannel = AndroidNotificationChannel(
       NotificationChannels.quizOfTheDay,
@@ -185,8 +208,10 @@ class NotificationService {
       description: 'An occasional weekly nudge to support the app',
       importance: Importance.low,
     );
-    final androidPlugin =
-        _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final androidPlugin = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     await androidPlugin?.createNotificationChannel(qotdChannel);
     await androidPlugin?.createNotificationChannel(examChannel);
     await androidPlugin?.createNotificationChannel(generationChannel);
@@ -198,6 +223,22 @@ class NotificationService {
         'Quick question',
         description: 'One question a day you can answer from the notification',
         importance: Importance.max,
+      ),
+    );
+    await androidPlugin?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        NotificationChannels.learningNews,
+        'In the news',
+        description: 'A real news headline about what you are learning',
+        importance: Importance.defaultImportance,
+      ),
+    );
+    await androidPlugin?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        NotificationChannels.learningFact,
+        'Did you know',
+        description: 'A short fact about what you are learning',
+        importance: Importance.defaultImportance,
       ),
     );
     await androidPlugin?.createNotificationChannel(
@@ -216,6 +257,7 @@ class NotificationService {
     await scheduleDailyReminder();
     await scheduleSupportNag();
     await scheduleQuickQuestions();
+    await scheduleLearningFacts();
   }
 
   /// Schedules the next [QuickQuestionIds.daysAhead] daily quick questions,
@@ -229,7 +271,10 @@ class NotificationService {
       await _plugin.cancel(id: QuickQuestionIds.base + d);
     }
     final prefs = ReminderPreferencesStore.instance.current;
-    if (!prefs.quickQuestionEnabled) return;
+    if (!prefs.quickQuestionEnabled) {
+      await NotificationHistoryStore.instance.dropUndelivered('quick');
+      return;
+    }
 
     final List<QuickQuestion> pool;
     try {
@@ -245,42 +290,279 @@ class NotificationService {
     } catch (_) {
       return;
     }
-    var at = tz.TZDateTime(tz.local, now.year, now.month, now.day, prefs.quickQuestionHour);
+    final keepIds = <String>{};
+    var at = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      prefs.quickQuestionHour,
+    );
     if (!at.isAfter(now)) at = at.add(const Duration(days: 1));
 
     for (var d = 0; d < QuickQuestionIds.daysAhead && d < pool.length; d++) {
       final q = pool[d];
       await _plugin.zonedSchedule(
         id: QuickQuestionIds.base + d,
-        title: await _copyTitle('quick', fallback: 'Quick question'),
-        body: q.body,
+        // The question is the title and the options are the text, so both are
+        // visible without expanding the notification.
+        title: q.text,
+        body: q.optionsLine,
         scheduledDate: at.add(Duration(days: d)),
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             kQuickQuestionChannelId,
             'Quick question',
-            channelDescription: 'One question a day you can answer from the notification',
+            channelDescription:
+                'One question a day you can answer from the notification',
             importance: Importance.max,
             priority: Priority.max,
             visibility: NotificationVisibility.public,
             category: AndroidNotificationCategory.reminder,
             autoCancel: false,
-            styleInformation: BigTextStyleInformation(q.body),
-            actions: [
-              for (var i = 0; i < q.options.length; i++)
-                AndroidNotificationAction(
-                  QuickQuestion.actionIdFor(i),
-                  QuickQuestion.letters[i],
-                  showsUserInterface: false,
-                  cancelNotification: false,
-                ),
-            ],
+            styleInformation: BigTextStyleInformation(
+              q.optionsLines,
+              contentTitle: q.text,
+            ),
+            actions: q.androidActions(),
           ),
         ),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: q.toPayload(),
       );
+      final slotAt = at.add(Duration(days: d));
+      final id = 'quick:${slotAt.millisecondsSinceEpoch}';
+      keepIds.add(id);
+      await _remember(
+        id: id,
+        kind: 'quick',
+        title: q.text,
+        body: q.optionsLines,
+        payload: q.toPayload(),
+        at: slotAt,
+      );
     }
+    await NotificationHistoryStore.instance.dropUndelivered(
+      'quick',
+      keepIds: keepIds,
+    );
+  }
+
+  /// Saves a scheduled notification in the bell list. It stays hidden until its
+  /// delivery time, so the list only ever shows what was actually sent.
+  Future<void> _remember({
+    required String id,
+    required String kind,
+    required String title,
+    required String body,
+    required String payload,
+    required DateTime at,
+  }) async {
+    try {
+      await NotificationHistoryStore.instance.upsert(
+        id: id,
+        kind: kind,
+        title: title,
+        body: body,
+        payload: payload,
+        at: at,
+      );
+    } catch (_) {}
+  }
+
+  /// Schedules the next [LearningFactIds.daysAhead] "did you know" lines from
+  /// the stored queue (written ahead of time by `LearningFactService`). Does
+  /// nothing but cancel when the switch is off or the queue is empty, so it
+  /// never sends a repeat or a filler line. Safe to call on every app start:
+  /// a fact already promised to a day keeps that day.
+  Future<void> scheduleLearningFacts() async {
+    if (!_initialized) return;
+    for (var d = 0; d < LearningFactIds.daysAhead; d++) {
+      await _plugin.cancel(id: LearningFactIds.base + d);
+    }
+    final prefs = ReminderPreferencesStore.instance.current;
+    if (!prefs.learningFactEnabled) {
+      await NotificationHistoryStore.instance.dropUndelivered('fact');
+      return;
+    }
+
+    tz.TZDateTime now;
+    try {
+      now = tz.TZDateTime.now(tz.local);
+    } catch (_) {
+      return;
+    }
+    var first = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      prefs.learningFactHour,
+    );
+    if (!first.isAfter(now)) first = first.add(const Duration(days: 1));
+    final slotTimes = <DateTime>[
+      for (var d = 0; d < LearningFactIds.daysAhead; d++)
+        tz.TZDateTime(
+          tz.local,
+          first.year,
+          first.month,
+          first.day + d,
+          prefs.learningFactHour,
+        ),
+    ];
+
+    final stored = await LearningFactStore.instance.load();
+    final plan = planFactSlots(
+      queue: stored.queue,
+      slotTimes: slotTimes,
+      now: now,
+    );
+    await LearningFactStore.instance.save(
+      queue: plan.queue,
+      history: [...stored.history, ...plan.shown.map((f) => f.text)],
+    );
+
+    final factKeep = <String>{};
+    for (var i = 0; i < plan.slots.length; i++) {
+      final slot = plan.slots[i];
+      final fact = slot.fact;
+      final title = fact.topic.isEmpty
+          ? 'Did you know?'
+          : 'Did you know: ${fact.topic}';
+      await _plugin.zonedSchedule(
+        id: LearningFactIds.base + i,
+        title: title,
+        body: fact.text,
+        scheduledDate: tz.TZDateTime.from(slot.at, tz.local),
+        notificationDetails: _learningFactDetails(fact.text),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: _learningFactPayload(fact.text),
+      );
+      final factId = 'fact:${slot.at.millisecondsSinceEpoch}';
+      factKeep.add(factId);
+      await _remember(
+        id: factId,
+        kind: 'fact',
+        title: title,
+        body: fact.text,
+        payload: _learningFactPayload(fact.text),
+        at: slot.at,
+      );
+    }
+    await NotificationHistoryStore.instance.dropUndelivered(
+      'fact',
+      keepIds: factKeep,
+    );
+  }
+
+  NotificationDetails _learningFactDetails(String body) => NotificationDetails(
+    android: AndroidNotificationDetails(
+      NotificationChannels.learningFact,
+      'Did you know',
+      channelDescription: 'A short fact about what you are learning',
+      importance: Importance.defaultImportance,
+      priority: Priority.defaultPriority,
+      styleInformation: BigTextStyleInformation(body),
+    ),
+  );
+
+  /// Tapping the fact opens Ask Rivox with a follow-up already typed.
+  String _learningFactPayload(String fact) =>
+      '/ask?prompt=${Uri.encodeQueryComponent('Tell me more about this: $fact')}';
+
+  /// Notification id for the news line.
+  static const learningNewsId = 6400;
+
+  /// Sends a news line now: the headline, then the source and age, on two
+  /// lines. Tapping opens the article. It is also saved in the bell list.
+  Future<void> showLearningNews(NewsItem item) async {
+    if (!_initialized) await init();
+    if (!_initialized) return;
+    final body = item.body();
+    await _plugin.show(
+      id: learningNewsId,
+      title: item.title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          NotificationChannels.learningNews,
+          'In the news',
+          channelDescription:
+              'A real news headline about what you are learning',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+          styleInformation: BigTextStyleInformation(
+            body,
+            contentTitle: item.title,
+          ),
+        ),
+      ),
+      payload: item.link,
+    );
+    await _remember(
+      id: 'news:${item.key}',
+      kind: 'news',
+      title: item.title,
+      body: body,
+      payload: item.link,
+      at: DateTime.now(),
+    );
+  }
+
+  /// Shows a fact right now. For the test button in debug builds.
+  Future<void> showLearningFactNow(LearningFact fact) async {
+    if (!_initialized) return;
+    await _plugin.show(
+      id: LearningFactIds.base + LearningFactIds.daysAhead,
+      title: fact.topic.isEmpty
+          ? 'Did you know?'
+          : 'Did you know: ${fact.topic}',
+      body: fact.text,
+      notificationDetails: _learningFactDetails(fact.text),
+      payload: _learningFactPayload(fact.text),
+    );
+  }
+
+  /// Shows a sample quick question right now. For the debug test button, so the
+  /// A/B/C buttons can be tried with the app open, in the background or closed.
+  Future<void> showQuickQuestionNow(QuickQuestion q) async {
+    if (!_initialized) return;
+    await _plugin.show(
+      id: QuickQuestionIds.base + QuickQuestionIds.daysAhead,
+      title: q.text,
+      body: q.optionsLine,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          kQuickQuestionChannelId,
+          'Quick question',
+          channelDescription:
+              'One question a day you can answer from the notification',
+          importance: Importance.max,
+          priority: Priority.max,
+          autoCancel: false,
+          styleInformation: BigTextStyleInformation(
+            q.optionsLines,
+            contentTitle: q.text,
+          ),
+          actions: q.androidActions(),
+        ),
+      ),
+      payload: q.toPayload(),
+    );
+  }
+
+  /// Removes the quick-question notification whose payload is [payload] (after
+  /// it has been answered in the app), and the result notification.
+  Future<void> dismissQuickQuestion(String payload) async {
+    if (!_initialized) return;
+    try {
+      final active = await _plugin.getActiveNotifications();
+      for (final n in active) {
+        if (n.payload == payload && n.id != null) {
+          await _plugin.cancel(id: n.id!);
+        }
+      }
+    } catch (_) {}
   }
 
   static const streakSaverId = 6200;
@@ -308,7 +590,9 @@ class NotificationService {
     }
     final payload = response.payload ?? '';
     if (payload.startsWith(QuickQuestion.payloadPrefix)) return 'quick';
-    if (payload == '/daily-content' || payload.startsWith('/daily-content?')) return 'daily';
+    if (payload == '/daily-content' || payload.startsWith('/daily-content?')) {
+      return 'daily';
+    }
     return null;
   }
 
@@ -338,13 +622,25 @@ class NotificationService {
     } catch (_) {
       return;
     }
-    final at = tz.TZDateTime(tz.local, now.year, now.month, now.day, streakSaverHour, 30);
+    final at = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      streakSaverHour,
+      30,
+    );
     if (!at.isAfter(now)) return;
-    final what = (focus == null || focus.trim().isEmpty) ? '' : ' on ${focus.trim()}';
-    final body = 'Your $streak-day streak ends at midnight. One quiz$what keeps it alive.';
+    final what = (focus == null || focus.trim().isEmpty)
+        ? ''
+        : ' on ${focus.trim()}';
+    final body =
+        'Your $streak-day streak ends at midnight. One quiz$what keeps it alive.';
     final title = await _copyTitle(
       'streak',
-      fallback: streak >= 7 ? 'Protect your $streak-day streak' : 'Keep your streak going',
+      fallback: streak >= 7
+          ? 'Protect your $streak-day streak'
+          : 'Keep your streak going',
     );
     await _plugin.zonedSchedule(
       id: streakSaverId,
@@ -397,8 +693,10 @@ class NotificationService {
   static const _obsoleteAndroidChannelIds = ['study_alarm', 'daily_study'];
 
   Future<void> _deleteObsoleteAndroidChannels() async {
-    final androidPlugin =
-        _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final androidPlugin = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (androidPlugin == null) return;
     for (final id in _obsoleteAndroidChannelIds) {
       try {
@@ -408,8 +706,10 @@ class NotificationService {
   }
 
   Future<void> _ensureCurrentSoundChannels() async {
-    final androidPlugin =
-        _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final androidPlugin = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     if (androidPlugin == null) return;
     final soundId = ReminderPreferencesStore.instance.current.alarmSound;
     await androidPlugin.createNotificationChannel(
@@ -433,25 +733,44 @@ class NotificationService {
     );
   }
 
+  bool _launchHandled = false;
+
+  /// A tap on a notification while the app is closed starts the app but does not
+  /// call [_onNotificationTap]: the plugin only reports it through the launch
+  /// details. Without this, tapping "Today's quiz is ready" with the app closed
+  /// opened Home instead of the quiz. Handled once per process, and only where
+  /// there is a router (not in a background isolate).
+  Future<void> _handleLaunchNotification() async {
+    if (_launchHandled || _router == null) return;
+    _launchHandled = true;
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      final response = details?.notificationResponse;
+      if (details?.didNotificationLaunchApp == true && response != null) {
+        await _handleNotificationTap(response);
+      }
+    } catch (_) {}
+  }
+
   void _onNotificationTap(NotificationResponse response) {
     unawaited(_handleNotificationTap(response));
   }
 
   Future<void> _handleNotificationTap(NotificationResponse response) async {
     final copyKind = _copyKind(response);
-    final dismissed = response.actionId == 'dismiss' || response.actionId == 'snooze';
+    final dismissed =
+        response.actionId == 'dismiss' || response.actionId == 'snooze';
     if (copyKind != null && !dismissed) {
       unawaited(NotificationCopyStore.instance.recordOpen(copyKind));
     }
     if (await handleQuickQuestionResponse(_plugin, response)) return;
     if (response.payload?.startsWith(QuickQuestion.payloadPrefix) ?? false) {
-      final quick = QuickQuestion.fromPayload(response.payload);
-      final qText = quick?.text.trim() ?? '';
-      final prompt = qText.isEmpty
-          ? 'Help me practice with a quick question from my notification.'
-          : 'Help me understand this notification quiz question: $qText';
+      // Tapping the notification itself (not its A, B, C buttons) opens the
+      // question in the app, where it can be answered, instead of sending the
+      // learner into the chat. This is also what a tap does when the
+      // notification sits below others and only its body is easy to hit.
       await _navigateFromNotification(
-        '/ask?prompt=${Uri.encodeQueryComponent(prompt)}',
+        '/quick-question?p=${Uri.encodeQueryComponent(response.payload!)}',
       );
       return;
     }
@@ -466,9 +785,9 @@ class NotificationService {
     final payload = response.payload;
     if (payload != null &&
         (payload.startsWith('http://') || payload.startsWith('https://'))) {
-      final uri = Uri.tryParse(payload);
-      if (uri != null) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      // A news story opens inside the app, not in the browser.
+      if (isReadableNewsUrl(payload)) {
+        await _navigateFromNotification(newsReaderRoute(payload));
       }
       return;
     }
@@ -529,7 +848,9 @@ class NotificationService {
   Future<String> _resolveNotificationRoute(String route) async {
     if (!route.startsWith('/quiz/play/')) return route;
     try {
-      final query = route.contains('?') ? route.substring(route.indexOf('?')) : '';
+      final query = route.contains('?')
+          ? route.substring(route.indexOf('?'))
+          : '';
       final pathOnly = route.split('?').first;
       final quizId = pathOnly.replaceFirst('/quiz/play/', '');
       if (quizId.isEmpty) return route;
@@ -557,13 +878,18 @@ class NotificationService {
   Future<void> scheduleSnoozeReminder() async {
     if (!_initialized) return;
     final l10n = lookupAppLocalizations(Locale(_lastReminderLanguageCode));
-    final scheduled = tz.TZDateTime.now(tz.local).add(const Duration(minutes: 10));
+    final scheduled = tz.TZDateTime.now(
+      tz.local,
+    ).add(const Duration(minutes: 10));
     await _plugin.zonedSchedule(
       id: snoozeReminderId,
       title: l10n.settingsReminderNotifTitleAlarm,
       body: l10n.settingsReminderNotifBodyDefault,
       scheduledDate: scheduled,
-      notificationDetails: _dailyNotificationDetails(alarmMode: true, l10n: l10n),
+      notificationDetails: _dailyNotificationDetails(
+        alarmMode: true,
+        l10n: l10n,
+      ),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       payload: '/dashboard',
     );
@@ -622,7 +948,9 @@ class NotificationService {
     );
   }
 
-  List<AndroidNotificationAction> _studyReminderAndroidActions(AppLocalizations l10n) {
+  List<AndroidNotificationAction> _studyReminderAndroidActions(
+    AppLocalizations l10n,
+  ) {
     return <AndroidNotificationAction>[
       AndroidNotificationAction(
         'dismiss',
@@ -644,8 +972,10 @@ class NotificationService {
     if (!_initialized) await init();
     await requestNotificationPermission();
     await _plugin.cancel(id: _alarmPreviewNotificationId);
-    final androidPlugin =
-        _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final androidPlugin = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     final channelId = 'alarm_preview_$soundId';
     final androidSound = _androidSoundFor(soundId);
     if (androidPlugin != null) {
@@ -696,8 +1026,12 @@ class NotificationService {
 
   static AndroidNotificationSound? _androidSoundFor(String soundId) {
     return switch (soundId) {
-      'alarm' => UriAndroidNotificationSound('content://settings/system/alarm_alert'),
-      'urgent' => UriAndroidNotificationSound('content://settings/system/ringtone'),
+      'alarm' => UriAndroidNotificationSound(
+        'content://settings/system/alarm_alert',
+      ),
+      'urgent' => UriAndroidNotificationSound(
+        'content://settings/system/ringtone',
+      ),
       _ => UriAndroidNotificationSound('content://settings/system/alarm_alert'),
     };
   }
@@ -717,7 +1051,9 @@ class NotificationService {
     return result.isGranted;
   }
 
-  Future<AndroidScheduleMode> _androidScheduleMode({required bool alarmMode}) async {
+  Future<AndroidScheduleMode> _androidScheduleMode({
+    required bool alarmMode,
+  }) async {
     if (!alarmMode) return AndroidScheduleMode.inexactAllowWhileIdle;
     final exact = await ensureExactAlarmPermission();
     return exact
@@ -768,7 +1104,10 @@ class NotificationService {
             : l10n.settingsReminderNotifTitleDaily,
         body: _motivationalBody(l10n, day, weakTopics),
         scheduledDate: scheduled,
-        notificationDetails: _dailyNotificationDetails(alarmMode: alarmMode, l10n: l10n),
+        notificationDetails: _dailyNotificationDetails(
+          alarmMode: alarmMode,
+          l10n: l10n,
+        ),
         androidScheduleMode: scheduleMode,
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
         payload: '/dashboard',
@@ -922,6 +1261,7 @@ class NotificationService {
       await init();
     }
     if (!_initialized) return;
+    if (!ReminderPreferencesStore.instance.current.dailyQuizPushEnabled) return;
     await requestNotificationPermission();
     const title = "Today's quiz is ready";
     const body = "Tap to take today's quick challenge.";
@@ -943,7 +1283,9 @@ class NotificationService {
         ),
         iOS: DarwinNotificationDetails(),
       ),
-      payload: quizId != null && quizId.isNotEmpty ? '/quiz/play/$quizId' : '/dashboard',
+      payload: quizId != null && quizId.isNotEmpty
+          ? '/quiz/play/$quizId'
+          : '/dashboard',
     );
     // QOTD stays as OS push only — not listed in History Daily study.
   }
@@ -995,13 +1337,16 @@ class NotificationService {
     await requestNotificationPermission();
     final l10n = lookupAppLocalizations(Locale(languageCode ?? 'en'));
     final lang = (languageCode ?? 'en').toLowerCase();
-    final useBandit = title == null && (lang == 'en' || lang.startsWith('en_') || lang.startsWith('en-'));
+    final useBandit =
+        title == null &&
+        (lang == 'en' || lang.startsWith('en_') || lang.startsWith('en-'));
     final t = useBandit
         ? await _copyTitle('daily', fallback: l10n.dailyContentReadyTitle)
         : (title ?? l10n.dailyContentReadyTitle);
     final b = body ?? l10n.dailyContentReadyBody;
     const route = '/daily-content';
-    final snapshotPack = pack ??
+    final snapshotPack =
+        pack ??
         (item != null
             ? DailyContentPack(
                 dateKey: item.dateKey,
@@ -1031,7 +1376,12 @@ class NotificationService {
       // Plugin payload must remain a simple route string.
       payload: route,
     );
-    await _recordHistory(kind: 'content', title: t, body: b, payload: historyPayload);
+    await _recordHistory(
+      kind: 'content',
+      title: t,
+      body: b,
+      payload: historyPayload,
+    );
   }
 
   Future<void> notifyGenerationFailed({
@@ -1070,7 +1420,10 @@ class NotificationService {
       id: goalReachedId,
       title: 'Daily goal reached!',
       body: 'Great work today. Come back tomorrow to keep learning.',
-      notificationDetails: _dailyNotificationDetails(alarmMode: false, l10n: l10n),
+      notificationDetails: _dailyNotificationDetails(
+        alarmMode: false,
+        l10n: l10n,
+      ),
     );
   }
 
@@ -1143,10 +1496,14 @@ class NotificationService {
   }
 
   /// Debug-only preview so T−7 copy can be verified without waiting.
-  Future<void> scheduleExamCountdownDebugPreview({required String examName}) async {
+  Future<void> scheduleExamCountdownDebugPreview({
+    required String examName,
+  }) async {
     if (!_initialized || !kDebugMode) return;
     await _plugin.cancel(id: examReminderDebugPreviewId);
-    final scheduled = tz.TZDateTime.now(tz.local).add(const Duration(seconds: 8));
+    final scheduled = tz.TZDateTime.now(
+      tz.local,
+    ).add(const Duration(seconds: 8));
     final copy = _examCountdownCopy(daysBefore: 7, examName: examName);
     await _plugin.zonedSchedule(
       id: examReminderDebugPreviewId,
@@ -1219,10 +1576,22 @@ class NotificationService {
     required String examName,
   }) {
     return switch (daysBefore) {
-      1 => ('Exam tomorrow', 'Your exam is tomorrow - $examName. Rest well and review lightly.'),
-      7 => ('One week to go', '7 days until $examName. Stick to your study plan and sit a mock.'),
-      14 => ('Two weeks left', '14 days until $examName. Focus on weak syllabus units.'),
-      _ => ('Exam countdown', '$daysBefore days until $examName. Keep your daily study rhythm.'),
+      1 => (
+        'Exam tomorrow',
+        'Your exam is tomorrow - $examName. Rest well and review lightly.',
+      ),
+      7 => (
+        'One week to go',
+        '7 days until $examName. Stick to your study plan and sit a mock.',
+      ),
+      14 => (
+        'Two weeks left',
+        '14 days until $examName. Focus on weak syllabus units.',
+      ),
+      _ => (
+        'Exam countdown',
+        '$daysBefore days until $examName. Keep your daily study rhythm.',
+      ),
     };
   }
 }

@@ -178,7 +178,7 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
       return const Scaffold(
         body: Center(
           child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE67E22)),
+            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE8710A)),
           ),
         ),
       );
@@ -192,7 +192,7 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
             padding: const EdgeInsets.all(24),
             children: [
               AppCard(
-                color: const Color(0xFFE67E22).withValues(alpha: 0.08),
+                color: const Color(0xFFE8710A).withValues(alpha: 0.08),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -202,7 +202,7 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
                       _examTitle.isNotEmpty ? _examTitle : l10n.goalModeExamPrep,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFFE67E22),
+                        color: const Color(0xFFE8710A),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -223,7 +223,7 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
                     selected: selected,
                     showCheckmark: false,
                     onSelected: (_) => setState(() => _durationMinutes = m),
-                    selectedColor: const Color(0xFFE67E22).withValues(alpha: 0.15),
+                    selectedColor: const Color(0xFFE8710A).withValues(alpha: 0.15),
                   );
                 }).toList(),
               ),
@@ -294,7 +294,7 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
                     subtitle: Text(
                       l10n.dashboardExamSyllabusCoverage((unit.mastery * 100).round()),
                     ),
-                    activeColor: const Color(0xFFE67E22),
+                    activeColor: const Color(0xFFE8710A),
                     onChanged: (v) {
                       setState(() {
                         if (v == true) {

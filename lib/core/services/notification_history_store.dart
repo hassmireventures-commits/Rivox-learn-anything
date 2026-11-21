@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -31,24 +32,24 @@ class NotificationHistoryItem {
   final bool read;
 
   NotificationHistoryItem copyWith({bool? read}) => NotificationHistoryItem(
-        id: id,
-        kind: kind,
-        title: title,
-        body: body,
-        payload: payload,
-        createdAtIso: createdAtIso,
-        read: read ?? this.read,
-      );
+    id: id,
+    kind: kind,
+    title: title,
+    body: body,
+    payload: payload,
+    createdAtIso: createdAtIso,
+    read: read ?? this.read,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'kind': kind,
-        'title': title,
-        'body': body,
-        'payload': payload,
-        'createdAtIso': createdAtIso,
-        'read': read,
-      };
+    'id': id,
+    'kind': kind,
+    'title': title,
+    'body': body,
+    'payload': payload,
+    'createdAtIso': createdAtIso,
+    'read': read,
+  };
 
   factory NotificationHistoryItem.fromJson(Map<String, dynamic> json) {
     return NotificationHistoryItem(
@@ -87,10 +88,7 @@ class NotificationHistoryItem {
   }
 
   static String payloadForPack(DailyContentPack pack) {
-    return jsonEncode({
-      'route': '/daily-content',
-      ...pack.toJson(),
-    });
+    return jsonEncode({'route': '/daily-content', ...pack.toJson()});
   }
 
   static String payloadForContent(DailyContentItem item) {
@@ -126,6 +124,10 @@ class NotificationHistoryItem {
 
 class NotificationHistoryStore {
   NotificationHistoryStore._();
+
+  /// Kinds kept in the bell list: the daily study pick, the quick question
+  /// quiz, the learning fact and the news line. Anything else is dropped.
+  static const keptKinds = {'content', 'quick', 'fact', 'news'};
   static final instance = NotificationHistoryStore._();
 
   static const _fileName = 'notification_history_v1.json';
@@ -134,8 +136,16 @@ class NotificationHistoryStore {
 
   List<NotificationHistoryItem>? _cache;
 
+  /// Where the file lives. Tests point this at a temp directory.
+  @visibleForTesting
+  Future<Directory> Function() directoryProvider = getApplicationDocumentsDirectory;
+
+  /// Forgets the in-memory copy. For tests.
+  @visibleForTesting
+  void resetForTest() => _cache = null;
+
   Future<File> _file() async {
-    final dir = await getApplicationDocumentsDirectory();
+    final dir = await directoryProvider();
     return File('${dir.path}/$_fileName');
   }
 
@@ -151,9 +161,15 @@ class NotificationHistoryStore {
       if (decoded is List) {
         final all = decoded
             .whereType<Map>()
-            .map((e) => NotificationHistoryItem.fromJson(Map<String, dynamic>.from(e)))
+            .map(
+              (e) => NotificationHistoryItem.fromJson(
+                Map<String, dynamic>.from(e),
+              ),
+            )
             .toList();
-        final contentOnly = all.where((e) => e.kind == 'content').toList();
+        final contentOnly = all
+            .where((e) => keptKinds.contains(e.kind))
+            .toList();
         _cache = contentOnly;
         // Purge legacy qotd/generation rows from disk.
         if (contentOnly.length != all.length) {
@@ -172,7 +188,9 @@ class NotificationHistoryStore {
     _cache = items;
     try {
       final file = await _file();
-      await file.writeAsString(jsonEncode(items.map((e) => e.toJson()).toList()));
+      await file.writeAsString(
+        jsonEncode(items.map((e) => e.toJson()).toList()),
+      );
     } catch (_) {}
   }
 
@@ -182,8 +200,7 @@ class NotificationHistoryStore {
     required String body,
     String payload = '',
   }) async {
-    // History segment is daily study only.
-    if (kind != 'content') {
+    if (!keptKinds.contains(kind)) {
       return NotificationHistoryItem(
         id: '',
         kind: kind,
@@ -195,6 +212,16 @@ class NotificationHistoryStore {
       );
     }
 
+    if (kind != 'content') {
+      return upsert(
+        id: _uuid.v4(),
+        kind: kind,
+        title: title,
+        body: body,
+        payload: payload,
+        at: DateTime.now(),
+      );
+    }
     final items = await _load();
     final item = NotificationHistoryItem(
       id: _uuid.v4(),
@@ -221,9 +248,80 @@ class NotificationHistoryStore {
     return item;
   }
 
+  /// Adds or replaces the item with [id], keeping its read state. [at] is when
+  /// the notification is (or was) delivered; items dated in the future stay
+  /// hidden from [list] until then. Rescheduling the same slot on every app
+  /// start therefore updates one row instead of adding a new one each time.
+  Future<NotificationHistoryItem> upsert({
+    required String id,
+    required String kind,
+    required String title,
+    required String body,
+    required String payload,
+    required DateTime at,
+  }) async {
+    final items = List<NotificationHistoryItem>.of(await _load());
+    final idx = items.indexWhere((e) => e.id == id);
+    final item = NotificationHistoryItem(
+      id: id,
+      kind: kind,
+      title: title,
+      body: body,
+      payload: payload,
+      createdAtIso: at.toUtc().toIso8601String(),
+      read: idx >= 0 ? items[idx].read : false,
+    );
+    if (idx >= 0) {
+      items[idx] = item;
+    } else {
+      items.insert(0, item);
+    }
+    items.sort((a, b) => b.createdAtIso.compareTo(a.createdAtIso));
+    if (items.length > _maxItems) items.removeRange(_maxItems, items.length);
+    await _persist(items);
+    return item;
+  }
+
+  /// Removes scheduled items of [kind] that have not been delivered yet and are
+  /// not in [keepIds] (a slot that was rescheduled to different content).
+  Future<void> dropUndelivered(
+    String kind, {
+    Set<String> keepIds = const {},
+  }) async {
+    final items = await _load();
+    final now = DateTime.now().toUtc();
+    final next = items.where((e) {
+      if (e.kind != kind || keepIds.contains(e.id)) return true;
+      final at = DateTime.tryParse(e.createdAtIso);
+      return at == null || !at.isAfter(now);
+    }).toList();
+    if (next.length != items.length) await _persist(next);
+  }
+
+  /// The delivered items, newest first. Items scheduled for later are hidden.
   Future<List<NotificationHistoryItem>> list() async {
     final items = await _load();
-    return List.unmodifiable(items.where((e) => e.kind == 'content'));
+    final now = DateTime.now().toUtc();
+    return List.unmodifiable(
+      items.where((e) {
+        if (!keptKinds.contains(e.kind)) return false;
+        final at = DateTime.tryParse(e.createdAtIso);
+        return at == null || !at.isAfter(now);
+      }),
+    );
+  }
+
+  /// Marks the item with this payload read (answered from the notification).
+  Future<void> markReadByPayload(String payload) async {
+    final items = List<NotificationHistoryItem>.of(await _load());
+    var changed = false;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].payload == payload && !items[i].read) {
+        items[i] = items[i].copyWith(read: true);
+        changed = true;
+      }
+    }
+    if (changed) await _persist(items);
   }
 
   Future<void> markRead(String id) async {

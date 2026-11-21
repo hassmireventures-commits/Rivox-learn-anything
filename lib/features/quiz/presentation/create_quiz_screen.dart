@@ -20,7 +20,6 @@ import '../../../core/services/generation_sizing.dart';
 import '../../../core/services/learner_goal_guard.dart';
 import '../../../core/services/topic_goal_guardrail.dart';
 import '../../../core/services/topic_goal_relevance.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/built_in_quota_dialog.dart';
@@ -367,6 +366,7 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
       final waiting = latest.uiAttached;
       if (route != null && !cancelled && waiting) {
         await ref.read(anonAnalyticsSyncProvider).publishPromptOutcome('standard', success: true);
+        if (!mounted) return;
         context.pushReplacement(route);
         latest.clearTerminalState();
       }
@@ -461,14 +461,14 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: AppTheme.seedColor.withValues(alpha: 0.15),
+                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           l10n.quizKindQuick,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
-                            color: AppTheme.seedColor,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
                       ),
@@ -633,7 +633,7 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
                                     style: TextStyle(
                                       fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
                                       fontSize: selected ? 18 : 14,
-                                      color: selected ? AppTheme.seedColor : null,
+                                      color: selected ? Theme.of(context).colorScheme.primary : null,
                                     ),
                                   ),
                                 );
@@ -682,7 +682,7 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
                 ),
                 const SizedBox(height: 16),
                 AppCard(
-                  color: AppTheme.seedColor.withValues(alpha: 0.08),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -709,7 +709,7 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error),
+                            Icon(Icons.error_outline_rounded, color: Theme.of(context).colorScheme.error),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(

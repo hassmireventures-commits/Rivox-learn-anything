@@ -419,6 +419,10 @@ class LearningOrchestrator {
     bool voiceInterviewOnly = false,
     List<String>? syllabusUnitTitles,
     String? groundingText,
+
+    /// Question texts already asked recently; the model is told not to repeat
+    /// or rephrase them.
+    List<String>? avoidQuestions,
   }) async {
     try {
       await NetworkService.instance.ensureConnected();
@@ -514,7 +518,14 @@ class LearningOrchestrator {
     // against even when the learner never uploaded anything.
     final extra = groundingText?.trim() ?? '';
     final clipped = extra.length > 6000 ? extra.substring(0, 6000) : extra;
+    final avoid = (avoidQuestions ?? const <String>[])
+        .map((q) => q.trim())
+        .where((q) => q.isNotEmpty)
+        .take(30)
+        .toList();
     final combinedRagBlock = [
+      if (avoid.isNotEmpty)
+        'ALREADY ASKED RECENTLY (write different questions: do not repeat, reword or test the same fact):\n- ${avoid.join('\n- ')}',
       if (clipped.isNotEmpty)
         'LEARNER SOURCE (every question must be answerable from this, and must correct any problem it names):\n$clipped',
       rag.promptBlock,

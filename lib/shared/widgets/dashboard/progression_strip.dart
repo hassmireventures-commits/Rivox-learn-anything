@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/personalization/learning_domain.dart';
 import '../../../core/providers/app_providers.dart';
@@ -7,12 +8,19 @@ import '../../../core/providers/study_minutes_provider.dart';
 import '../../../core/services/notification_quick_question.dart';
 import '../../../core/services/streak_repair.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/rivox_tokens.dart';
+import '../../../data/local/repositories/stats_repository.dart';
+import '../../design_system/future/rivox_future.dart';
 
-/// One-line streak, freezes, and level at the top of Home: the Duolingo
-/// retention loop in a single quiet row (less UI, more UX). The streak flame
-/// turns to an "at risk" prompt when nothing has been done today.
+/// Learning progress at the top of Home: streak, level and today's study time
+/// in three balanced columns, then this week's points. The streak flame turns
+/// to an "at risk" prompt when nothing has been done today. All values come
+/// from the existing stats, level and study-minute state.
 class ProgressionStrip extends ConsumerWidget {
-  const ProgressionStrip({super.key});
+  const ProgressionStrip({super.key, this.onWeeklyTap});
+
+  /// Opens the full progress view from the weekly points pill.
+  final void Function(DashboardStats stats)? onWeeklyTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -32,88 +40,129 @@ class ProgressionStrip extends ConsumerWidget {
     final flameColor = stats.activeToday
         ? AppTheme.accentOrange
         : stats.currentStreak > 0
-            ? AppTheme.coralStart
-            : scheme.onSurfaceVariant;
+        ? scheme.error
+        : scheme.onSurfaceVariant;
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final goalDone =
+        dailyGoalMinutes > 0 && studyToday.todayMinutes >= dailyGoalMinutes;
+    final minutesProgress = dailyGoalMinutes <= 0
+        ? 0.0
+        : (studyToday.todayMinutes / dailyGoalMinutes).clamp(0.0, 1.0);
+    final showWeekly = stats.weekPlace > 0 || stats.thisWeekXp > 0;
+
+    Widget divider() => VerticalDivider(
+      width: 1,
+      thickness: 1,
+      indent: 6,
+      endIndent: 6,
+      color: scheme.outlineVariant.withValues(alpha: 0.7),
+    );
 
     return Semantics(
       label: 'Streak ${stats.currentStreak} days, level ${level.level}',
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          borderRadius: BorderRadius.circular(AppTheme.dashboardCardRadius),
-          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
-        ),
+      child: GlassSurfaceCard(
+        padding: const EdgeInsetsDirectional.fromSTEB(8, 16, 8, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-          children: [
-            Icon(Icons.local_fire_department_rounded, color: flameColor, size: 22),
-            const SizedBox(width: 4),
-            Text('${stats.currentStreak}', style: theme.textTheme.titleMedium),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                stats.streakAtRisk
-                    ? 'Keep it alive today'
-                    : stats.currentStreak == 1
-                        ? 'day'
-                        : 'days',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: stats.streakAtRisk ? AppTheme.coralStart : scheme.onSurfaceVariant,
-                ),
-                overflow: TextOverflow.ellipsis,
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _Metric(
+                      icon: Icons.local_fire_department_rounded,
+                      iconColor: flameColor,
+                      onTap: onWeeklyTap == null
+                          ? null
+                          : () => onWeeklyTap!(stats),
+                      value:
+                          '${stats.currentStreak} ${stats.currentStreak == 1 ? 'day' : 'days'}',
+                      caption: stats.streakAtRisk ? 'Keep it alive' : 'Streak',
+                      captionColor: stats.streakAtRisk ? scheme.error : null,
+                      extra: stats.freezesBanked > 0
+                          ? Tooltip(
+                              message:
+                                  'Streak freeze: covers one missed day automatically',
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.ac_unit_rounded,
+                                    size: 14,
+                                    color: AppTheme.accentBlue,
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Text(
+                                    '${stats.freezesBanked}',
+                                    style: theme.textTheme.labelSmall,
+                                  ),
+                                ],
+                              ),
+                            )
+                          : null,
+                    ),
+                  ),
+                  divider(),
+                  Expanded(
+                    child: _Metric(
+                      icon: Icons.star_rounded,
+                      iconColor: domain.accent,
+                      onTap: onWeeklyTap == null
+                          ? null
+                          : () => onWeeklyTap!(stats),
+                      value: 'Lv ${level.level}',
+                      caption: null,
+                      extra: _AnimatedBar(
+                        value: level.progress,
+                        color: domain.accent,
+                        track: scheme.surfaceContainerHighest,
+                        animate: !reduceMotion,
+                      ),
+                    ),
+                  ),
+                  divider(),
+                  Expanded(
+                    child: _Metric(
+                      icon: goalDone
+                          ? Icons.emoji_events_rounded
+                          : Icons.timer_rounded,
+                      iconColor: goalDone
+                          ? AppTheme.accentGreen
+                          : scheme.primary,
+                      onTap: () => context.push('/settings/study'),
+                      value: dailyGoalMinutes > 0
+                          ? '${studyToday.todayMinutes} / $dailyGoalMinutes min'
+                          : '${studyToday.todayMinutes} min',
+                      caption: goalDone ? 'Daily goal hit' : 'Today',
+                      captionColor: goalDone ? AppTheme.accentGreen : null,
+                      extra: dailyGoalMinutes > 0
+                          ? _AnimatedBar(
+                              value: minutesProgress,
+                              color: goalDone
+                                  ? AppTheme.accentGreen
+                                  : scheme.primary,
+                              track: scheme.surfaceContainerHighest,
+                              animate: !reduceMotion,
+                            )
+                          : null,
+                    ),
+                  ),
+                ],
               ),
             ),
-            if (stats.freezesBanked > 0) ...[
-              const SizedBox(width: 10),
-              Tooltip(
-                message: 'Streak freeze: covers one missed day automatically',
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.ac_unit_rounded, size: 16, color: AppTheme.accentBlue),
-                    const SizedBox(width: 2),
-                    Text('${stats.freezesBanked}', style: theme.textTheme.labelMedium),
-                  ],
+            if (showWeekly) ...[
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: _WeeklyPill(
+                  text: stats.weekPlace > 0
+                      ? '${stats.thisWeekXp} pts this week · ${_placeLabel(stats.weekPlace)} of your last 5'
+                      : '${stats.thisWeekXp} pts this week',
+                  onTap: onWeeklyTap == null ? null : () => onWeeklyTap!(stats),
                 ),
               ),
             ],
-            const Spacer(),
-            Icon(domain.icon, size: 16, color: domain.accent),
-            const SizedBox(width: 6),
-            Text('Lv ${level.level}', style: theme.textTheme.labelLarge),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 56,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: level.progress,
-                  minHeight: 6,
-                  color: domain.accent,
-                  backgroundColor: scheme.surfaceContainerHighest,
-                ),
-              ),
-            ),
-          ],
-        ),
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: _DailyMinutesLine(
-                todayMinutes: studyToday.todayMinutes,
-                goalMinutes: dailyGoalMinutes,
-              ),
-            ),
-            if (stats.weekPlace > 0)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(
-                  '${stats.thisWeekXp} pts this week · ${_placeLabel(stats.weekPlace)} of your last 5',
-                  style: theme.textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ),
             if (stats.streakRepairAvailable)
               Align(
                 alignment: Alignment.centerLeft,
@@ -129,42 +178,156 @@ class ProgressionStrip extends ConsumerWidget {
   }
 }
 
-class _DailyMinutesLine extends StatelessWidget {
-  const _DailyMinutesLine({required this.todayMinutes, required this.goalMinutes});
+/// One of the three progress columns: icon, value, optional caption and extra.
+class _Metric extends StatelessWidget {
+  const _Metric({
+    required this.icon,
+    required this.iconColor,
+    required this.value,
+    required this.caption,
+    this.captionColor,
+    this.extra,
+    this.onTap,
+  });
 
-  final int todayMinutes;
-  final int goalMinutes;
+  /// Opens the matching detail screen.
+  final VoidCallback? onTap;
+  final IconData icon;
+  final Color iconColor;
+  final String value;
+  final String? caption;
+  final Color? captionColor;
+  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
-    if (goalMinutes <= 0) return const SizedBox.shrink();
-    final done = todayMinutes >= goalMinutes;
-    final text = done
-        ? 'Daily goal hit ($goalMinutes min)'
-        : '$todayMinutes / $goalMinutes min today';
-    final scheme = Theme.of(context).colorScheme;
-    final progress = (todayMinutes / goalMinutes).clamp(0.0, 1.0);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          text,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: done ? AppTheme.accentGreen : scheme.onSurfaceVariant,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: RivoxRadius.lgAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 32, color: iconColor),
+            const SizedBox(height: 6),
+            Text(
+              value,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: scheme.onSurface,
+                fontWeight: FontWeight.w800,
               ),
+            ),
+            if (caption != null)
+              Text(
+                caption!,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: captionColor ?? scheme.onSurfaceVariant,
+                ),
+              ),
+            if (extra != null) ...[const SizedBox(height: 6), extra!],
+          ],
         ),
-        const SizedBox(height: 4),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(3),
+      ),
+    );
+  }
+}
+
+/// A slim progress bar that animates to its value.
+class _AnimatedBar extends StatelessWidget {
+  const _AnimatedBar({
+    required this.value,
+    required this.color,
+    required this.track,
+    required this.animate,
+  });
+
+  final double value;
+  final Color color;
+  final Color track;
+  final bool animate;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 72,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)),
+        duration: animate ? const Duration(milliseconds: 700) : Duration.zero,
+        curve: Curves.easeOutCubic,
+        builder: (context, v, _) => ClipRRect(
+          borderRadius: RivoxRadius.smAll,
           child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 4,
-            color: done ? AppTheme.accentGreen : AppTheme.purpleStart,
-            backgroundColor: scheme.surfaceContainerHighest,
+            value: v,
+            minHeight: 6,
+            color: color,
+            backgroundColor: track,
           ),
         ),
-      ],
+      ),
+    );
+  }
+}
+
+/// This week's points as a soft pill with a target icon and a chevron.
+class _WeeklyPill extends StatelessWidget {
+  const _WeeklyPill({required this.text, this.onTap});
+
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Semantics(
+      button: onTap != null,
+      label: text,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: scheme.primary.withValues(alpha: 0.09),
+        borderRadius: RivoxRadius.fullAll,
+        child: InkWell(
+          borderRadius: RivoxRadius.fullAll,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.track_changes_rounded,
+                    size: 24,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      text,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  if (onTap != null)
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -179,7 +342,9 @@ String _placeLabel(int place) {
 }
 
 Future<void> _restoreYesterday(BuildContext context, WidgetRef ref) async {
-  final wrong = await ref.read(quizRepositoryProvider).getWrongQuestions(limit: 8);
+  final wrong = await ref
+      .read(quizRepositoryProvider)
+      .getWrongQuestions(limit: 8);
   QuickQuestion? question;
   for (final item in wrong) {
     question = QuickQuestion.fromQuestion(item);
@@ -187,7 +352,11 @@ Future<void> _restoreYesterday(BuildContext context, WidgetRef ref) async {
   }
   question ??= const QuickQuestion(
     text: 'What puts yesterday back on a streak?',
-    options: ['Answering one question', 'Opening the app', 'Waiting seven days'],
+    options: [
+      'Answering one question',
+      'Opening the app',
+      'Waiting seven days',
+    ],
     correctIndex: 0,
   );
   final quiz = question;
@@ -216,7 +385,11 @@ Future<void> _restoreYesterday(BuildContext context, WidgetRef ref) async {
   );
   if (picked == null) return;
   final correct = picked == quiz.correctIndex;
-  await QuickQuestionLog.append(question: quiz, option: picked, correct: correct);
+  await QuickQuestionLog.append(
+    question: quiz,
+    option: picked,
+    correct: correct,
+  );
   await StreakRepairLog.grant(StreakRepair.yesterday(DateTime.now()));
   ref.invalidate(dashboardStatsProvider);
   if (!context.mounted) return;

@@ -13,11 +13,11 @@ class StarterModule {
   final int minutes;
 
   Map<String, dynamic> toStep() => {
-        'title': title,
-        'summary': summary,
-        'difficulty': 'medium',
-        'estimatedMinutes': minutes,
-      };
+    'title': title,
+    'summary': summary,
+    'difficulty': 'medium',
+    'estimatedMinutes': minutes,
+  };
 }
 
 /// A short path a new learner can open before the first generation.
@@ -34,7 +34,9 @@ class StarterPath {
   final String blurb;
   final List<StarterModule> modules;
 
-  List<Map<String, dynamic>> get steps => [for (final module in modules) module.toStep()];
+  List<Map<String, dynamic>> get steps => [
+    for (final module in modules) module.toStep(),
+  ];
 
   List<String> get topics => [for (final module in modules) module.title];
 }
@@ -47,15 +49,18 @@ class StarterPaths {
   static const ielts = StarterPath(
     id: 'ielts',
     title: 'IELTS practice',
-    blurb: 'Reading, listening, a short paragraph, and a speaking cue. Four sessions.',
+    blurb:
+        'Reading, listening, a short paragraph, and a speaking cue. Four sessions.',
     modules: [
       StarterModule(
         title: 'Read a short passage',
-        summary: 'Practice finding the answer in the text, including when it is not given.',
+        summary:
+            'Practice finding the answer in the text, including when it is not given.',
       ),
       StarterModule(
         title: 'Listen for one detail',
-        summary: 'Practice catching a number, a name, or a reason in a short conversation.',
+        summary:
+            'Practice catching a number, a name, or a reason in a short conversation.',
       ),
       StarterModule(
         title: 'Write one clear paragraph',
@@ -63,7 +68,8 @@ class StarterPaths {
       ),
       StarterModule(
         title: 'Speak from a cue card',
-        summary: 'Practice a one-minute answer with an example from your own life.',
+        summary:
+            'Practice a one-minute answer with an example from your own life.',
       ),
     ],
   );
@@ -71,23 +77,28 @@ class StarterPaths {
   static const codingInterview = StarterPath(
     id: 'coding-interview',
     title: 'Coding interview',
-    blurb: 'Talk through a problem, use a simple structure, and read a short function.',
+    blurb:
+        'Talk through a problem, use a simple structure, and read a short function.',
     modules: [
       StarterModule(
         title: 'Talk through a problem',
-        summary: 'Practice restating the task, naming an example, and saying your first step.',
+        summary:
+            'Practice restating the task, naming an example, and saying your first step.',
       ),
       StarterModule(
         title: 'Arrays and lookup',
-        summary: 'Practice finding a pair or a duplicate with a list and a set.',
+        summary:
+            'Practice finding a pair or a duplicate with a list and a set.',
       ),
       StarterModule(
         title: 'Read a short function',
-        summary: 'Practice saying what a function returns, and which input breaks it.',
+        summary:
+            'Practice saying what a function returns, and which input breaks it.',
       ),
       StarterModule(
         title: 'One practice question',
-        summary: 'Practice a small problem out loud, then check the result with an example.',
+        summary:
+            'Practice a small problem out loud, then check the result with an example.',
       ),
     ],
   );
@@ -99,19 +110,23 @@ class StarterPaths {
     modules: [
       StarterModule(
         title: 'A safe first session',
-        summary: 'Practice a warm-up, a pace you can talk through, and when to stop.',
+        summary:
+            'Practice a warm-up, a pace you can talk through, and when to stop.',
       ),
       StarterModule(
         title: 'Squat and hinge form',
-        summary: 'Practice knees tracking over the toes, a flat back, and a depth you control.',
+        summary:
+            'Practice knees tracking over the toes, a flat back, and a depth you control.',
       ),
       StarterModule(
         title: 'How hard to work',
-        summary: 'Practice leaving one or two reps in reserve instead of training to failure.',
+        summary:
+            'Practice leaving one or two reps in reserve instead of training to failure.',
       ),
       StarterModule(
         title: 'Recovery between sessions',
-        summary: 'Practice sleep, a rest day, and a soreness check before the next session.',
+        summary:
+            'Practice sleep, a rest day, and a soreness check before the next session.',
       ),
     ],
   );
@@ -119,28 +134,38 @@ class StarterPaths {
   static const drawing = StarterPath(
     id: 'drawing',
     title: 'Drawing practice',
-    blurb: 'Edges, simple shapes, light, and a short study from something in the room.',
+    blurb:
+        'Edges, simple shapes, light, and a short study from something in the room.',
     modules: [
       StarterModule(
         title: 'Draw the edges',
-        summary: 'Practice looking at the outline of one object and drawing only that.',
+        summary:
+            'Practice looking at the outline of one object and drawing only that.',
       ),
       StarterModule(
         title: 'Build with simple shapes',
-        summary: 'Practice turning a cup, a hand, or a face into circles, boxes, and cylinders.',
+        summary:
+            'Practice turning a cup, a hand, or a face into circles, boxes, and cylinders.',
       ),
       StarterModule(
         title: 'Light and shadow',
-        summary: 'Practice one light source and three tones: light, middle, and dark.',
+        summary:
+            'Practice one light source and three tones: light, middle, and dark.',
       ),
       StarterModule(
         title: 'A twenty-minute study',
-        summary: 'Practice drawing one object in the room, then noting one thing to redo.',
+        summary:
+            'Practice drawing one object in the room, then noting one thing to redo.',
       ),
     ],
   );
 
-  static const List<StarterPath> packs = [ielts, codingInterview, fitness, drawing];
+  static const List<StarterPath> packs = [
+    ielts,
+    codingInterview,
+    fitness,
+    drawing,
+  ];
 
   /// Packs to offer on Learn. An unmatched goal gets none, so a Scrum Master
   /// path does not sit next to IELTS, fitness, and drawing.
@@ -156,10 +181,14 @@ class StarterPaths {
     final domain = LearningDomains.classify(text);
     final lower = text.toLowerCase();
     if (domain == LearningDomain.language &&
-        (lower.contains('ielts') || lower.contains('english') || lower.contains('toefl'))) {
+        (lower.contains('ielts') ||
+            lower.contains('english') ||
+            lower.contains('toefl'))) {
       return ielts;
     }
-    if (domain == LearningDomain.coding || lower.contains('interview')) return codingInterview;
+    if (domain == LearningDomain.coding || lower.contains('interview')) {
+      return codingInterview;
+    }
     if (domain == LearningDomain.fitness) return fitness;
     if (domain == LearningDomain.art) return drawing;
     return null;

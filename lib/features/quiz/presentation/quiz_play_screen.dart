@@ -8,7 +8,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/error/app_exception.dart';
 import '../../../core/constants/quiz_kind.dart';
-import '../../../core/services/results_banner_cache.dart';
 import '../../../core/constants/scoring_tone.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/services/speech_delivery_metrics.dart';
@@ -24,7 +23,6 @@ import '../../../data/local/repositories/quiz_repository.dart';
 import '../../../data/remote/ai/interview_rubric_scorer.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/app_card.dart';
-import '../../../shared/widgets/quiz_bottom_banner_ad.dart';
 import '../../../shared/widgets/report_issue_button.dart';
 import '../../../data/remote/ai/fill_blank_stem.dart';
 import 'fill_blank_text.dart';
@@ -197,12 +195,6 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
       );
     }
     _speakCurrentQuestionIfNeeded();
-    if (!_voiceInterview && quizKindShowsBottomBanner(session?.quizKind)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        unawaited(ResultsBannerCache.preload(MediaQuery.sizeOf(context).width));
-      });
-    }
   }
 
   /// B2 follow-up — reads the current question aloud once per index, so
@@ -672,14 +664,11 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
 
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final showBottomBanner =
-        !_voiceInterview && quizKindShowsBottomBanner(_session!.quizKind);
 
     final scaffold = Scaffold(
       backgroundColor: _voiceInterview
           ? VoiceInterviewTheme.background
           : (isDark ? const Color(0xFF12121C) : const Color(0xFFF4F1FF)),
-      bottomNavigationBar: showBottomBanner ? const QuizBottomBannerAd() : null,
       appBar: AppBar(
         backgroundColor: _voiceInterview ? Colors.transparent : null,
         elevation: _voiceInterview ? 0 : null,
@@ -708,8 +697,8 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                   ? 'Unflag question'
                   : 'Flag for review',
               icon: Icon(
-                _flaggedIndices.contains(_index) ? Icons.flag : Icons.flag_outlined,
-                color: _flaggedIndices.contains(_index) ? AppTheme.seedColor : null,
+                _flaggedIndices.contains(_index) ? Icons.flag_rounded : Icons.flag_outlined,
+                color: _flaggedIndices.contains(_index) ? Theme.of(context).colorScheme.primary : null,
               ),
               onPressed: _toggleFlag,
             ),
@@ -751,9 +740,9 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                             ColoredBox(color: scheme.surfaceContainerHighest),
                             FractionallySizedBox(
                               widthFactor: progress,
-                              child: const DecoratedBox(
+                              child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  gradient: AppTheme.primaryPurpleGradient,
+                                  gradient: AppTheme.brandGradient(Theme.of(context).colorScheme),
                                 ),
                               ),
                             ),
@@ -791,7 +780,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                         CircularProgressIndicator(
                           value: remaining / _session!.timerSeconds!,
                           strokeWidth: 6,
-                          color: remaining <= 5 ? Colors.red : AppTheme.seedColor,
+                          color: remaining <= 5 ? Colors.red : Theme.of(context).colorScheme.primary,
                         ),
                         Center(
                           child: Text(
@@ -829,7 +818,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               color: (question.type == 'true_false'
-                                      ? AppTheme.accentTeal
+                                      ? Theme.of(context).colorScheme.tertiary
                                       : AppTheme.accentPink)
                                   .withValues(alpha: 0.16),
                               borderRadius: BorderRadius.circular(999),
@@ -842,7 +831,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                                     : l10n.questionTypeFillBlank,
                                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                                       color: question.type == 'true_false'
-                                          ? AppTheme.accentTeal
+                                          ? Theme.of(context).colorScheme.tertiary
                                           : AppTheme.accentPink,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -924,9 +913,9 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                           Builder(
                             builder: (context) {
                               final selected = _selectedIndex == i;
-                              const optionColors = [
-                                AppTheme.seedColor,
-                                AppTheme.accentTeal,
+                              final optionColors = [
+                                Theme.of(context).colorScheme.primary,
+                                Theme.of(context).colorScheme.tertiary,
                                 AppTheme.accentPink,
                                 AppTheme.accentGreen,
                               ];
@@ -1010,10 +999,10 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                     final flaggedIndex = sortedFlags[i];
                     final isCurrent = flaggedIndex == _index;
                     return ActionChip(
-                      avatar: const Icon(Icons.flag, size: 16),
+                      avatar: const Icon(Icons.flag_rounded, size: 16),
                       label: Text('Q${flaggedIndex + 1}'),
                       backgroundColor: isCurrent
-                          ? AppTheme.seedColor.withValues(alpha: 0.16)
+                          ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.16)
                           : null,
                       onPressed: () => _goTo(flaggedIndex),
                     );
@@ -1109,14 +1098,14 @@ class _ExamCountdownBar extends StatelessWidget {
             Icon(
               Icons.timer_outlined,
               size: 18,
-              color: urgent ? Colors.red : const Color(0xFFE67E22),
+              color: urgent ? Colors.red : const Color(0xFFE8710A),
             ),
             const SizedBox(width: 8),
             Text(
               l10n.examMockGlobalTimeLeft(minutes, seconds),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: urgent ? Colors.red : const Color(0xFFE67E22),
+                    color: urgent ? Colors.red : const Color(0xFFE8710A),
                   ),
             ),
           ],
@@ -1127,8 +1116,8 @@ class _ExamCountdownBar extends StatelessWidget {
           child: LinearProgressIndicator(
             value: ratio.clamp(0.0, 1.0),
             minHeight: 6,
-            backgroundColor: const Color(0xFFE67E22).withValues(alpha: 0.15),
-            color: urgent ? Colors.red : const Color(0xFFE67E22),
+            backgroundColor: const Color(0xFFE8710A).withValues(alpha: 0.15),
+            color: urgent ? Colors.red : const Color(0xFFE8710A),
           ),
         ),
       ],

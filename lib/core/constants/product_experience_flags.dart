@@ -3,23 +3,11 @@ abstract final class ProductExperienceFlags {
   /// Exam syllabus % and career readiness % are heuristic — hide until models are trustworthy.
   static const bool showHeuristicGoalPercentages = false;
 
-  /// Home shows one ranked banner (rate limit, provider, chat intro) instead of stacking all.
-  static const bool homeSingleBannerQueue = true;
-
-  /// AI Study Pulse merges into [SessionDirector] on Home — no duplicate card.
-  static const bool collapseAiPulseIntoSessionDirector = true;
-
   /// No full-screen interstitials on Settings or Support (trust surfaces).
   static const bool interstitialOnTrustSurfaces = false;
 
   /// After onboarding, open the offline demo quiz before Home (disabled: learners start on Home/Ask).
   static const bool demoQuizImmediatelyAfterOnboarding = false;
-
-  /// Shell uses Today / Ask / Library / You (see shell routes in app_router.dart).
-  static const bool agenticFourTabShell = true;
-
-  /// Today: next session + daily pick + progress sheet (no carousels / duplicate stats).
-  static const bool minimalTodayHome = true;
 
   /// Cold start lands on Ask with a starter prompt (returning users after splash).
   static const bool openAskAfterColdStart = true;

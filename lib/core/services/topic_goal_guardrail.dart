@@ -15,20 +15,61 @@ class TopicGoalGuardrail {
   /// Related tech stems / synonyms so Python ↔ PyTorch etc. pass without AI.
   static const Map<String, Set<String>> _relatedBuckets = {
     'python': {
-      'python', 'pytorch', 'numpy', 'pandas', 'django', 'flask', 'fastapi',
-      'sklearn', 'scikit', 'tensorflow', 'keras', 'matplotlib', 'scipy',
-      'jupyter', 'pip', 'conda', 'asyncio', 'pytest',
+      'python',
+      'pytorch',
+      'numpy',
+      'pandas',
+      'django',
+      'flask',
+      'fastapi',
+      'sklearn',
+      'scikit',
+      'tensorflow',
+      'keras',
+      'matplotlib',
+      'scipy',
+      'jupyter',
+      'pip',
+      'conda',
+      'asyncio',
+      'pytest',
     },
     'javascript': {
-      'javascript', 'js', 'typescript', 'ts', 'node', 'nodejs', 'react',
-      'vue', 'angular', 'nextjs', 'express', 'npm',
+      'javascript',
+      'js',
+      'typescript',
+      'ts',
+      'node',
+      'nodejs',
+      'react',
+      'vue',
+      'angular',
+      'nextjs',
+      'express',
+      'npm',
     },
     'java': {'java', 'spring', 'jvm', 'kotlin', 'maven', 'gradle', 'jakarta'},
     'flutter': {'flutter', 'dart', 'widget', 'riverpod', 'provider'},
-    'aws': {'aws', 'bedrock', 'lambda', 's3', 'ec2', 'cloudformation', 'sagemaker'},
+    'aws': {
+      'aws',
+      'bedrock',
+      'lambda',
+      's3',
+      'ec2',
+      'cloudformation',
+      'sagemaker',
+    },
     'ml': {
-      'ml', 'machine', 'learning', 'deep', 'neural', 'llm', 'nlp', 'cv',
-      'transformer', 'embedding',
+      'ml',
+      'machine',
+      'learning',
+      'deep',
+      'neural',
+      'llm',
+      'nlp',
+      'cv',
+      'transformer',
+      'embedding',
     },
   };
 
@@ -68,7 +109,8 @@ class TopicGoalGuardrail {
     // Uncertain — ask AI once.
     try {
       final raw = await _llm.completeJson(
-        userPrompt: '''
+        userPrompt:
+            '''
 Decide if this quiz topic fits the learner's study goals.
 Goals: ${corpus.join('; ')}
 Quiz topic: $topic
@@ -92,14 +134,19 @@ Return JSON only: {"related":true|false,"confidence":0.0-1.0,"reason":"short"}
     final cJoined = corpus.map((e) => e.toLowerCase()).join(' ');
     for (final entry in _relatedBuckets.entries) {
       final hitsTopic = entry.value.any((w) => t.contains(w));
-      final hitsGoal = entry.value.any((w) => cJoined.contains(w)) ||
+      final hitsGoal =
+          entry.value.any((w) => cJoined.contains(w)) ||
           cJoined.contains(entry.key);
       if (hitsTopic && hitsGoal) return true;
     }
     // Prefix / stem: python ⊂ pytorch already handled by contains in gate;
     // also check goal token as prefix of topic token.
-    final topicTokens = t.split(RegExp(r'[^a-z0-9]+')).where((w) => w.length >= 3);
-    final goalTokens = cJoined.split(RegExp(r'[^a-z0-9]+')).where((w) => w.length >= 3);
+    final topicTokens = t
+        .split(RegExp(r'[^a-z0-9]+'))
+        .where((w) => w.length >= 3);
+    final goalTokens = cJoined
+        .split(RegExp(r'[^a-z0-9]+'))
+        .where((w) => w.length >= 3);
     for (final gt in goalTokens) {
       for (final tt in topicTokens) {
         if (tt.startsWith(gt) || gt.startsWith(tt)) return true;

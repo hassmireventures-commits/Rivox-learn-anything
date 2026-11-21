@@ -45,7 +45,9 @@ class GoalAgent {
 
     final profile = await learnerRepo.getOrCreateProfile();
     final goals = learnerRepo.goalsOf(profile);
-    final weakTopics = (await learnerRepo.weakTopics(limit: 5)).map((t) => t.topic).toList();
+    final weakTopics = (await learnerRepo.weakTopics(
+      limit: 5,
+    )).map((t) => t.topic).toList();
 
     var goalMode = 'learning';
     var goalContext = '';
@@ -97,14 +99,16 @@ class GoalAgent {
       );
       sw.stop();
       final usage = LastAiUsage.consume();
-      await _ref.read(llmTelemetryProvider).recordCall(
-        providerKey: config.uuid,
-        task: 'goal_agent',
-        latencyMs: sw.elapsedMilliseconds,
-        success: true,
-        promptTokens: usage?.promptTokens ?? 0,
-        completionTokens: usage?.completionTokens ?? 0,
-      );
+      await _ref
+          .read(llmTelemetryProvider)
+          .recordCall(
+            providerKey: config.uuid,
+            task: 'goal_agent',
+            latencyMs: sw.elapsedMilliseconds,
+            success: true,
+            promptTokens: usage?.promptTokens ?? 0,
+            completionTokens: usage?.completionTokens ?? 0,
+          );
 
       await _applyResponse(
         raw: raw,
@@ -119,13 +123,15 @@ class GoalAgent {
       _ref.invalidate(personalizationProvider);
     } catch (e) {
       sw.stop();
-      await _ref.read(llmTelemetryProvider).recordCall(
-        providerKey: config.uuid,
-        task: 'goal_agent',
-        latencyMs: sw.elapsedMilliseconds,
-        success: false,
-        errorKind: e.runtimeType.toString(),
-      );
+      await _ref
+          .read(llmTelemetryProvider)
+          .recordCall(
+            providerKey: config.uuid,
+            task: 'goal_agent',
+            latencyMs: sw.elapsedMilliseconds,
+            success: false,
+            errorKind: e.runtimeType.toString(),
+          );
       rethrow;
     }
   }
@@ -142,12 +148,14 @@ class GoalAgent {
     final modeDesc = switch (goalMode) {
       'exam_prep' =>
         'preparing for an exam${examDate != null ? ' on ${examDate.day}/${examDate.month}/${examDate.year}' : ''}${goalContext.isNotEmpty ? ' ($goalContext)' : ''}',
-      'career' => 'preparing for a new role${goalContext.isNotEmpty ? ': $goalContext' : ''}',
+      'career' =>
+        'preparing for a new role${goalContext.isNotEmpty ? ': $goalContext' : ''}',
       _ => 'learning new topics for general knowledge',
     };
 
     final schema = switch (goalMode) {
-      'exam_prep' => '''
+      'exam_prep' =>
+        '''
 {
   "examTitle": "string - exam name",
   "syllabusUnits": [
@@ -162,7 +170,8 @@ class GoalAgent {
   "nudgeMessages": ["..."],
   "suggestedPaths": [{ "title": "...", "topics": ["..."] }]
 }''',
-      'career' => '''
+      'career' =>
+        '''
 {
   "roleTitle": "string - target role",
   "skills": [
@@ -180,7 +189,8 @@ class GoalAgent {
   "nudgeMessages": ["..."],
   "suggestedPaths": [{ "title": "...", "topics": ["..."] }]
 }''',
-      _ => '''
+      _ =>
+        '''
 {
   "suggestedPaths": [{ "title": "...", "topics": ["..."] }],
   "topicStrengthSeeds": { "topic": 0.3 },
@@ -233,7 +243,9 @@ Rules:
     // Mode-specific persistence
     if (goalMode == 'exam_prep') {
       final examTitle = json['examTitle']?.toString().trim();
-      if (examTitle != null && examTitle.isNotEmpty && profile.goalContext.isEmpty) {
+      if (examTitle != null &&
+          examTitle.isNotEmpty &&
+          profile.goalContext.isEmpty) {
         await learnerRepo.updateProfile(goalContext: examTitle);
       }
 
@@ -241,13 +253,17 @@ Rules:
       var unitCount = 0;
       if (units.isNotEmpty) {
         unitCount = await progressRepo.seedSyllabusFromAgent(
-          title: examTitle?.isNotEmpty == true ? examTitle! : profile.goalContext,
+          title: examTitle?.isNotEmpty == true
+              ? examTitle!
+              : profile.goalContext,
           units: units,
           examDate: profile.examDate,
         );
       } else if (goals.isNotEmpty) {
         await progressRepo.bootstrapSyllabus(
-          title: profile.goalContext.isNotEmpty ? profile.goalContext : 'Exam syllabus',
+          title: profile.goalContext.isNotEmpty
+              ? profile.goalContext
+              : 'Exam syllabus',
           topics: goals,
           examDate: profile.examDate,
           source: 'agent_fallback',
@@ -264,11 +280,16 @@ Rules:
 
       if (profile.examDate != null) {
         final refreshed = await learnerRepo.getOrCreateProfile();
-        await syncExamPlanAndReminders(progress: progressRepo, profile: refreshed);
+        await syncExamPlanAndReminders(
+          progress: progressRepo,
+          profile: refreshed,
+        );
       }
     } else if (goalMode == 'career') {
       final roleTitle = json['roleTitle']?.toString().trim();
-      if (roleTitle != null && roleTitle.isNotEmpty && profile.goalContext.isEmpty) {
+      if (roleTitle != null &&
+          roleTitle.isNotEmpty &&
+          profile.goalContext.isEmpty) {
         await learnerRepo.updateProfile(goalContext: roleTitle);
       }
 
@@ -276,12 +297,16 @@ Rules:
       var skillCount = 0;
       if (skills.isNotEmpty) {
         skillCount = await progressRepo.seedCareerSkillsFromAgent(
-          roleTitle: roleTitle?.isNotEmpty == true ? roleTitle! : profile.goalContext,
+          roleTitle: roleTitle?.isNotEmpty == true
+              ? roleTitle!
+              : profile.goalContext,
           skills: skills,
         );
       } else if (goals.isNotEmpty) {
         await progressRepo.bootstrapCareerSkills(
-          roleTitle: profile.goalContext.isNotEmpty ? profile.goalContext : 'Target role',
+          roleTitle: profile.goalContext.isNotEmpty
+              ? profile.goalContext
+              : 'Target role',
           skills: goals,
         );
         skillCount = goals.length;
@@ -373,7 +398,8 @@ Rules:
 
     await telemetry.emit('goal_agent_seeded', {
       'goalMode': goalMode,
-      'hasSyllabusUnits': goalMode == 'exam_prep' && json['syllabusUnits'] is List,
+      'hasSyllabusUnits':
+          goalMode == 'exam_prep' && json['syllabusUnits'] is List,
       'hasSkills': goalMode == 'career' && json['skills'] is List,
     });
 

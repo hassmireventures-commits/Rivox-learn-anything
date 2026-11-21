@@ -105,7 +105,7 @@ class _PathMapNode extends StatelessWidget {
     final background = done
         ? AppTheme.accentGreen
         : current
-            ? AppTheme.seedColor
+            ? Theme.of(context).colorScheme.primary
             : theme.colorScheme.surfaceContainerHighest;
     final foreground = (done || current) ? Colors.white : theme.colorScheme.onSurfaceVariant;
 
@@ -117,7 +117,7 @@ class _PathMapNode extends StatelessWidget {
         color: background,
         shape: BoxShape.circle,
         border: current
-            ? Border.all(color: AppTheme.seedColor.withValues(alpha: 0.4), width: 4)
+            ? Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4), width: 4)
             : null,
       ),
       child: done

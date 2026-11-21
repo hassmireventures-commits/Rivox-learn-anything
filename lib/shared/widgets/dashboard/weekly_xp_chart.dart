@@ -33,21 +33,27 @@ class WeeklyXpChart extends StatelessWidget {
         decoration: BoxDecoration(
           color: scheme.surface,
           borderRadius: BorderRadius.circular(AppTheme.dashboardCardRadius),
-          border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.6),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'Your last few weeks',
-              style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+              style: textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               leading
                   ? 'This week is your strongest lately ($best XP).'
                   : 'Top week so far: $best XP — you are at ${stats.thisWeekXp}.',
-              style: textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
+              style: textTheme.labelMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 12),
             SizedBox(
@@ -63,7 +69,9 @@ class WeeklyXpChart extends StatelessWidget {
                           value: values[i],
                           max: max,
                           highlight: i == values.length - 1,
-                          label: i == values.length - 1 ? 'Now' : '-${values.length - 1 - i}w',
+                          label: i == values.length - 1
+                              ? 'Now'
+                              : '-${values.length - 1 - i}w',
                         ),
                       ),
                     ),
@@ -107,7 +115,9 @@ class _Bar extends StatelessWidget {
               widthFactor: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: highlight ? AppTheme.seedColor : scheme.primaryContainer,
+                  color: highlight
+                      ? Theme.of(context).colorScheme.primary
+                      : scheme.primaryContainer,
                   borderRadius: BorderRadius.circular(6),
                 ),
               ),

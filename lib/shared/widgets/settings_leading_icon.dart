@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
-
 /// Brand-tinted leading icon matching Home AI brief / reminder styling.
 class SettingsLeadingIcon extends StatelessWidget {
   const SettingsLeadingIcon(this.icon, {super.key, this.color});
@@ -11,7 +9,7 @@ class SettingsLeadingIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = color ?? AppTheme.seedColor;
+    final tint = color ?? Theme.of(context).colorScheme.primary;
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(

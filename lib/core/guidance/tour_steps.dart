@@ -6,7 +6,6 @@ final tourHomeTabKey = GlobalKey();
 final tourAskTabKey = GlobalKey();
 final tourLearnTabKey = GlobalKey();
 final tourYouTabKey = GlobalKey();
-final tourHistoryTabKey = GlobalKey();
 
 class TourStepDefinition {
   const TourStepDefinition({

@@ -48,7 +48,8 @@ class DailyContentItem {
   /// transcript was found" — both render the same (no chapter row).
   final List<VideoChapter>? chapters;
 
-  DailyContentItem copyWithChapters(List<VideoChapter> chapters) => DailyContentItem(
+  DailyContentItem copyWithChapters(List<VideoChapter> chapters) =>
+      DailyContentItem(
         dateKey: dateKey,
         type: type,
         title: title,
@@ -60,15 +61,15 @@ class DailyContentItem {
       );
 
   Map<String, dynamic> toJson() => {
-        'date': dateKey,
-        'type': type,
-        'title': title,
-        'url': url,
-        'summary': summary,
-        'topic': topic,
-        'youtubeVideoId': youtubeVideoId,
-        if (chapters != null) 'chapters': chapters!.map((c) => c.toJson()).toList(),
-      };
+    'date': dateKey,
+    'type': type,
+    'title': title,
+    'url': url,
+    'summary': summary,
+    'topic': topic,
+    'youtubeVideoId': youtubeVideoId,
+    if (chapters != null) 'chapters': chapters!.map((c) => c.toJson()).toList(),
+  };
 
   factory DailyContentItem.fromJson(Map<String, dynamic> json) {
     final chaptersRaw = json['chapters'];
@@ -82,10 +83,10 @@ class DailyContentItem {
       youtubeVideoId: json['youtubeVideoId']?.toString(),
       chapters: chaptersRaw is List
           ? chaptersRaw
-              .whereType<Map>()
-              .map((m) => VideoChapter.fromJson(Map<String, dynamic>.from(m)))
-              .whereType<VideoChapter>()
-              .toList()
+                .whereType<Map>()
+                .map((m) => VideoChapter.fromJson(Map<String, dynamic>.from(m)))
+                .whereType<VideoChapter>()
+                .toList()
           : null,
     );
   }
@@ -116,33 +117,35 @@ class DailyContentPack {
   final List<String> recentVideoIds;
 
   DailyContentPack copyWithVideo(DailyContentItem video) => DailyContentPack(
-        dateKey: dateKey,
-        topic: topic,
-        article: article,
-        video: video,
-        recentArticleUrls: recentArticleUrls,
-        recentVideoIds: recentVideoIds,
-      );
+    dateKey: dateKey,
+    topic: topic,
+    article: article,
+    video: video,
+    recentArticleUrls: recentArticleUrls,
+    recentVideoIds: recentVideoIds,
+  );
 
   bool get isComplete => DailyContentQuality.isPackUsable(this);
 
   List<DailyContentItem> get items => [
-        if (article != null && article!.url.isNotEmpty) article!,
-        if (video != null && video!.url.isNotEmpty) video!,
-      ];
+    if (article != null && article!.url.isNotEmpty) article!,
+    if (video != null && video!.url.isNotEmpty) video!,
+  ];
 
   Map<String, dynamic> toJson() => {
-        'date': dateKey,
-        'topic': topic,
-        'article': article?.toJson(),
-        'video': video?.toJson(),
-        'recentArticleUrls': recentArticleUrls,
-        'recentVideoIds': recentVideoIds,
-      };
+    'date': dateKey,
+    'topic': topic,
+    'article': article?.toJson(),
+    'video': video?.toJson(),
+    'recentArticleUrls': recentArticleUrls,
+    'recentVideoIds': recentVideoIds,
+  };
 
   factory DailyContentPack.fromJson(Map<String, dynamic> json) {
     // Legacy single-item file: { type, url, ... }
-    if (json.containsKey('url') && json.containsKey('type') && !json.containsKey('article')) {
+    if (json.containsKey('url') &&
+        json.containsKey('type') &&
+        !json.containsKey('article')) {
       final item = DailyContentItem.fromJson(json);
       return DailyContentPack(
         dateKey: item.dateKey,
@@ -163,14 +166,21 @@ class DailyContentPack {
     }
     final recentRaw = json['recentArticleUrls'];
     final recentArticleUrls = recentRaw is List
-        ? recentRaw.map((e) => e?.toString() ?? '').where((e) => e.isNotEmpty).toList()
+        ? recentRaw
+              .map((e) => e?.toString() ?? '')
+              .where((e) => e.isNotEmpty)
+              .toList()
         : <String>[];
     final recentVideoRaw = json['recentVideoIds'];
     final recentVideoIds = recentVideoRaw is List
-        ? recentVideoRaw.map((e) => e?.toString() ?? '').where((e) => e.length == 11).toList()
+        ? recentVideoRaw
+              .map((e) => e?.toString() ?? '')
+              .where((e) => e.length == 11)
+              .toList()
         : <String>[];
     return DailyContentPack(
-      dateKey: json['date']?.toString() ?? article?.dateKey ?? video?.dateKey ?? '',
+      dateKey:
+          json['date']?.toString() ?? article?.dateKey ?? video?.dateKey ?? '',
       topic: json['topic']?.toString() ?? article?.topic ?? video?.topic ?? '',
       article: article,
       video: video,
@@ -197,7 +207,8 @@ class DailyContentService {
   final LearnerKnowledgeGraphService knowledgeGraphService;
   final AiRequestPipeline aiPipeline;
   final KnowledgeRepository knowledgeRepository;
-  static final GoalContentValidationAgent _validator = GoalContentValidationAgent();
+  static final GoalContentValidationAgent _validator =
+      GoalContentValidationAgent();
 
   static const _fileName = 'daily_content_v1.json';
   static const _maxAttempts = 4;
@@ -220,7 +231,9 @@ class DailyContentService {
       if (!await file.exists()) return const [];
       final decoded = jsonDecode(await file.readAsString());
       if (decoded is! Map) return const [];
-      final pack = DailyContentPack.fromJson(Map<String, dynamic>.from(decoded));
+      final pack = DailyContentPack.fromJson(
+        Map<String, dynamic>.from(decoded),
+      );
       final topic = pack.topic.trim();
       return topic.isEmpty ? const [] : [topic];
     } catch (_) {
@@ -228,7 +241,8 @@ class DailyContentService {
     }
   }
 
-  Future<({List<String> articleUrls, List<String> videoIds})> _readRecentHistory() async {
+  Future<({List<String> articleUrls, List<String> videoIds})>
+  _readRecentHistory() async {
     try {
       final file = await _file();
       if (!await file.exists()) {
@@ -238,8 +252,13 @@ class DailyContentService {
       if (decoded is! Map) {
         return (articleUrls: const <String>[], videoIds: const <String>[]);
       }
-      final pack = DailyContentPack.fromJson(Map<String, dynamic>.from(decoded));
-      return (articleUrls: pack.recentArticleUrls, videoIds: pack.recentVideoIds);
+      final pack = DailyContentPack.fromJson(
+        Map<String, dynamic>.from(decoded),
+      );
+      return (
+        articleUrls: pack.recentArticleUrls,
+        videoIds: pack.recentVideoIds,
+      );
     } catch (_) {
       return (articleUrls: const <String>[], videoIds: const <String>[]);
     }
@@ -256,7 +275,10 @@ class DailyContentService {
     return updated;
   }
 
-  static List<String> _withRecentVideoId(List<String> existing, String? videoId) {
+  static List<String> _withRecentVideoId(
+    List<String> existing,
+    String? videoId,
+  ) {
     final id = videoId?.trim();
     if (id == null || id.length != 11) return existing;
     final updated = [...existing.where((v) => v != id), id];
@@ -274,7 +296,9 @@ class DailyContentService {
       if (!await file.exists()) return null;
       final decoded = jsonDecode(await file.readAsString());
       if (decoded is! Map) return null;
-      final pack = DailyContentPack.fromJson(Map<String, dynamic>.from(decoded));
+      final pack = DailyContentPack.fromJson(
+        Map<String, dynamic>.from(decoded),
+      );
       if (pack.dateKey != _dateKey(DateTime.now())) return null;
       if (!pack.isComplete) {
         try {
@@ -340,7 +364,10 @@ class DailyContentService {
     if (existing != null) return existing;
 
     final profile = await learnerRepository.getOrCreateProfile();
-    if (!LearnerGoalGuard.hasUsableGoal(profile, learnerRepository: learnerRepository)) {
+    if (!LearnerGoalGuard.hasUsableGoal(
+      profile,
+      learnerRepository: learnerRepository,
+    )) {
       return null;
     }
 
@@ -352,8 +379,10 @@ class DailyContentService {
     final pickedTopic = topicPick.topic;
     if (pickedTopic.isEmpty) return null;
 
-    final graphBlock =
-        knowledgeGraphService.promptBlock(topicPick.snapshot, task: 'daily');
+    final graphBlock = knowledgeGraphService.promptBlock(
+      topicPick.snapshot,
+      task: 'daily',
+    );
 
     final resolver = GoalTopicResolver(llmManager: llmManager);
     final resolved = await resolver.resolve(pickedTopic);
@@ -368,10 +397,12 @@ class DailyContentService {
     );
     final contentTopic = practiceTopic ?? resolvedTopic;
 
-    final enabledSources =
-        await knowledgeRepository.enabledSourceUuids(profile.goalMode);
-    final sourceTypes =
-        await knowledgeRepository.enabledSourceTypes(profile.goalMode);
+    final enabledSources = await knowledgeRepository.enabledSourceUuids(
+      profile.goalMode,
+    );
+    final sourceTypes = await knowledgeRepository.enabledSourceTypes(
+      profile.goalMode,
+    );
     final ragFuture = aiPipeline.buildRag(
       AiRequestContext(
         task: 'daily',
@@ -383,16 +414,14 @@ class DailyContentService {
         generationMode: enabledSources.isNotEmpty ? 'grounded' : null,
       ),
     );
-    final openFuture = practiceTopic == null && !resolutionBlock.contains('OPEN KNOWLEDGE')
+    final openFuture =
+        practiceTopic == null && !resolutionBlock.contains('OPEN KNOWLEDGE')
         ? OpenKnowledgeService()
-            .gatherPromptContext(resolvedTopic)
-            .timeout(const Duration(seconds: 6), onTimeout: () => '')
-            .catchError((_) => '')
+              .gatherPromptContext(resolvedTopic)
+              .timeout(const Duration(seconds: 6), onTimeout: () => '')
+              .catchError((_) => '')
         : Future<String>.value('');
-    final contextParts = await Future.wait<Object>([
-      ragFuture,
-      openFuture,
-    ]);
+    final contextParts = await Future.wait<Object>([ragFuture, openFuture]);
     final rag = contextParts[0];
     final openBlock = contextParts[1] as String;
     resolutionBlock = [
@@ -478,7 +507,8 @@ class DailyContentService {
       recentArticleUrls: _withRecentUrl(recentArticleUrls, article.url),
       recentVideoIds: _withRecentVideoId(
         recentVideoIds,
-        video.youtubeVideoId ?? ResourceLinkValidator.extractYouTubeId(video.url),
+        video.youtubeVideoId ??
+            ResourceLinkValidator.extractYouTubeId(video.url),
       ),
     );
     await _persist(pack);
@@ -525,7 +555,8 @@ class DailyContentService {
             if (!DailyContentQuality.isArticleUsable(item)) continue;
           }
           if (type == 'video') {
-            final vid = item.youtubeVideoId ??
+            final vid =
+                item.youtubeVideoId ??
                 ResourceLinkValidator.extractYouTubeId(item.url);
             if (vid != null && avoidVideoIds.contains(vid)) {
               avoidVideoIds.add(vid);
@@ -678,7 +709,9 @@ Rules:
 
       if (type == 'article' && SkillArticles.isPracticeTopic(topic)) {
         final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
-        if (host.contains('wikipedia') || host.contains('wikihow') || host.contains('britannica')) {
+        if (host.contains('wikipedia') ||
+            host.contains('wikihow') ||
+            host.contains('britannica')) {
           return null;
         }
       }
@@ -691,8 +724,9 @@ Rules:
       );
       if (!accepted.ok) return null;
 
-      final resolvedTitle =
-          (title != null && title.isNotEmpty) ? title : accepted.title;
+      final resolvedTitle = (title != null && title.isNotEmpty)
+          ? title
+          : accepted.title;
       if (type == 'article') {
         if (summary.length < 20) return null;
         final host = Uri.tryParse(accepted.url)?.host.toLowerCase() ?? '';
@@ -709,7 +743,8 @@ Rules:
       }
 
       if (type == 'video' &&
-          (accepted.youtubeVideoId == null || accepted.youtubeVideoId!.isEmpty)) {
+          (accepted.youtubeVideoId == null ||
+              accepted.youtubeVideoId!.isEmpty)) {
         return _searchOnlyVideoItem(
           dateKey: dateKey,
           topic: topic,
@@ -753,13 +788,14 @@ Rules:
   }
 
   static bool _isStaleExamOverview(DailyContentPack pack) {
-    final aboutSkill = SkillArticles.isPracticeTopic(pack.topic) ||
+    final aboutSkill =
+        SkillArticles.isPracticeTopic(pack.topic) ||
         SkillArticles.isPracticeTopic(pack.article?.topic ?? '');
     if (!aboutSkill) return false;
-    final host = Uri.tryParse(pack.article?.url ?? '')?.host.toLowerCase() ?? '';
+    final host =
+        Uri.tryParse(pack.article?.url ?? '')?.host.toLowerCase() ?? '';
     return host.contains('wikipedia') ||
         host.contains('wikihow') ||
         host.contains('britannica');
   }
-
 }

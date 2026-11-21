@@ -59,9 +59,13 @@ final calendarDayKeyProvider = StateProvider<String>((ref) => calendarDayKey());
 /// Bumped on pull-to-refresh so banner/native ad widgets remount and reload.
 final adRefreshEpochProvider = StateProvider<int>((ref) => 0);
 
-final isarServiceProvider = Provider<IsarService>((ref) => IsarService.instance);
+final isarServiceProvider = Provider<IsarService>(
+  (ref) => IsarService.instance,
+);
 
-final secureKeyStorageProvider = Provider<SecureKeyStorage>((ref) => SecureKeyStorage());
+final secureKeyStorageProvider = Provider<SecureKeyStorage>(
+  (ref) => SecureKeyStorage(),
+);
 
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
   return ProfileRepository(ref.watch(isarServiceProvider));
@@ -103,8 +107,10 @@ final chatServiceProvider = Provider<ChatService>((ref) {
   );
 });
 
-final flashcardsDueCountProvider =
-    FutureProvider.family<int, String>((ref, goalMode) async {
+final flashcardsDueCountProvider = FutureProvider.family<int, String>((
+  ref,
+  goalMode,
+) async {
   return ref.watch(flashcardRepositoryProvider).countDue(goalMode);
 });
 
@@ -120,10 +126,15 @@ final telemetryServiceProvider = Provider<TelemetryService>((ref) {
   return TelemetryService(ref.watch(isarServiceProvider));
 });
 
-final circuitBreakerProvider = Provider<CircuitBreaker>((ref) => CircuitBreaker());
+final circuitBreakerProvider = Provider<CircuitBreaker>(
+  (ref) => CircuitBreaker(),
+);
 
 final healthMonitorProvider = Provider<HealthMonitor>((ref) {
-  return HealthMonitor(ref.watch(isarServiceProvider), ref.watch(circuitBreakerProvider));
+  return HealthMonitor(
+    ref.watch(isarServiceProvider),
+    ref.watch(circuitBreakerProvider),
+  );
 });
 
 final usageTrackerProvider = Provider<UsageTracker>((ref) {
@@ -152,23 +163,27 @@ final recommendationEngineProvider = Provider<RecommendationEngine>((ref) {
 });
 
 final vectorStoreProvider = Provider<KnowledgeVectorStore>((ref) {
-  return KnowledgeVectorStore(ref.watch(isarServiceProvider), semantic: SemanticIndex());
-});
-
-final learnerKnowledgeGraphServiceProvider = Provider<LearnerKnowledgeGraphService>((ref) {
-  return LearnerKnowledgeGraphService(
-    learnerRepository: ref.watch(learnerRepositoryProvider),
-    knowledgeRepository: ref.watch(knowledgeRepositoryProvider),
-    quizRepository: ref.watch(quizRepositoryProvider),
-    vectorStore: ref.watch(vectorStoreProvider),
-    validationAgent: GoalContentValidationAgent(llmManager: ref.watch(llmManagerProvider)),
+  return KnowledgeVectorStore(
+    ref.watch(isarServiceProvider),
+    semantic: SemanticIndex(),
   );
 });
+
+final learnerKnowledgeGraphServiceProvider =
+    Provider<LearnerKnowledgeGraphService>((ref) {
+      return LearnerKnowledgeGraphService(
+        learnerRepository: ref.watch(learnerRepositoryProvider),
+        knowledgeRepository: ref.watch(knowledgeRepositoryProvider),
+        quizRepository: ref.watch(quizRepositoryProvider),
+        vectorStore: ref.watch(vectorStoreProvider),
+        validationAgent: GoalContentValidationAgent(
+          llmManager: ref.watch(llmManagerProvider),
+        ),
+      );
+    });
 
 final llmManagerProvider = Provider<LlmManager>((ref) {
-  return LlmManager(
-    providerRepository: ref.watch(providerRepositoryProvider),
-  );
+  return LlmManager(providerRepository: ref.watch(providerRepositoryProvider));
 });
 
 final aiEngineModeProvider = FutureProvider<AiEngineMode?>((ref) async {
@@ -197,10 +212,10 @@ final learningOrchestratorProvider = Provider<LearningOrchestrator>((ref) {
 
 final generationJobServiceProvider =
     ChangeNotifierProvider<GenerationJobService>((ref) {
-  return GenerationJobService(
-    orchestrator: ref.watch(learningOrchestratorProvider),
-  );
-});
+      return GenerationJobService(
+        orchestrator: ref.watch(learningOrchestratorProvider),
+      );
+    });
 
 final builtInQuotaProvider = FutureProvider((ref) async {
   ref.watch(generationJobServiceProvider);
@@ -216,12 +231,13 @@ final anonAnalyticsSyncProvider = Provider<AnonAnalyticsSync>((ref) {
   );
 });
 
-final uiPersonalizationControllerProvider = Provider<UiPersonalizationController>((ref) {
-  return UiPersonalizationController(
-    ref.watch(learnerRepositoryProvider),
-    ref.watch(goalProgressRepositoryProvider),
-  );
-});
+final uiPersonalizationControllerProvider =
+    Provider<UiPersonalizationController>((ref) {
+      return UiPersonalizationController(
+        ref.watch(learnerRepositoryProvider),
+        ref.watch(goalProgressRepositoryProvider),
+      );
+    });
 
 final profileProvider = FutureProvider<UserProfile?>((ref) async {
   return ref.watch(profileRepositoryProvider).getProfile();
@@ -235,7 +251,9 @@ final learnerProfileProvider = FutureProvider<LearnerProfile>((ref) async {
   return ref.watch(learnerRepositoryProvider).getOrCreateProfile();
 });
 
-final personalizationProvider = FutureProvider<UiPersonalizationState>((ref) async {
+final personalizationProvider = FutureProvider<UiPersonalizationState>((
+  ref,
+) async {
   final health = ref.watch(healthMonitorProvider);
   final controller = ref.watch(uiPersonalizationControllerProvider);
   final learnerRepo = ref.watch(learnerRepositoryProvider);
@@ -269,11 +287,6 @@ final localeProvider = Provider<Locale>((ref) {
   return localeFromCode(settings?.language ?? SupportedLanguages.defaultCode);
 });
 
-final preferredAiLanguageProvider = Provider<String>((ref) {
-  final settings = ref.watch(settingsProvider).asData?.value;
-  return aiLanguageName(settings?.language ?? SupportedLanguages.defaultCode);
-});
-
 final themeModeProvider = Provider<ThemeMode>((ref) {
   final settings = ref.watch(settingsProvider).asData?.value;
   return switch (settings?.themeMode) {
@@ -283,30 +296,18 @@ final themeModeProvider = Provider<ThemeMode>((ref) {
   };
 });
 
-final contentDensityProvider = Provider<ContentDensity>((ref) {
-  final personalization = ref.watch(personalizationProvider).asData?.value;
-  return personalization?.density ?? ContentDensity.comfortable;
-});
-
 final aiProvidersProvider = FutureProvider<List<AiProviderConfig>>((ref) async {
   return ref.watch(providerRepositoryProvider).getAll();
 });
 
-final defaultAiProviderProvider = FutureProvider<AiProviderConfig?>((ref) async {
+final defaultAiProviderProvider = FutureProvider<AiProviderConfig?>((
+  ref,
+) async {
   return ref.watch(providerRepositoryProvider).getDefault();
 });
 
 final dashboardStatsProvider = FutureProvider<DashboardStats>((ref) async {
   return ref.watch(statsRepositoryProvider).getDashboardStats();
-});
-
-final playerIdProvider = FutureProvider<String>((ref) async {
-  final storage = ref.watch(secureKeyStorageProvider);
-  final existing = await storage.getPlayerId();
-  if (existing != null && existing.isNotEmpty) return existing;
-  final id = DateTime.now().microsecondsSinceEpoch.toString();
-  await storage.savePlayerId(id);
-  return id;
 });
 
 final nextDecisionProvider = FutureProvider<OrchestratorDecision>((ref) async {
@@ -349,7 +350,9 @@ final quizOfTheDayServiceProvider = Provider<QuizOfTheDayService>((ref) {
   );
 });
 
-final todaysDailyQuizOfferProvider = FutureProvider<DailyQuizOffer>((ref) async {
+final todaysDailyQuizOfferProvider = FutureProvider<DailyQuizOffer>((
+  ref,
+) async {
   ref.watch(calendarDayKeyProvider);
   return ref.watch(quizOfTheDayServiceProvider).loadOffer();
 });
@@ -361,7 +364,9 @@ final todaysDailyQuizProvider = FutureProvider<QuizSession?>((ref) async {
 });
 
 final whisperSttServiceProvider = Provider<WhisperSttService>((ref) {
-  final service = WhisperSttService(secureStorage: ref.watch(secureKeyStorageProvider));
+  final service = WhisperSttService(
+    secureStorage: ref.watch(secureKeyStorageProvider),
+  );
   ref.onDispose(service.dispose);
   return service;
 });
@@ -374,7 +379,7 @@ final interviewTtsServiceProvider = Provider<InterviewTtsService>((ref) {
 
 final articleBookmarkStoreProvider =
     ChangeNotifierProvider<ArticleBookmarkStore>((ref) {
-  final store = ArticleBookmarkStore.instance;
-  ref.onDispose(() {});
-  return store;
-});
+      final store = ArticleBookmarkStore.instance;
+      ref.onDispose(() {});
+      return store;
+    });

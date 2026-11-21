@@ -2,10 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'guidance_preferences_store.dart';
 
-final guidancePreferencesProvider = FutureProvider<GuidancePreferences>((ref) async {
-  return GuidancePreferencesStore.instance.load();
-});
-
 class GuidanceController extends Notifier<GuidancePreferences> {
   int _loadEpoch = 0;
 
@@ -52,10 +48,7 @@ class GuidanceController extends Notifier<GuidancePreferences> {
 
   Future<void> resetWalkthrough() async {
     await _commit(
-      state.copyWith(
-        clearWalkthroughCompletedAt: true,
-        walkthroughVersion: 0,
-      ),
+      state.copyWith(clearWalkthroughCompletedAt: true, walkthroughVersion: 0),
     );
   }
 
@@ -76,7 +69,9 @@ class GuidanceController extends Notifier<GuidancePreferences> {
 
   Future<void> markOnboardingDemoQuizCompleted() async {
     if (state.onboardingDemoQuizCompletedAt != null) return;
-    await _commit(state.copyWith(onboardingDemoQuizCompletedAt: DateTime.now()));
+    await _commit(
+      state.copyWith(onboardingDemoQuizCompletedAt: DateTime.now()),
+    );
   }
 
   /// Full app reset → welcome should offer the demo quiz again.
@@ -87,4 +82,6 @@ class GuidanceController extends Notifier<GuidancePreferences> {
 }
 
 final guidanceControllerProvider =
-    NotifierProvider<GuidanceController, GuidancePreferences>(GuidanceController.new);
+    NotifierProvider<GuidanceController, GuidancePreferences>(
+      GuidanceController.new,
+    );

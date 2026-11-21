@@ -99,8 +99,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     return Scaffold(
       body: Container(
         width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: AppTheme.primaryPurpleGradient,
+        decoration: BoxDecoration(
+          gradient: AppTheme.brandGradient(Theme.of(context).colorScheme),
         ),
         child: Padding(
           padding: EdgeInsets.only(top: topInset),

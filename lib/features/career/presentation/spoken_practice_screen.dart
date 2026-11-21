@@ -78,6 +78,7 @@ class _SpokenPracticeScreenState extends ConsumerState<SpokenPracticeScreen>
         onUpload: () async {
           final mode =
               (await ref.read(learnerRepositoryProvider).getOrCreateProfile()).goalMode;
+          if (!context.mounted) return;
           await context.push('/library?goal=$mode');
           if (mounted) await _load();
         },

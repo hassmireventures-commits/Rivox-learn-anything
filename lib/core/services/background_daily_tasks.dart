@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../../core/services/learning_fact_refresh.dart';
+import '../../core/services/learning_news_refresh.dart';
+
 import '../../core/ai_platform/ai_audit_log.dart';
 import '../../core/ai_platform/ai_consent_gate.dart';
 import '../../core/ai_platform/ai_request_pipeline.dart';
@@ -38,6 +41,7 @@ class BackgroundDailyTasks {
   static const dailyQuizTask = 'dailyQuizTask';
   static const dailyContentTask = 'dailyContentTask';
   static const quotaRestoreTask = 'quotaRestoreTask';
+  static const learningNewsTask = 'learningNewsTask';
 
   static Future<void> register() async {
     await Workmanager().initialize(callbackDispatcher);
@@ -53,6 +57,15 @@ class BackgroundDailyTasks {
       dailyContentTask,
       dailyContentTask,
       frequency: const Duration(hours: 24),
+      constraints: network,
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+    );
+    // News is time-sensitive, so it is checked every few hours (once a day at most
+    // is sent; see sendLearningNewsIfDue).
+    await Workmanager().registerPeriodicTask(
+      learningNewsTask,
+      learningNewsTask,
+      frequency: const Duration(hours: 3),
       constraints: network,
       existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
     );
@@ -105,6 +118,15 @@ void callbackDispatcher() {
         );
       }
 
+      if (taskName == BackgroundDailyTasks.dailyContentTask ||
+          taskName == Workmanager.iOSBackgroundTask) {
+        await refreshLearningFacts();
+      }
+
+      if (taskName == BackgroundDailyTasks.learningNewsTask) {
+        await sendLearningNewsIfDue();
+      }
+
       if (taskName == BackgroundDailyTasks.quotaRestoreTask) {
         await BuiltInAiQuota.instance.restoreIfExpired();
       }
@@ -113,6 +135,7 @@ void callbackDispatcher() {
       if (taskName != BackgroundDailyTasks.dailyQuizTask &&
           taskName != BackgroundDailyTasks.dailyContentTask &&
           taskName != BackgroundDailyTasks.quotaRestoreTask &&
+          taskName != BackgroundDailyTasks.learningNewsTask &&
           taskName != Workmanager.iOSBackgroundTask) {
         await _runDailyQuiz(
           isar: isar,
@@ -155,7 +178,10 @@ Future<void> _runDailyQuiz({
       auditLog: audit,
       consentGate: consent,
       firewall: const PromptFirewall(),
-      ragBuilder: RagContextBuilder(vectorStore: vectorStore, consentGate: consent),
+      ragBuilder: RagContextBuilder(
+        vectorStore: vectorStore,
+        consentGate: consent,
+      ),
     );
     final usage = UsageTracker(isar);
     await usage.init();
@@ -196,6 +222,11 @@ Future<void> _runDailyQuiz({
       learnerRepository: learnerRepo,
       orchestrator: orchestrator,
     );
+    // Keep a few quizzes written ahead (different topics), whatever happens
+    // below, so the next days are ready even when generation is slow later.
+    try {
+      await qotd.topUpPool();
+    } catch (_) {}
     // First daily quiz only. Extra frequency slots wait for an in-app Generate tap.
     if (await qotd.hasAnyDailyQuizToday()) return;
     final id = await qotd.ensureTodaysQuiz();
@@ -220,7 +251,10 @@ Future<void> _runDailyContent({
       auditLog: audit,
       consentGate: consent,
       firewall: const PromptFirewall(),
-      ragBuilder: RagContextBuilder(vectorStore: vectorStore, consentGate: consent),
+      ragBuilder: RagContextBuilder(
+        vectorStore: vectorStore,
+        consentGate: consent,
+      ),
     );
     final knowledgeGraph = LearnerKnowledgeGraphService(
       learnerRepository: learnerRepo,
@@ -239,7 +273,9 @@ Future<void> _runDailyContent({
     );
     final hadPack = await service.findTodaysPack();
     final pack = await service.ensureTodaysContent();
-    if (pack != null && hadPack == null && !await DailyContentScheduler.alreadyHandledToday()) {
+    if (pack != null &&
+        hadPack == null &&
+        !await DailyContentScheduler.alreadyHandledToday()) {
       await NotificationService.instance.notifyDailyContentReady(pack: pack);
       await DailyContentScheduler.markNotifiedTodayStatic();
     }

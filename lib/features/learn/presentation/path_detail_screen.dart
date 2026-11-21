@@ -22,7 +22,6 @@ import '../../../core/layout/responsive_layout.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/locale/l10n_helpers.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../data/local/models/learning_path.dart';
 import '../../../data/local/path_steps_storage.dart';
 import '../../../data/local/repositories/learner_repository.dart';
@@ -415,7 +414,7 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                       styleSheet: MarkdownStyleSheet.fromTheme(sheetTheme).copyWith(
                         h1: sheetTheme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.seedColor,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                         h2: sheetTheme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w700,
@@ -434,7 +433,7 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                         ),
                         blockquoteDecoration: BoxDecoration(
                           border: Border(
-                            left: BorderSide(color: AppTheme.seedColor, width: 3),
+                            left: BorderSide(color: Theme.of(context).colorScheme.primary, width: 3),
                           ),
                         ),
                       ),
@@ -510,7 +509,7 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
           return Scaffold(
             body: Center(
               child: CircularProgressIndicator(
-                color: AppTheme.seedColor,
+                color: Theme.of(context).colorScheme.primary,
               ),
             ),
           );
@@ -532,7 +531,7 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
               return Scaffold(
                 appBar: AppBar(title: Text(path.title)),
                 body: const Center(
-                  child: CircularProgressIndicator(color: AppTheme.seedColor),
+                  child: CircularProgressIndicator(),
                 ),
               );
             }
@@ -644,7 +643,6 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                               value: steps.isEmpty ? 0 : path.currentIndex / steps.length,
                               backgroundColor:
                                   Theme.of(context).colorScheme.surfaceContainerHighest,
-                              valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.seedColor),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             const SizedBox(height: 4),
@@ -660,7 +658,7 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                       SizedBox(height: layout.sectionGap),
                       if (path.status == 'completed') ...[
                         AppCard(
-                          color: AppTheme.seedColor.withValues(alpha: 0.08),
+                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -746,7 +744,7 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                                         : l10n.pathModuleLocked,
                                   ),
                                   trailing: IconButton(
-                                    icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                                    icon: Icon(expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded),
                                     onPressed: () {
                                       if (!unlocked) {
                                         ScaffoldMessenger.of(context).showSnackBar(

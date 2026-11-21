@@ -22,6 +22,7 @@ import '../../../core/services/agentic/learning_plan_editor.dart';
 import '../../../core/services/agentic/skill_matrix_editor.dart';
 import '../../../core/services/agentic/syllabus_editor.dart';
 import '../../../core/services/agentic/proposed_action_runner.dart';
+import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/locale/locale_utils.dart';
 import '../../../core/services/built_in_whisper_config.dart';
 import '../../../core/services/interview_tts_service.dart';
@@ -41,6 +42,7 @@ import '../../../data/remote/ai/chat_service.dart';
 import '../../../data/remote/ai/quiz_fix_request.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/built_in_chat_quota_dialog.dart';
+import '../../../shared/widgets/dashboard/geometric_wavy_header.dart';
 import 'chat_action_chip.dart';
 import 'chat_generation_status.dart';
 import 'chat_inline_quiz_card.dart';
@@ -958,20 +960,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
     });
 
+    // Same top bar as Today / Path / You, title only, so the thread keeps the
+    // vertical space.
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const _ChatAvatar(radius: 14),
-            const SizedBox(width: 10),
-            const Text('Chat'),
-          ],
-        ),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
+      body: Column(
+        children: [
+          GeometricWavyHeader(title: context.l10n.navAsk),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: Column(
+                children: [
             if (_chatQuotaLabel != null)
               Container(
                 width: double.infinity,
@@ -1064,8 +1063,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 _attachmentLabel = null;
               }),
             ),
-          ],
-        ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

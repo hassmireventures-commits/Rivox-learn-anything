@@ -32,9 +32,9 @@ Future<bool> confirmAndLaunchExternalUrl(
   final canLaunch = await canLaunchUrl(url);
   if (!canLaunch) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.externalLinkFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.externalLinkFailed)));
     }
     return false;
   }

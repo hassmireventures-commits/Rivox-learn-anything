@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/app_providers.dart';
 import 'ai_readiness_service.dart';
 import 'ai_study_pulse_service.dart';
+import 'topic_goal_relevance.dart';
 
 enum AiProviderCheckStatus {
   connecting,
@@ -82,7 +83,9 @@ class AiStatusNotifier extends Notifier<AiProviderStatusState>
         lastChecked: DateTime.now(),
       );
     });
-    return const AiProviderStatusState(status: AiProviderCheckStatus.connecting);
+    return const AiProviderStatusState(
+      status: AiProviderCheckStatus.connecting,
+    );
   }
 
   Future<void> checkNow() => _runCheck(isManual: true);
@@ -99,7 +102,10 @@ class AiStatusNotifier extends Notifier<AiProviderStatusState>
     if (!ref.mounted) return;
     if (isManual) {
       _readiness().invalidateCache();
-      state = state.copyWith(status: AiProviderCheckStatus.connecting, detail: null);
+      state = state.copyWith(
+        status: AiProviderCheckStatus.connecting,
+        detail: null,
+      );
     }
 
     final result = await _readiness().evaluate(forceRefresh: isManual);
@@ -139,7 +145,8 @@ class AiStatusNotifier extends Notifier<AiProviderStatusState>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
       _timer?.cancel();
       _timer = null;
     } else if (state == AppLifecycleState.resumed) {
@@ -153,20 +160,14 @@ class AiStatusNotifier extends Notifier<AiProviderStatusState>
 }
 
 final aiStatusProvider =
-    NotifierProvider<AiStatusNotifier, AiProviderStatusState>(AiStatusNotifier.new);
-
-final aiReadinessServiceProvider = Provider<AiReadinessService>((ref) {
-  return AiReadinessService(
-    providerRepository: ref.watch(providerRepositoryProvider),
-    usageTracker: ref.watch(usageTrackerProvider),
-    circuitBreaker: ref.watch(circuitBreakerProvider),
-  );
-});
+    NotifierProvider<AiStatusNotifier, AiProviderStatusState>(
+      AiStatusNotifier.new,
+    );
 
 final aiStudyPulseProvider =
     AsyncNotifierProvider<AiStudyPulseNotifier, AiStudyPulseResult>(
-  AiStudyPulseNotifier.new,
-);
+      AiStudyPulseNotifier.new,
+    );
 
 class AiStudyPulseNotifier extends AsyncNotifier<AiStudyPulseResult> {
   @override
@@ -187,11 +188,23 @@ class AiStudyPulseNotifier extends AsyncNotifier<AiStudyPulseResult> {
     final service = AiStudyPulseService(
       llmManager: ref.read(llmManagerProvider),
     );
+    // Only topics that belong to the current goal: weak topics span everything
+    // the learner ever practised, so an old subject must not steer the note.
+    bool onGoal(String t) =>
+        TopicGoalRelevanceGate.evaluate(
+          topic: t,
+          goalLabel: personalization.goalContextLabel,
+          goalTopics: personalization.primaryTopics,
+        ).level !=
+        TopicGoalRelevance.offGoal;
     return service.load(
       goalMode: personalization.goalMode,
       goalLabel: personalization.goalContextLabel,
-      weakTopics: personalization.weakTopics,
-      focusTitles: personalization.focusTitles,
+      weakTopics: personalization.weakTopics.where(onGoal).toList(),
+      focusTitles: [
+        ...personalization.primaryTopics,
+        ...personalization.focusTitles.where(onGoal),
+      ],
       forceRefresh: forceRefresh,
     );
   }

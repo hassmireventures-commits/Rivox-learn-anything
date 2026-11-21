@@ -1954,4 +1954,32 @@ class AppLocalizationsTe extends AppLocalizations {
   String flashcardsCreatedSnackbar(int count) => '${count} flashcards created';
   @override
   String get libraryGenerateFlashcards => 'Generate flashcards from my library';
+  @override
+  String get settingsPaletteTitle => 'Colour palette';
+  @override
+  String get settingsPaletteHint => 'Changes the app colours, in light and dark.';
+  @override
+  String get paletteIndigo => 'Indigo';
+  @override
+  String get paletteBlue => 'Blue';
+  @override
+  String get paletteSky => 'Sky';
+  @override
+  String get paletteViolet => 'Violet';
+  @override
+  String get paletteFuchsia => 'Fuchsia';
+  @override
+  String get paletteTeal => 'Teal';
+
+  @override
+  String get paletteGraphite => 'Graphite';
+
+  @override
+  String get homeNotifications => 'Notifications';
+
+  @override
+  String get homeOpenPath => 'Open your learning path';
+
+  @override
+  String get homeViewAll => 'View all';
 }

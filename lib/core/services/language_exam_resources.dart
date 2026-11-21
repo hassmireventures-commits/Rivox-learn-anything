@@ -92,8 +92,9 @@ class LanguageExamResources {
     ),
   ];
 
-  static List<({String url, String title, String summary})> articlesFor(String topic) =>
-      ieltsArticles;
+  static List<({String url, String title, String summary})> articlesFor(
+    String topic,
+  ) => ieltsArticles;
 
   /// Next unseen article. Wraps to the basics page when every URL was recent.
   static ({String url, String title, String summary}) nextArticle(

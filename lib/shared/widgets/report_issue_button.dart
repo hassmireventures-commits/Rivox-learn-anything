@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/quiz_kind.dart';
 import '../../core/providers/app_providers.dart';
-import '../../core/theme/app_theme.dart';
 
 /// Asks what is wrong, then the caller applies a fix from that note.
 class ReportIssueButton extends StatelessWidget {
@@ -74,7 +73,8 @@ class _ReportDialogState extends State<_ReportDialog> {
         maxLines: 5,
         textInputAction: TextInputAction.done,
         decoration: const InputDecoration(
-          hintText: 'Wrong topic, bad video, missing passage, unclear question…',
+          hintText:
+              'Wrong topic, bad video, missing passage, unclear question…',
         ),
       ),
       actions: [
@@ -88,7 +88,9 @@ class _ReportDialogState extends State<_ReportDialog> {
             if (note.isEmpty) return;
             Navigator.pop(context, note);
           },
-          style: FilledButton.styleFrom(backgroundColor: AppTheme.seedColor),
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+          ),
           child: const Text('Fix this'),
         ),
       ],

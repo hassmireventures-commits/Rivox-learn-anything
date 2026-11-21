@@ -29,7 +29,9 @@ sealed class AppException implements Exception {
 }
 
 class InvalidApiKeyException extends AppException {
-  const InvalidApiKeyException([super.message = 'Invalid API key. Check your provider settings.']);
+  const InvalidApiKeyException([
+    super.message = 'Invalid API key. Check your provider settings.',
+  ]);
 }
 
 class NoInternetException extends AppException {
@@ -37,7 +39,9 @@ class NoInternetException extends AppException {
 }
 
 class ProviderUnavailableException extends AppException {
-  const ProviderUnavailableException([super.message = 'AI provider is unavailable.']);
+  const ProviderUnavailableException([
+    super.message = 'AI provider is unavailable.',
+  ]);
 }
 
 class RateLimitException extends AppException {
@@ -65,19 +69,21 @@ class InvalidJsonException extends AppException {
 }
 
 class GenerationTimeoutException extends AppException {
-  const GenerationTimeoutException([super.message = 'Quiz generation timed out.']);
+  const GenerationTimeoutException([
+    super.message = 'Quiz generation timed out.',
+  ]);
 
   factory GenerationTimeoutException.forTask(String task) {
     return switch (task) {
       'path' || 'path_generation' => const GenerationTimeoutException(
-          'Learning path generation timed out. Check your connection and try again.',
-        ),
+        'Learning path generation timed out. Check your connection and try again.',
+      ),
       'quiz' || 'quiz_generation' => const GenerationTimeoutException(
-          'Quiz generation timed out. Check your connection and try again.',
-        ),
+        'Quiz generation timed out. Check your connection and try again.',
+      ),
       _ => const GenerationTimeoutException(
-          'AI generation timed out. Check your connection and try again.',
-        ),
+        'AI generation timed out. Check your connection and try again.',
+      ),
     };
   }
 }
@@ -87,7 +93,9 @@ class RoomExpiredException extends AppException {
 }
 
 class RoomFullException extends AppException {
-  const RoomFullException([super.message = 'This quiz room is no longer accepting players.']);
+  const RoomFullException([
+    super.message = 'This quiz room is no longer accepting players.',
+  ]);
 }
 
 class NotFoundException extends AppException {
@@ -104,13 +112,15 @@ class UnknownException extends AppException {
 
 class ActivePathExistsException extends AppException {
   const ActivePathExistsException([
-    super.message = 'You already have an active learning path. Finish it before creating a new one.',
+    super.message =
+        'You already have an active learning path. Finish it before creating a new one.',
   ]);
 }
 
 class NoProviderConfiguredException extends AppException {
   const NoProviderConfiguredException([
-    super.message = 'No AI provider configured. Add one in Settings → AI Providers.',
+    super.message =
+        'No AI provider configured. Add one in Settings → AI Providers.',
   ]);
 }
 
@@ -120,7 +130,8 @@ class TopicNotAllowedException extends AppException {
 
 class TokenBudgetExceededException extends AppException {
   const TokenBudgetExceededException([
-    super.message = 'Daily AI token limit reached. Try again tomorrow or switch to economy mode in Settings.',
+    super.message =
+        'Daily AI token limit reached. Try again tomorrow or switch to economy mode in Settings.',
   ]);
 }
 
@@ -143,8 +154,7 @@ class BuiltInChatQuotaExceededException extends AppException {
 
 /// Typed library/upload failures mapped to l10n in the UI.
 class LibraryException extends AppException {
-  const LibraryException(this.code, [String? message])
-      : super(message ?? code);
+  const LibraryException(this.code, [String? message]) : super(message ?? code);
 
   /// Stable key: invalidUrl | httpsOnly | emptyPage | notEnoughText |
   /// noContent | invalidUpload | indexFailed | notResume | notJd
@@ -153,7 +163,8 @@ class LibraryException extends AppException {
 
 class MissingApiKeyException extends AppException {
   const MissingApiKeyException([
-    super.message = 'API key missing. Open Settings → AI Providers to add your key.',
+    super.message =
+        'API key missing. Open Settings → AI Providers to add your key.',
   ]);
 }
 

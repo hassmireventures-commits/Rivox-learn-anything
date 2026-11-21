@@ -36,7 +36,11 @@ class _DrillCreateScreenState extends ConsumerState<DrillCreateScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    // Deferred one frame: _load reads GoRouterState and context.l10n, which is
+    // not allowed before initState completes (asserts in debug builds).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _load();
+    });
   }
 
   @override

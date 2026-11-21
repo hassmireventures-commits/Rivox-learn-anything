@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/gamification/achievement_copy.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../data/local/repositories/stats_repository.dart';
 
 /// Definition of a single fixed milestone/achievement badge.
@@ -145,7 +144,8 @@ String _streakProgress7(DashboardStats s) => '${s.longestStreak.clamp(0, 7)}/7';
 double _streakRatio7(DashboardStats s) => (s.longestStreak / 7).clamp(0, 1);
 
 bool _streakAtLeast30(DashboardStats s) => s.longestStreak >= 30;
-String _streakProgress30(DashboardStats s) => '${s.longestStreak.clamp(0, 30)}/30';
+String _streakProgress30(DashboardStats s) =>
+    '${s.longestStreak.clamp(0, 30)}/30';
 double _streakRatio30(DashboardStats s) => (s.longestStreak / 30).clamp(0, 1);
 
 bool _questions50(DashboardStats s) => s.totalQuestionsSolved >= 50;
@@ -167,7 +167,8 @@ double _topicsRatio5(DashboardStats s) => (s.topicsCovered / 5).clamp(0, 1);
 bool _quizzes10(DashboardStats s) => s.quizzesAttempted >= 10;
 String _quizzesProgress10(DashboardStats s) =>
     '${s.quizzesAttempted.clamp(0, 10)}/10';
-double _quizzesRatio10(DashboardStats s) => (s.quizzesAttempted / 10).clamp(0, 1);
+double _quizzesRatio10(DashboardStats s) =>
+    (s.quizzesAttempted / 10).clamp(0, 1);
 
 bool _accuracy80(DashboardStats s) => s.accuracy >= 80;
 String _accuracyProgress80(DashboardStats s) =>
@@ -183,8 +184,9 @@ String _xpProgress500(DashboardStats s) => '${s.xp.clamp(0, 500)}/500 XP';
 double _xpRatio500(DashboardStats s) => (s.xp / 500).clamp(0, 1);
 
 bool _weekLeader(DashboardStats s) => s.weekPlace == 1 && s.thisWeekXp >= 30;
-String _weekLeaderProgress(DashboardStats s) =>
-    s.weekPlace == 1 ? '${s.thisWeekXp} XP this week' : 'Place ${s.weekPlace}/5';
+String _weekLeaderProgress(DashboardStats s) => s.weekPlace == 1
+    ? '${s.thisWeekXp} XP this week'
+    : 'Place ${s.weekPlace}/5';
 double _weekLeaderRatio(DashboardStats s) {
   if (s.weekPlace == 1 && s.thisWeekXp >= 30) return 1;
   if (s.weekPlace <= 0) return 0;
@@ -202,11 +204,14 @@ class AchievementBadgesSection extends StatefulWidget {
   final DashboardStats stats;
 
   @override
-  State<AchievementBadgesSection> createState() => _AchievementBadgesSectionState();
+  State<AchievementBadgesSection> createState() =>
+      _AchievementBadgesSectionState();
 }
 
 class _AchievementBadgesSectionState extends State<AchievementBadgesSection> {
-  late final PageController _controller = PageController(viewportFraction: 0.42);
+  late final PageController _controller = PageController(
+    viewportFraction: 0.42,
+  );
   int _page = 0;
 
   @override
@@ -237,7 +242,9 @@ class _AchievementBadgesSectionState extends State<AchievementBadgesSection> {
               final achievement = sorted[index];
               final unlocked = achievement.isUnlocked(stats);
               final progress = achievement.progress(stats);
-              final accent = unlocked ? AppTheme.seedColor : scheme.onSurfaceVariant;
+              final accent = unlocked
+                  ? Theme.of(context).colorScheme.primary
+                  : scheme.onSurfaceVariant;
 
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -246,15 +253,24 @@ class _AchievementBadgesSectionState extends State<AchievementBadgesSection> {
                       ? '${achievement.title}, unlocked'
                       : '${achievement.title}, locked, progress ${achievement.progressLabel(stats)}',
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 16,
+                      horizontal: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: unlocked
-                          ? AppTheme.seedColor.withValues(alpha: 0.10)
-                          : scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                          ? Theme.of(
+                              context,
+                            ).colorScheme.primary.withValues(alpha: 0.10)
+                          : scheme.surfaceContainerHighest.withValues(
+                              alpha: 0.4,
+                            ),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: unlocked
-                            ? AppTheme.seedColor.withValues(alpha: 0.35)
+                            ? Theme.of(
+                                context,
+                              ).colorScheme.primary.withValues(alpha: 0.35)
                             : scheme.outlineVariant,
                       ),
                     ),
@@ -264,13 +280,17 @@ class _AchievementBadgesSectionState extends State<AchievementBadgesSection> {
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: accent.withValues(alpha: unlocked ? 0.15 : 0.08),
+                            color: accent.withValues(
+                              alpha: unlocked ? 0.15 : 0.08,
+                            ),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             achievement.icon,
                             size: 24,
-                            color: unlocked ? accent : accent.withValues(alpha: 0.5),
+                            color: unlocked
+                                ? accent
+                                : accent.withValues(alpha: 0.5),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -290,22 +310,33 @@ class _AchievementBadgesSectionState extends State<AchievementBadgesSection> {
                           child: LinearProgressIndicator(
                             value: progress,
                             minHeight: 5,
-                            backgroundColor: scheme.outlineVariant.withValues(alpha: 0.4),
+                            backgroundColor: scheme.outlineVariant.withValues(
+                              alpha: 0.4,
+                            ),
                             valueColor: AlwaysStoppedAnimation(
-                              unlocked ? AppTheme.seedColor : scheme.onSurfaceVariant,
+                              unlocked
+                                  ? Theme.of(context).colorScheme.primary
+                                  : scheme.onSurfaceVariant,
                             ),
                           ),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           unlocked
-                              ? (AchievementCopy.badgeSubtitle(achievement.id, unlocked: true)
-                                      .isNotEmpty
-                                  ? AchievementCopy.badgeSubtitle(achievement.id, unlocked: true)
-                                  : 'Done')
+                              ? (AchievementCopy.badgeSubtitle(
+                                      achievement.id,
+                                      unlocked: true,
+                                    ).isNotEmpty
+                                    ? AchievementCopy.badgeSubtitle(
+                                        achievement.id,
+                                        unlocked: true,
+                                      )
+                                    : 'Done')
                               : achievement.progressLabel(stats),
                           style: textTheme.labelSmall?.copyWith(
-                            color: unlocked ? AppTheme.seedColor : scheme.onSurfaceVariant,
+                            color: unlocked
+                                ? Theme.of(context).colorScheme.primary
+                                : scheme.onSurfaceVariant,
                             fontWeight: unlocked ? FontWeight.w600 : null,
                           ),
                         ),
@@ -329,7 +360,7 @@ class _AchievementBadgesSectionState extends State<AchievementBadgesSection> {
               height: 6,
               decoration: BoxDecoration(
                 color: active
-                    ? AppTheme.seedColor
+                    ? Theme.of(context).colorScheme.primary
                     : scheme.outlineVariant.withValues(alpha: 0.6),
                 borderRadius: BorderRadius.circular(3),
               ),

@@ -32,6 +32,10 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   bool _offline = false;
   int _attempts = 0;
   int _consentWaitAttempts = 0;
+  int _blankRetries = 0;
+  bool _blank = false;
+  bool _impressed = false;
+  Timer? _impressionWatchdog;
   Timer? _retryTimer;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
 
@@ -59,6 +63,7 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
           _loaded = true;
           _loading = false;
         });
+        _watchForBlankSlot(cached: true);
         return;
       }
     }
@@ -91,9 +96,50 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   @override
   void dispose() {
     _retryTimer?.cancel();
+    _impressionWatchdog?.cancel();
     _connectivitySub?.cancel();
     _bannerAd?.dispose();
     super.dispose();
+  }
+
+  /// A banner can report "loaded" and still draw nothing, which leaves an empty
+  /// strip above the system bar. A drawn ad records an impression within a
+  /// second or two; if none arrives, drop the slot and ask for a fresh ad
+  /// (twice at most), so the quiz controls never sit above a blank gap.
+  void _watchForBlankSlot({bool cached = false}) {
+    _impressed = false;
+    _impressionWatchdog?.cancel();
+    _impressionWatchdog = Timer(const Duration(seconds: 10), () {
+      if (!mounted || !_loaded) return;
+      // An ad on a screen that is covered (a dialog, another page) cannot
+      // record an impression, so that is not a blank slot: look again later.
+      if (ModalRoute.of(context)?.isCurrent == false) {
+        _watchForBlankSlot(cached: cached);
+        return;
+      }
+      final ad = _bannerAd;
+      final drawn =
+          _impressed ||
+          (cached && ad != null && ResultsBannerCache.wasImpressed(ad));
+      if (drawn) return;
+      if (_blankRetries >= 2) {
+        setState(() {
+          _bannerAd?.dispose();
+          _bannerAd = null;
+          _loaded = false;
+          _blank = true;
+        });
+        return;
+      }
+      _blankRetries++;
+      setState(() {
+        _bannerAd?.dispose();
+        _bannerAd = null;
+        _loaded = false;
+        _loading = false;
+      });
+      _scheduleRetry(MediaQuery.sizeOf(context).width);
+    });
   }
 
   void _scheduleRetry(double width) {
@@ -118,9 +164,12 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
       if (_consentWaitAttempts < 20) {
         _consentWaitAttempts++;
         _retryTimer?.cancel();
-        _retryTimer = Timer(Duration(seconds: 2 * _consentWaitAttempts.clamp(1, 5)), () {
-          if (mounted && !_loaded && !_offline) _scheduleLoad(width);
-        });
+        _retryTimer = Timer(
+          Duration(seconds: 2 * _consentWaitAttempts.clamp(1, 5)),
+          () {
+            if (mounted && !_loaded && !_offline) _scheduleLoad(width);
+          },
+        );
       } else {
         AdConsentService.invalidateCachedDenial();
         _scheduleRetry(width);
@@ -133,19 +182,9 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
     _attempts++;
     if (mounted) setState(() {});
 
-    final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(
-      width.truncate(),
-    );
-    if (!mounted || _offline) {
-      _loading = false;
-      return;
-    }
-    if (size == null) {
-      _loading = false;
-      if (mounted) setState(() {});
-      _scheduleRetry(width);
-      return;
-    }
+    // Compact 320x50 banner (about 50dp), not an adaptive size, which can take
+    // up to 15% of the screen height above the quiz controls.
+    const size = AdSize.banner;
     _adSize = size;
 
     final banner = BannerAd(
@@ -153,21 +192,20 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
       size: size,
       request: const AdRequest(),
       listener: BannerAdListener(
+        onAdImpression: (_) => _impressed = true,
         onAdLoaded: (ad) {
           if (!mounted) {
             ad.dispose();
             return;
           }
-          AdLoadLogger.logSuccess(
-            'BannerAd',
-            unitId: AdUnitIds.bannerAdUnitId,
-          );
+          AdLoadLogger.logSuccess('BannerAd', unitId: AdUnitIds.bannerAdUnitId);
           setState(() {
             _bannerAd?.dispose();
             _bannerAd = ad as BannerAd;
             _loaded = true;
             _loading = false;
           });
+          _watchForBlankSlot();
         },
         onAdFailedToLoad: (ad, error) {
           AdLoadLogger.logFailure('BannerAd', error);
@@ -193,6 +231,7 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
     if (_offline) return const SizedBox.shrink();
 
     final width = MediaQuery.sizeOf(context).width;
+    if (_blank) return const SizedBox.shrink();
     if (!_loaded && !_loading) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _scheduleLoad(width);
@@ -201,17 +240,14 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
 
     if (_loaded && _bannerAd != null) {
       final height = _adSize!.height.toDouble();
-      return ColoredBox(
-        color: Theme.of(context).colorScheme.surface,
-        child: SizedBox(
-          height: height,
-          width: double.infinity,
-          child: Center(
-            child: SizedBox(
-              width: _bannerAd!.size.width.toDouble(),
-              height: height,
-              child: AdWidget(ad: _bannerAd!),
-            ),
+      return SizedBox(
+        height: height,
+        width: double.infinity,
+        child: Center(
+          child: SizedBox(
+            width: _bannerAd!.size.width.toDouble(),
+            height: height,
+            child: AdWidget(ad: _bannerAd!),
           ),
         ),
       );

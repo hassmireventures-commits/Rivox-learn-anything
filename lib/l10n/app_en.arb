@@ -1914,5 +1914,17 @@
       }
     }
   },
-  "libraryGenerateFlashcards": "Generate flashcards from my library"
+  "libraryGenerateFlashcards": "Generate flashcards from my library",
+  "settingsPaletteTitle": "Colour palette",
+  "settingsPaletteHint": "Changes the app colours, in light and dark.",
+  "paletteIndigo": "Indigo",
+  "paletteBlue": "Blue",
+  "paletteSky": "Sky",
+  "paletteViolet": "Violet",
+  "paletteFuchsia": "Fuchsia",
+  "paletteTeal": "Teal",
+  "paletteGraphite": "Graphite",
+  "homeNotifications": "Notifications",
+  "homeOpenPath": "Open your learning path",
+  "homeViewAll": "View all"
 }

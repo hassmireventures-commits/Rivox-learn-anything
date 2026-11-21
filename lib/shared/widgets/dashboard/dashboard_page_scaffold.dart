@@ -1,23 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../core/constants/product_experience_flags.dart';
-import '../../../core/locale/app_localizations_ext.dart';
-import '../../../core/theme/app_theme.dart';
 import 'geometric_wavy_header.dart';
-
-/// Settings gear for dashboard-style page headers (non-shell pages only).
-Widget dashboardHeaderSettingsAction(BuildContext context) {
-  if (ProductExperienceFlags.agenticFourTabShell) {
-    return const SizedBox.shrink();
-  }
-  final l10n = context.l10n;
-  return IconButton(
-    tooltip: l10n.settingsTooltip,
-    icon: const Icon(Icons.settings_outlined, color: Colors.white),
-    onPressed: () => context.push('/settings'),
-  );
-}
 
 /// Shared dashboard-style page shell with notch-safe header and sliver body.
 class DashboardPageScaffold extends StatelessWidget {
@@ -29,8 +12,6 @@ class DashboardPageScaffold extends StatelessWidget {
     this.leading,
     this.onRefresh,
     required this.slivers,
-    this.headerGradient = AppTheme.primaryPurpleGradient,
-    this.headerHeight = 112,
     this.embedInShell = false,
   });
 
@@ -40,8 +21,7 @@ class DashboardPageScaffold extends StatelessWidget {
   final Widget? leading;
   final Future<void> Function()? onRefresh;
   final List<Widget> slivers;
-  final Gradient headerGradient;
-  final double headerHeight;
+
   /// When true, omits the inner [Scaffold] so tab pages inside [AppShell] match Home layout.
   final bool embedInShell;
 
@@ -56,7 +36,7 @@ class DashboardPageScaffold extends StatelessWidget {
         ? scrollView
         : RefreshIndicator(
             onRefresh: onRefresh!,
-            color: AppTheme.seedColor,
+            color: Theme.of(context).colorScheme.primary,
             child: scrollView,
           );
 
@@ -67,8 +47,6 @@ class DashboardPageScaffold extends StatelessWidget {
           subtitle: subtitle,
           leading: leading,
           actions: actions,
-          gradient: headerGradient,
-          height: headerHeight,
         ),
         Expanded(child: scrollBody),
       ],
@@ -97,7 +75,8 @@ class DashboardAnimatedSection extends StatefulWidget {
   final int delayMs;
 
   @override
-  State<DashboardAnimatedSection> createState() => _DashboardAnimatedSectionState();
+  State<DashboardAnimatedSection> createState() =>
+      _DashboardAnimatedSectionState();
 }
 
 class _DashboardAnimatedSectionState extends State<DashboardAnimatedSection>
@@ -114,7 +93,10 @@ class _DashboardAnimatedSectionState extends State<DashboardAnimatedSection>
       duration: const Duration(milliseconds: 420),
     );
     _opacity = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _slide = Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(_opacity);
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.04),
+      end: Offset.zero,
+    ).animate(_opacity);
     Future<void>.delayed(Duration(milliseconds: widget.delayMs), () {
       if (mounted) _controller.forward();
     });

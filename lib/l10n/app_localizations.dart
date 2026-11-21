@@ -1032,6 +1032,34 @@ abstract class AppLocalizations {
   String resultsReviewMistakesAsFlashcards(int count);
   String flashcardsCreatedSnackbar(int count);
   String get libraryGenerateFlashcards;
+  String get settingsPaletteTitle;
+  String get settingsPaletteHint;
+  String get paletteIndigo;
+  String get paletteBlue;
+  String get paletteSky;
+  String get paletteViolet;
+  String get paletteFuchsia;
+  String get paletteTeal;
+
+  /// No description provided for @paletteGraphite.
+  /// In en, this message translates to:
+  /// **'Graphite'**
+  String get paletteGraphite;
+
+  /// No description provided for @homeNotifications.
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get homeNotifications;
+
+  /// No description provided for @homeOpenPath.
+  /// In en, this message translates to:
+  /// **'Open your learning path'**
+  String get homeOpenPath;
+
+  /// No description provided for @homeViewAll.
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get homeViewAll;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

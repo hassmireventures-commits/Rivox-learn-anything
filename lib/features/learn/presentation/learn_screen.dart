@@ -29,6 +29,7 @@ import '../../../shared/widgets/built_in_quota_dialog.dart';
 import '../../../shared/widgets/guidance/adaptive_ui_banner.dart';
 import '../../../shared/widgets/guidance/empty_state_guide.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/tonal_icon.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
 import '../../../shared/widgets/dashboard/dashboard_page_scaffold.dart';
 import '../../../shared/widgets/dashboard/dashboard_section_header.dart';
@@ -62,15 +63,40 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
     _pathsFuture = ref.read(learnerRepositoryProvider).activePaths();
     _completedPathsFuture = ref.read(learnerRepositoryProvider).completedPaths();
     _pastPathsFuture = ref.read(learnerRepositoryProvider).pastPaths();
+  }
+
+  /// The query request this screen has already acted on (`generatePath` or
+  /// `fromContent`); reset once the query is cleared so the same request can
+  /// be made again.
+  String? _handledLearnQuery;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The Learn tab stays alive inside the shell, so initState runs only once.
+    // A later context.go('/learn?generatePath=1') changes only the route, so
+    // the query is read here (first build and every route change).
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleLearnQuery());
   }
 
   Future<void> _handleLearnQuery() async {
     if (!mounted) return;
     final qp = GoRouterState.of(context).uri.queryParameters;
-    if (qp['generatePath'] == '1') {
+    final request = qp['generatePath'] == '1'
+        ? 'generatePath'
+        : (qp['fromContent'] == '1' ? 'fromContent' : null);
+    if (request == null) {
+      _handledLearnQuery = null;
+      return;
+    }
+    if (request == _handledLearnQuery) return;
+    _handledLearnQuery = request;
+    // Consume the request: drop the query so tapping the same entry point again
+    // is a route change and runs again.
+    context.go('/learn');
+    if (request == 'generatePath') {
       await _generatePath();
-    } else if (qp['fromContent'] == '1') {
+    } else {
       await _generatePathFromContent();
     }
   }
@@ -546,13 +572,13 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
           loading: () => DashboardPageScaffold(
             title: l10n.navLearn,
             subtitle: subtitle,
-            actions: const [AiStatusBadge(onGradient: true)],
+            actions: const [AiStatusBadge(onColoredBar: true)],
             embedInShell: true,
             onRefresh: _refresh,
             slivers: const [
               SliverFillRemaining(
                 child: Center(
-                  child: CircularProgressIndicator(color: AppTheme.seedColor),
+                  child: CircularProgressIndicator(),
                 ),
               ),
             ],
@@ -560,7 +586,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
           error: (e, _) => DashboardPageScaffold(
             title: l10n.navLearn,
             subtitle: subtitle,
-            actions: const [AiStatusBadge(onGradient: true)],
+            actions: const [AiStatusBadge(onColoredBar: true)],
             embedInShell: true,
             onRefresh: _refresh,
             slivers: [
@@ -570,7 +596,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
           data: (state) => DashboardPageScaffold(
             title: l10n.navLearn,
             subtitle: subtitle,
-            actions: const [AiStatusBadge(onGradient: true)],
+            actions: const [AiStatusBadge(onColoredBar: true)],
             embedInShell: true,
             onRefresh: _refresh,
             slivers: [
@@ -584,7 +610,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                       onTap: () => context.push('/library?goal=$goalMode'),
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.folder_open_rounded),
+                        leading: const TonalIcon(Icons.folder_open_rounded),
                         title: Text(l10n.libraryOpenHub),
                         subtitle: Text(l10n.librarySubtitle),
                         trailing: const Icon(Icons.chevron_right_rounded),
@@ -594,10 +620,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                     AppCard(
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          Icons.style_rounded,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
+                        leading: const TonalIcon(Icons.style_rounded, tone: TonalTone.secondary),
                         title: Text(l10n.flashcardsTitle),
                         subtitle: Text(l10n.flashcardsDueCount(dueFlashcards)),
                         trailing: const Icon(Icons.chevron_right_rounded),
@@ -611,7 +634,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                       onTap: _importSharedPack,
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.move_to_inbox_rounded),
+                        leading: const TonalIcon(Icons.move_to_inbox_rounded, tone: TonalTone.info),
                         title: Text(l10n.rivoxImportButton),
                         trailing: const Icon(Icons.chevron_right_rounded),
                       ),
@@ -645,10 +668,10 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                                     Container(
                                       padding: const EdgeInsets.all(12),
                                       decoration: BoxDecoration(
-                                        color: AppTheme.seedColor.withValues(alpha: 0.12),
+                                        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
                                         borderRadius: BorderRadius.circular(14),
                                       ),
-                                      child: const Icon(Icons.route_rounded, color: AppTheme.seedColor),
+                                      child: Icon(Icons.route_rounded, color: Theme.of(context).colorScheme.primary),
                                     ),
                                     const SizedBox(width: 14),
                                     Expanded(
@@ -760,10 +783,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                                     : _generatePathFromContent,
                                 child: ListTile(
                                   contentPadding: EdgeInsets.zero,
-                                  leading: Icon(
-                                    Icons.auto_stories_rounded,
-                                    color: AppTheme.seedColor.withValues(alpha: 0.9),
-                                  ),
+                                  leading: const TonalIcon(Icons.auto_stories_rounded),
                                   title: Text(
                                     l10n.learnFromMyContentTitle,
                                     style: const TextStyle(fontWeight: FontWeight.w700),
@@ -785,7 +805,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                             );
                         return AppCard(
-                          color: AppTheme.seedColor.withValues(alpha: 0.08),
+                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -807,7 +827,6 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                       },
                       loading: () => AppCard(
                         child: LinearProgressIndicator(
-                          valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.seedColor),
                         ),
                       ),
                       error: (e, _) => AppCard(child: Text('$e')),

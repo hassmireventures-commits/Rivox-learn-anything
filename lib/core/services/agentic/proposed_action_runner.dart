@@ -59,13 +59,15 @@ class ProposedActionRunner {
               if (router.canPop()) router.pop();
             }
           : (origin != null && !isShellTabRoute(origin))
-              ? () => router.push(origin)
-              : null;
+          ? () => router.push(origin)
+          : null;
       messenger.showSnackBar(
         SnackBar(
           content: Text('Opened ${action.topic}'),
           duration: const Duration(seconds: 5),
-          action: undo == null ? null : SnackBarAction(label: 'Undo', onPressed: undo),
+          action: undo == null
+              ? null
+              : SnackBarAction(label: 'Undo', onPressed: undo),
         ),
       );
       return;
@@ -76,7 +78,9 @@ class ProposedActionRunner {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('A generation is already running — try again once it finishes.'),
+          content: Text(
+            'A generation is already running — try again once it finishes.',
+          ),
         ),
       );
       return;
@@ -99,16 +103,23 @@ class ProposedActionRunner {
     final learnerRepository = ref.read(learnerRepositoryProvider);
     final profile = await learnerRepository.getOrCreateProfile();
     if (!context.mounted) return;
-    if (!LearnerGoalGuard.hasUsableGoal(profile, learnerRepository: learnerRepository)) {
+    if (!LearnerGoalGuard.hasUsableGoal(
+      profile,
+      learnerRepository: learnerRepository,
+    )) {
       await showGoalRequiredDialog(context);
       return;
     }
 
-    final firewallResult = await ref.read(aiRequestPipelineProvider).sanitizeTopic(action.topic);
+    final firewallResult = await ref
+        .read(aiRequestPipelineProvider)
+        .sanitizeTopic(action.topic);
     if (firewallResult.blocked) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(firewallResult.reason ?? "That topic isn't allowed.")),
+        SnackBar(
+          content: Text(firewallResult.reason ?? "That topic isn't allowed."),
+        ),
       );
       return;
     }
@@ -149,7 +160,9 @@ class ProposedActionRunner {
       // in the prompt so the new questions are not the broken ones.
       var usedStoredTopic = false;
       if (action.isFixQuiz && (action.quizId?.isNotEmpty ?? false)) {
-        final stored = await ref.read(quizRepositoryProvider).getSession(action.quizId!);
+        final stored = await ref
+            .read(quizRepositoryProvider)
+            .getSession(action.quizId!);
         final storedTopic = stored?.topic.trim() ?? '';
         if (storedTopic.isNotEmpty && rejectionFor(storedTopic) == null) {
           generationTopic = storedTopic;
@@ -158,7 +171,9 @@ class ProposedActionRunner {
       }
       if (!usedStoredTopic) {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(proposedRejection)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(proposedRejection)));
         return;
       }
     }
@@ -174,7 +189,12 @@ class ProposedActionRunner {
         if (!context.mounted) return;
         final unlocked = await showBuiltInQuotaDialog(context);
         if (unlocked && context.mounted) {
-          await run(context, ref, action, skipGenerationPreflight: skipGenerationPreflight);
+          await run(
+            context,
+            ref,
+            action,
+            skipGenerationPreflight: skipGenerationPreflight,
+          );
         }
         return;
       }
@@ -194,11 +214,19 @@ class ProposedActionRunner {
 
     try {
       if (action.isFixQuiz) {
-        await _replaceQuiz(ref, job, action, generationTopic, isBuiltin: isBuiltin);
+        await _replaceQuiz(
+          ref,
+          job,
+          action,
+          generationTopic,
+          isBuiltin: isBuiltin,
+        );
         if (!context.mounted) return;
         if (job.successRoute != null) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Replaced the quiz with one on $generationTopic')),
+            SnackBar(
+              content: Text('Replaced the quiz with one on $generationTopic'),
+            ),
           );
         }
       } else if (action.isQuiz) {
@@ -224,7 +252,10 @@ class ProposedActionRunner {
           moduleCount: action.pathModuleCount ?? 6,
           isBuiltin: isBuiltin,
         );
-        final pending = job.startPath(focus: generationTopic, moduleCount: modules);
+        final pending = job.startPath(
+          focus: generationTopic,
+          moduleCount: modules,
+        );
         if (handOffToBackground && job.isRunning) job.continueInBackground();
         await pending;
       }

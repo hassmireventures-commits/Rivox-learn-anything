@@ -69,14 +69,17 @@ class HomeProgressHubCard extends ConsumerWidget {
           subtitle: Text(
             stats.currentStreak == 0
                 ? l10n.dashboardProgressHubNoStreak
-                : l10n.dashboardProgressHubSubtitle(stats.currentStreak, stats.xp),
+                : l10n.dashboardProgressHubSubtitle(
+                    stats.currentStreak,
+                    stats.xp,
+                  ),
           ),
           trailing: const Icon(Icons.chevron_right_rounded),
         ),
       ),
       loading: () => const SizedBox(
         height: 72,
-        child: Center(child: CircularProgressIndicator(color: AppTheme.seedColor)),
+        child: Center(child: CircularProgressIndicator()),
       ),
       error: (_, _) => const SizedBox.shrink(),
     );
@@ -110,7 +113,9 @@ class _HomeProgressSheetBody extends ConsumerWidget {
       children: [
         Text(
           l10n.dashboardProgressHubTitle,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: AppTheme.cardGap),
         WeeklyXpChart(stats: stats),
@@ -119,7 +124,9 @@ class _HomeProgressSheetBody extends ConsumerWidget {
         const SizedBox(height: AppTheme.cardGap),
         Text(
           l10n.dashboardAchievementsTitle,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         AchievementUnlockListener(
@@ -141,7 +148,9 @@ class _HomeProgressSheetBody extends ConsumerWidget {
           const SizedBox(height: AppTheme.cardGap),
           Text(
             l10n.dashboardRecentQuizActivity,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           Align(
@@ -177,7 +186,7 @@ class _StatsGrid extends StatelessWidget {
         label: l10n.statQuizzes,
         value: '${stats.quizzesAttempted}',
         icon: Icons.quiz_rounded,
-        color: AppTheme.seedColor,
+        color: Theme.of(context).colorScheme.primary,
       ),
       StatTile(
         label: l10n.statAccuracy,

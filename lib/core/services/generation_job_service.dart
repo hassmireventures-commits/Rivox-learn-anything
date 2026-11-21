@@ -13,16 +13,18 @@ class GenerationJobService extends ChangeNotifier {
   GenerationJobService({
     required LearningOrchestrator orchestrator,
     NotificationService? notifications,
-  })  : _orchestrator = orchestrator,
-        _notifications = notifications ?? NotificationService.instance;
+  }) : _orchestrator = orchestrator,
+       _notifications = notifications ?? NotificationService.instance;
 
   final LearningOrchestrator _orchestrator;
   final NotificationService _notifications;
 
   bool _running = false;
+
   /// True from start until HTTP finishes (even after soft cancel / background).
   bool _inFlight = false;
   bool _userCancelled = false;
+
   /// True while the blocking overlay should stay up; false after "Continue in background".
   bool _uiAttached = true;
   GenerationJobKind? _kind;
@@ -32,6 +34,7 @@ class GenerationJobService extends ChangeNotifier {
   int _jobSeq = 0;
 
   bool get isRunning => _running;
+
   /// Use for rate-limiting new starts while another job's HTTP is still open.
   bool get isBusy => _inFlight || _running;
   bool get userCancelled => _userCancelled;
@@ -47,7 +50,9 @@ class GenerationJobService extends ChangeNotifier {
   /// moment the new job starts (its terminal state is reset unconditionally
   /// at the top of `startQuiz`/`startPath`).
   String? get pendingReadyRoute =>
-      (!_running && !_userCancelled && _successRoute != null) ? _successRoute : null;
+      (!_running && !_userCancelled && _successRoute != null)
+      ? _successRoute
+      : null;
 
   void clearTerminalState() {
     if (_running || _inFlight) return;
@@ -154,7 +159,8 @@ class GenerationJobService extends ChangeNotifier {
       if (seq != _jobSeq) return;
       final mapped = AppException.from(
         e,
-        fallback: 'Quiz generation failed. Check your connection and AI provider settings.',
+        fallback:
+            'Quiz generation failed. Check your connection and AI provider settings.',
         task: 'quiz',
       );
       _running = false;

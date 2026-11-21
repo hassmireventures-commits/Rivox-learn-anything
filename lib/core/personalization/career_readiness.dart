@@ -31,7 +31,8 @@ class CareerReadiness {
     for (final skill in skills) {
       final weight = skill.weight <= 0 ? 1.0 : skill.weight;
       weightSum += weight;
-      weighted += weight *
+      weighted +=
+          weight *
           skillRatio(
             currentLevel: skill.currentLevel,
             targetLevel: skill.targetLevel,
@@ -64,7 +65,7 @@ class CareerSkillEvidence {
 class CareerQuizEvidence {
   CareerQuizEvidence(this.byTopic);
 
-  final Map<String, _TopicEvidence> byTopic;
+  final Map<String, TopicEvidence> byTopic;
 
   static Future<CareerQuizEvidence> load(String directoryPath) async {
     final file = File('$directoryPath/career_quiz_evidence.json');
@@ -72,14 +73,17 @@ class CareerQuizEvidence {
     try {
       final decoded = jsonDecode(await file.readAsString());
       if (decoded is! Map) return CareerQuizEvidence({});
-      final topics = <String, _TopicEvidence>{};
+      final topics = <String, TopicEvidence>{};
       for (final entry in decoded.entries) {
         final value = entry.value;
         if (value is! Map) continue;
         final attempts = (value['attempts'] as num?)?.toInt() ?? 0;
         final sum = (value['accuracySum'] as num?)?.toDouble() ?? 0;
         if (attempts <= 0) continue;
-        topics[entry.key.toString().toLowerCase()] = _TopicEvidence(attempts, sum);
+        topics[entry.key.toString().toLowerCase()] = TopicEvidence(
+          attempts,
+          sum,
+        );
       }
       return CareerQuizEvidence(topics);
     } catch (_) {
@@ -105,7 +109,7 @@ class CareerQuizEvidence {
     final prior = byTopic[key];
     final attempts = (prior?.attempts ?? 0) + 1;
     final sum = (prior?.accuracySum ?? 0) + accuracy.clamp(0.0, 1.0);
-    byTopic[key] = _TopicEvidence(attempts, sum);
+    byTopic[key] = TopicEvidence(attempts, sum);
   }
 
   ({int attempts, double meanAccuracy}) lookup(String topic) {
@@ -113,12 +117,15 @@ class CareerQuizEvidence {
     if (found == null || found.attempts <= 0) {
       return (attempts: 0, meanAccuracy: 0);
     }
-    return (attempts: found.attempts, meanAccuracy: found.accuracySum / found.attempts);
+    return (
+      attempts: found.attempts,
+      meanAccuracy: found.accuracySum / found.attempts,
+    );
   }
 }
 
-class _TopicEvidence {
-  const _TopicEvidence(this.attempts, this.accuracySum);
+class TopicEvidence {
+  const TopicEvidence(this.attempts, this.accuracySum);
 
   final int attempts;
   final double accuracySum;

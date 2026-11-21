@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 
 import '../../../core/locale/app_localizations_ext.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 
 class LegalDocumentScreen extends StatefulWidget {
@@ -73,7 +72,7 @@ class _LegalDocumentScreenState extends State<LegalDocumentScreen> {
                         child: Text(
                           l10n.legalLastUpdated(_updatedAt!),
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppTheme.mutedSlate,
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),

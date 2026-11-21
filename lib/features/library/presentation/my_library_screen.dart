@@ -93,6 +93,7 @@ class _MyLibraryScreenState extends ConsumerState<MyLibraryScreen> {
       final accepted = await _confirmResumeUpload();
       if (!accepted) return;
     }
+    if (!mounted) return;
     if (!_consent) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.libraryConsentRequired)),

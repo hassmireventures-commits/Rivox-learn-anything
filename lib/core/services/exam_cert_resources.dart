@@ -54,8 +54,10 @@ class ExamCertResources {
     }
     if (RegExp(r'\bgateway\b', caseSensitive: false).hasMatch(t)) return false;
     return RegExp(r'^gate(?:\b|[\s-].*)', caseSensitive: false).hasMatch(t) ||
-        RegExp(r'\bgate\s+(cse|ece|ee|me|pyq|exam|prep)', caseSensitive: false)
-            .hasMatch(t);
+        RegExp(
+          r'\bgate\s+(cse|ece|ee|me|pyq|exam|prep)',
+          caseSensitive: false,
+        ).hasMatch(t);
   }
 
   static List<({String url, String title, String summary})> articlesFor(
@@ -127,30 +129,35 @@ class ExamCertResources {
 
   static const _cloudArticles = <({String url, String title, String summary})>[
     (
-      url: 'https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html',
+      url:
+          'https://docs.aws.amazon.com/whitepapers/latest/aws-overview/introduction.html',
       title: 'AWS overview: core services',
       summary:
           'What the main AWS services are for, as a starting point for the associate exams.',
     ),
     (
-      url: 'https://learn.microsoft.com/en-us/training/paths/microsoft-azure-fundamentals-describe-cloud-concepts/',
+      url:
+          'https://learn.microsoft.com/en-us/training/paths/microsoft-azure-fundamentals-describe-cloud-concepts/',
       title: 'Azure fundamentals: cloud concepts',
       summary: 'The first official module for AZ-900 style cloud basics.',
     ),
     (
       url: 'https://cloud.google.com/docs/overview',
       title: 'Google Cloud overview',
-      summary: 'How Google Cloud products fit together, from the official docs.',
+      summary:
+          'How Google Cloud products fit together, from the official docs.',
     ),
     (
       url: 'https://kubernetes.io/docs/tutorials/kubernetes-basics/',
       title: 'Kubernetes basics',
-      summary: 'Official interactive tutorial: pods, deployments, and services.',
+      summary:
+          'Official interactive tutorial: pods, deployments, and services.',
     ),
     (
       url: 'https://docs.docker.com/get-started/',
       title: 'Docker get started',
-      summary: 'Images, containers, and the first workflow Docker exams assume.',
+      summary:
+          'Images, containers, and the first workflow Docker exams assume.',
     ),
   ];
 
@@ -171,7 +178,8 @@ class ExamCertResources {
           'Interest, risk, and statements, the ground layer under CFA and CPA study.',
     ),
     (
-      url: 'https://www.geeksforgeeks.org/software-engineering-software-project-management-spm/',
+      url:
+          'https://www.geeksforgeeks.org/software-engineering-software-project-management-spm/',
       title: 'Software project management basics',
       summary:
           'Scope, schedule, and planning ideas that PMP-style questions are built on.',

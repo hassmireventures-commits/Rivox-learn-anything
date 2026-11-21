@@ -343,8 +343,8 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                       style: Theme.of(context).textTheme.displayMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: isMock
-                                ? (passedMock ? AppTheme.accentGreen : const Color(0xFFE67E22))
-                                : AppTheme.seedColor,
+                                ? (passedMock ? AppTheme.accentGreen : const Color(0xFFE8710A))
+                                : Theme.of(context).colorScheme.primary,
                           ),
                     );
                   },
@@ -357,7 +357,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                         : l10n.examMockFailed(accuracy.round(), passMark),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: passedMock ? AppTheme.accentGreen : const Color(0xFFE67E22),
+                          color: passedMock ? AppTheme.accentGreen : const Color(0xFFE8710A),
                         ),
                     textAlign: TextAlign.center,
                   ),
@@ -582,7 +582,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                             fontWeight: FontWeight.w700,
                             color: (q.aiScore ?? 0) >= 0.6
                                 ? AppTheme.accentGreen
-                                : const Color(0xFFE67E22),
+                                : const Color(0xFFE8710A),
                           ),
                         ),
                       ),
@@ -719,7 +719,10 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
           ),
           if (showBottomBanner) ...[
             const SizedBox(height: 8),
-            ScrollableNativeAdSlot(slotId: 'results_${widget.quizId}'),
+            ScrollableNativeAdSlot(
+              slotId: 'results_${widget.quizId}',
+              withBanner: true,
+            ),
           ],
           const SizedBox(height: 24),
         ],
@@ -793,7 +796,7 @@ class _MockTrendChart extends StatelessWidget {
             .map((a) => (a.scorePercent ?? a.accuracy ?? 0).toDouble())
             .toList(),
         maxY: maxY,
-        color: const Color(0xFFE67E22),
+        color: const Color(0xFFE8710A),
       ),
       child: const SizedBox.expand(),
     );

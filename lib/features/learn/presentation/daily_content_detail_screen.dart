@@ -472,26 +472,9 @@ class _DailyContentDetailScreenState extends ConsumerState<DailyContentDetailScr
                             chip: l10n.dailyContentTypeArticle,
                             title: article.title,
                             summary: article.summary,
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: FilledButton.icon(
-                                  onPressed: () => _openArticleInApp(article),
-                                  icon: const Icon(Icons.menu_book_rounded),
-                                  label: Text(l10n.dailyContentOpenArticle),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: () => _openExternally(article),
-                                  icon: const Icon(Icons.open_in_new_rounded),
-                                  label: Text(l10n.dailyContentOpenExternally),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
+                            // Secondary actions live on the card, so the two
+                            // text actions below can share the full width.
+                            actions: [
                               ReportIssueButton(
                                 onSubmit: (note) => _reportArticle(article, note),
                               ),
@@ -500,18 +483,46 @@ class _DailyContentDetailScreenState extends ConsumerState<DailyContentDetailScr
                                   final saved = ref
                                       .watch(articleBookmarkStoreProvider)
                                       .isBookmarked(article.url);
-                                  return IconButton.filledTonal(
+                                  return IconButton(
                                     tooltip: saved
                                         ? l10n.articleBookmarkRemove
                                         : l10n.articleBookmarkSave,
                                     onPressed: () => _toggleArticleBookmark(article),
-                                    icon: Icon(
-                                      saved
-                                          ? Icons.bookmark_rounded
-                                          : Icons.bookmark_border_rounded,
-                                    ),
+                                    isSelected: saved,
+                                    icon: const Icon(Icons.bookmark_border_rounded),
+                                    selectedIcon: const Icon(Icons.bookmark_rounded),
                                   );
                                 },
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton.icon(
+                                  style: _actionButtonStyle,
+                                  onPressed: () => _openArticleInApp(article),
+                                  icon: const Icon(Icons.menu_book_rounded, size: 18),
+                                  label: Text(
+                                    l10n.dailyContentOpenArticle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  style: _actionButtonStyle,
+                                  onPressed: () => _openExternally(article),
+                                  icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                                  label: Text(
+                                    l10n.dailyContentOpenExternally,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -573,11 +584,19 @@ class _DailyContentDetailScreenState extends ConsumerState<DailyContentDetailScr
                             ),
                           ],
                           if (!_videoSearchOnly && !_videoFailed) ...[
-                            const SizedBox(height: 8),
-                            OutlinedButton.icon(
-                              onPressed: () => _openExternally(video),
-                              icon: const Icon(Icons.open_in_new_rounded),
-                              label: Text(l10n.dailyContentOpenExternally),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                style: _actionButtonStyle,
+                                onPressed: () => _openExternally(video),
+                                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                                label: Text(
+                                  l10n.dailyContentOpenExternally,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
                             ),
                           ],
                         ],
@@ -615,18 +634,27 @@ class _DailyContentDetailScreenState extends ConsumerState<DailyContentDetailScr
   }
 }
 
+/// Both text actions share one height and one padding, so they line up
+/// regardless of label length; labels are single-line and ellipsize.
+final ButtonStyle _actionButtonStyle = ButtonStyle(
+  minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+  padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
+);
+
 class _ResourceHeader extends StatelessWidget {
   const _ResourceHeader({
     required this.chip,
     required this.title,
     required this.summary,
     this.summaryStyle,
+    this.actions = const [],
   });
 
   final String chip;
   final String title;
   final String summary;
   final TextStyle? summaryStyle;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -635,16 +663,20 @@ class _ResourceHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Chip(
-            label: Text(chip),
-            visualDensity: VisualDensity.compact,
+          Row(
+            children: [
+              Chip(
+                label: Text(chip),
+                visualDensity: VisualDensity.compact,
+              ),
+              const Spacer(),
+              ...actions,
+            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(
             title,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: theme.textTheme.titleLarge,
           ),
           if (summary.isNotEmpty) ...[
             const SizedBox(height: 10),

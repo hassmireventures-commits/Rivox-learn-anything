@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import '../../core/error/app_exception.dart';
 import '../../data/local/models/quiz_session.dart';
 import '../../data/local/repositories/learner_repository.dart';
 import '../../data/local/repositories/quiz_repository.dart';
 import '../../data/remote/ai/learning_orchestrator.dart';
 import '../constants/quiz_kind.dart';
+import 'daily_quiz_pool.dart';
 import 'learner_goal_guard.dart';
 import 'reminder_preferences.dart';
 import 'topic_goal_relevance.dart';
@@ -23,6 +26,7 @@ class DailyQuizOffer {
   final QuizSession? session;
   final int completedCount;
   final int frequency;
+
   /// 1-based current incomplete slot, or the next slot to generate.
   final int slotNumber;
   final bool canGenerate;
@@ -42,6 +46,17 @@ class QuizOfTheDayService {
   final QuizRepository quizRepository;
   final LearnerRepository learnerRepository;
   final LearningOrchestrator orchestrator;
+
+  /// Quizzes written ahead of time, see [DailyQuizPool].
+  late final DailyQuizPool pool = DailyQuizPool(
+    quizRepository: quizRepository,
+    learnerRepository: learnerRepository,
+    orchestrator: orchestrator,
+  );
+
+  /// Stocks the next few daily quizzes (background task, after claiming).
+  Future<int> topUpPool({bool countBuiltinQuota = false}) =>
+      pool.topUp(countBuiltinQuota: countBuiltinQuota);
 
   Future<String?> findTodaysQuizId() async {
     final session = await quizRepository.findDailyQuizForDate(DateTime.now());
@@ -66,10 +81,14 @@ class QuizOfTheDayService {
 
   Future<DailyQuizOffer> loadOffer() async {
     await ReminderPreferencesStore.instance.load();
-    final frequency =
-        ReminderPreferencesStore.instance.current.dailyQuizFrequency.clamp(1, 3);
-    final existing =
-        await quizRepository.listDailyQuizzesForDate(DateTime.now());
+    final frequency = ReminderPreferencesStore
+        .instance
+        .current
+        .dailyQuizFrequency
+        .clamp(1, 3);
+    final existing = await quizRepository.listDailyQuizzesForDate(
+      DateTime.now(),
+    );
     final incomplete = existing.where((s) => s.completedAt == null).toList();
     final completedCount = existing.where((s) => s.completedAt != null).length;
     final hasIncomplete = incomplete.isNotEmpty;
@@ -91,8 +110,9 @@ class QuizOfTheDayService {
   }
 
   Future<bool> hasAnyDailyQuizToday() async {
-    final existing =
-        await quizRepository.listDailyQuizzesForDate(DateTime.now());
+    final existing = await quizRepository.listDailyQuizzesForDate(
+      DateTime.now(),
+    );
     return existing.isNotEmpty;
   }
 
@@ -111,31 +131,56 @@ class QuizOfTheDayService {
     }
 
     await ReminderPreferencesStore.instance.load();
-    final frequency =
-        ReminderPreferencesStore.instance.current.dailyQuizFrequency.clamp(1, 3);
+    final frequency = ReminderPreferencesStore
+        .instance
+        .current
+        .dailyQuizFrequency
+        .clamp(1, 3);
     if (existing.length >= frequency) {
       return existing.isEmpty ? null : existing.last.uuid;
     }
 
     final profile = await learnerRepository.getOrCreateProfile();
-    if (!LearnerGoalGuard.hasUsableGoal(profile, learnerRepository: learnerRepository)) {
+    if (!LearnerGoalGuard.hasUsableGoal(
+      profile,
+      learnerRepository: learnerRepository,
+    )) {
       return null;
+    }
+
+    // A quiz written ahead of time (different topic, different questions) is
+    // ready instantly and works offline. Claiming one also starts stocking
+    // the next, in the background.
+    final claimed = await pool.claimNext();
+    if (claimed != null) {
+      unawaited(pool.topUp());
+      return claimed;
     }
 
     final goals = learnerRepository.goalsOf(profile);
     final weak = await learnerRepository.weakTopics(limit: 3);
-    final topic = _pickOnGoalTopic(goals: goals, weakTopics: weak.map((e) => e.topic).toList());
+    // Knowledge graph first, with a cooldown on recent topics; the old rule
+    // (always the first weak topic) is only the fallback.
+    final topic =
+        await pool.nextTopic() ??
+        _pickOnGoalTopic(
+          goals: goals,
+          weakTopics: weak.map((e) => e.topic).toList(),
+        );
     if (topic == null || topic.isEmpty) return null;
 
     try {
-      return await orchestrator.runQuizGeneration(
+      final id = await orchestrator.runQuizGeneration(
         topic: topic,
         questionCount: 5,
         difficulty: profile.skillLevel < 0.35 ? 'easy' : 'medium',
         questionType: 'mcq',
         quizKind: QuizKind.daily,
         countBuiltinQuota: countBuiltinQuota,
+        avoidQuestions: await pool.recentQuestions(),
       );
+      unawaited(pool.topUp());
+      return id;
     } on NoProviderConfiguredException {
       return null;
     }
