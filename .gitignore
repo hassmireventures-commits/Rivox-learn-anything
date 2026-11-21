@@ -58,3 +58,6 @@ app.*.map.json
 
 # Kotlin build cache created by AGP 8.13+
 /android/.kotlin/
+
+# JVM heap dumps from out-of-memory builds
+*.hprof

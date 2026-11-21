@@ -69,6 +69,34 @@ Agents: read this file with `docs/PROJECT_LOG.md` before starting a listed item.
 | B61 | Clear the semantic vector cache on source delete and Reset app | done (2026-10-12) | library, privacy | Should have |
 | B62 | Learner knowledge graph v1 (composed local snapshot for quiz/path/daily) | done (2026-10-31) | ai, learn, agentic | Must have |
 | B63 | Persisted learner knowledge graph + cloud sync | backlog (proposed 2026-10-31) | ai, infra | Won't have (this cycle) |
+| B64 | Generation "Cancel" really cancels (voice hub, drill, mock) [F1] | backlog (proposed 2026-11-07; needs approval) | career, exam, ai | Should have |
+| B65 | Quiz play exit confirm (no silent loss of answers) [F2] | backlog (proposed 2026-11-07; pre-approved failure path) | quiz, ux | Must have |
+| B66 | No endless spinners: error + Retry on 6 screens; Legal `mounted` check [F3] | backlog (proposed 2026-11-07; pre-approved failure path) | ux, reliability | Must have |
+| B67 | Onboarding save failure shows an error with Retry [F4] | backlog (proposed 2026-11-07; pre-approved failure path) | onboarding | Must have |
+| B68 | Settings goal switch / Reset failures reported, saving state never sticks [F5] | backlog (proposed 2026-11-07; pre-approved failure path) | settings | Must have |
+| B69 | Settings sliders persist on drag end, not every tick [F6] | backlog (proposed 2026-11-07; needs approval) | settings, performance | Could have |
+| B70 | Chat Stop aborts the network request [F7] | backlog (proposed 2026-11-07; needs approval) | chat, ai | Should have |
+| B71 | Library consent persists between visits (if legal agrees) [F8] | backlog (proposed 2026-11-07; needs approval) | library, privacy | Should have |
+| B72 | Mock create: real disabled state with helper text [F9] | backlog (proposed 2026-11-07; pre-approved failure path) | exam, ux | Must have |
+| B73 | Spoken practice: ship (add entry point) or remove the orphan route [F10] | backlog (proposed 2026-11-07; needs decision Q6) | career | Could have |
+| B74 | Learn reacts to `?generatePath=1` on an already-built tab (confirm first) [F11] | backlog (proposed 2026-11-07; needs approval) | learn | Should have |
+| B75 | `http://` AI providers: reject clearly or allow local hosts only [F12] | backlog (proposed 2026-11-07; security decision) | ai, security | Should have |
+| B76 | Confirm or undo for 6 destructive actions [F13] | backlog (proposed 2026-11-07; pre-approved failure path) | ux, data safety | Must have |
+| B77 | Splash: error + Retry when the profile read fails [F14] | backlog (proposed 2026-11-07; needs decision Q8) | onboarding, reliability | Could have |
+| B78 | Spoken practice written test scoring [F15] | backlog (proposed 2026-11-07; only if B73 keeps the screen) | career | Could have |
+| B79 | Reminder sheet: autosave toggles, remove redundant Save [F16] | backlog (proposed 2026-11-07; needs decision Q12) | reminders, ux | Could have |
+| B80 | Deep links push non-tab routes instead of replacing the stack [F17] | backlog (proposed 2026-11-07; needs approval) | navigation, deep-linking | Should have |
+| B81 | Material 3 redesign (theme, accessibility, states) | in progress (Phase 0 done 2026-11-08 except the golden images and the Arabic captures; next: implementation plan review, then Track A) | ux, design system | Should have |
+| B82 | Move Home side effects out of `build`, keeping exact triggers [F18] | backlog (proposed 2026-11-08; needs approval) | dashboard, reliability | Could have |
+| B83 | Quiz submit confirm with unanswered count (user taps only) [F19] | backlog (proposed 2026-11-08; pre-approved failure path) | quiz, ux | Must have |
+| B84 | Tappable reference links in Results and Legal [F20] | backlog (proposed 2026-11-08; needs approval) | quiz, legal | Could have |
+| B85 | Mic: route to AI settings / OS settings when unavailable or denied [F21] | backlog (proposed 2026-11-08; needs approval) | chat, voice | Should have |
+| B86 | What's New: keep one `markWhatsNewSeen` call (the shell's) [F22] | backlog (proposed 2026-11-08; needs approval) | guidance | Could have |
+| B87 | Create quiz Retry driven by error type, not an English string [F23] | backlog (proposed 2026-11-08; pre-approved failure path) | quiz, l10n | Must have |
+| B88 | Ask: "New conversation" action [F24] | backlog (proposed 2026-11-08; needs decision Q9) | chat | Could have |
+| B89 | Support: mailto fallback; Donate vs Rate [F25] | backlog (proposed 2026-11-08; mailto pre-approved, Donate/Rate needs Q11) | support | Should have |
+| B90 | Flashcard session completion summary [F26] | backlog (proposed 2026-11-08; needs approval) | learn | Could have |
+| B91 | Custom-scheme deep links open "Page not found" [F27] | done 2026-11-08 (router redirect plus shared normaliser, test/navigation/deep_link_test.dart) | navigation | Must have |
 
 ---
 
@@ -691,3 +719,123 @@ Still later: a friends board on top of accounts, B45 AGP 9. The personal weekly 
 
 - **Status:** done (2026-10-12) | **MoSCoW:** Must have
 - **Shipped:** A report control on the quiz, the results, an article, the daily pack video, and a path module. The note is applied: a quiz is rewritten, a video is replaced, or the module notes are rewritten with the complaint in the prompt.
+
+## 2026-11-07 pass: Material 3 redesign behaviour register (B64 to B81)
+
+Source: `docs/designs/rivox_m3_redesign_handoff.md` section 10.3 (register IDs F1 to F17 in brackets), reviewed with EGM (`docs/designs/rivox_m3_review/`). **Failure-path** items add error, retry, confirm or undo where the app hangs, strands the user or loses data; they are pre-approved with the M3 state standard and ship in the redesign's Track A, and any Retry must not re-spend AI quota without a new user action. **Happy-path** items change normal behaviour and need explicit approval before work starts.
+
+### B64 - Generation "Cancel" really cancels [F1]
+
+- **Status:** backlog (needs approval) | **MoSCoW:** Should have
+- **Why:** "Cancel" only hides the overlay in `voice_interview_hub_screen.dart:509`, `drill_create_screen.dart:95-98` and `mock_create_screen.dart:92-95`; the generation finishes, quota is spent, and the quiz still opens.
+- **Fix:** route through `generationJobService` with a real `cancel()` (as Spoken practice does), or ignore the result after cancel.
+
+### B65 - Quiz play exit confirm [F2]
+
+- **Status:** backlog (pre-approved failure path, Track A) | **MoSCoW:** Must have
+- **Why:** `quiz_play_screen.dart` has no `PopScope`; back exits and loses in-progress answers.
+
+### B66 - No endless spinners [F3]
+
+- **Status:** backlog (pre-approved failure path, Track A) | **MoSCoW:** Must have
+- **Why:** load futures without a catch in Chat, Flashcards, Video search, Quiz play, Results and History spin forever on error; Legal lacks a `mounted` check. Fix with the shared `AsyncStateView` (error + Retry).
+
+### B67 - Onboarding save failure reported [F4]
+
+- **Status:** backlog (pre-approved failure path, Track A) | **MoSCoW:** Must have
+- **Why:** `welcome_screen.dart:214-226` has try/finally with no catch; a failure strands the user on the last step.
+
+### B68 - Settings failures reported [F5]
+
+- **Status:** backlog (pre-approved failure path, Track A) | **MoSCoW:** Must have
+- **Why:** goal switch has no try/finally (saving state can stick); Reset has no catch.
+
+### B69 - Settings sliders persist on drag end [F6]
+
+- **Status:** backlog (needs approval) | **MoSCoW:** Could have
+- **Why:** `settings_screen.dart:807, 830-838` writes on every slider tick. Keep the same provider invalidations.
+
+### B70 - Chat Stop aborts the request [F7]
+
+- **Status:** backlog (needs approval) | **MoSCoW:** Should have
+- **Why:** Stop discards the reply but the network call continues, spending quota.
+
+### B71 - Library consent persists [F8]
+
+- **Status:** backlog (needs approval; legal, Q10) | **MoSCoW:** Should have
+- **Why:** `my_library_screen.dart:32` resets consent to unchecked each visit.
+
+### B72 - Mock create disabled state [F9]
+
+- **Status:** backlog (pre-approved failure path, Track A) | **MoSCoW:** Must have
+- **Why:** with no units the Generate button looks enabled but does nothing (`mock_create_screen.dart:322-324`).
+
+### B73 - Spoken practice: ship or remove [F10]
+
+- **Status:** backlog (needs decision Q6) | **MoSCoW:** Could have
+- **Why:** `/career/spoken-practice` has no entry point in the app.
+
+### B74 - Learn `?generatePath=1` on a built tab [F11]
+
+- **Status:** backlog (needs approval; confirm at runtime first) | **MoSCoW:** Should have
+- **Why:** the query is read only in `initState` (`learn_screen.dart:65-76`), so "Generate another" from a path may do nothing when Learn already exists (inferred).
+
+### B75 - `http://` AI providers [F12]
+
+- **Status:** backlog (security decision) | **MoSCoW:** Should have
+- **Why:** the provider editor accepts `http://` after a warning, but `network_security_config.xml` disables cleartext app-wide, so such a provider cannot connect. Reject clearly, or allow cleartext for specific local hosts only.
+
+### B76 - Confirm or undo for destructive actions [F13]
+
+- **Status:** backlog (pre-approved failure path, Track A) | **MoSCoW:** Must have
+- **Why:** History swipe delete, library source delete, saved article remove, skill delete, provider delete and data import overwrite have no confirm or undo.
+
+### B77 - Splash retry on profile-read failure [F14]
+
+- **Status:** backlog (needs decision Q8) | **MoSCoW:** Could have
+- **Why:** Splash continues after any bootstrap failure.
+
+### B78 - Spoken practice written test scoring [F15]
+
+- **Status:** backlog (only if B73 keeps the screen) | **MoSCoW:** Could have
+
+### B79 - Reminder sheet autosave [F16]
+
+- **Status:** backlog (needs decision Q12) | **MoSCoW:** Could have
+- **Why:** every toggle already saves; the Save button is redundant.
+
+### B80 - Deep links push non-tab routes [F17]
+
+- **Status:** backlog (needs approval) | **MoSCoW:** Should have
+- **Why:** `core/services/deep_link_handler.dart:46-51` uses `router.go`, replacing the stack even for non-tab routes. Related: B26 (App Links).
+
+### B81 - Material 3 redesign
+
+- **Status:** in progress (Phase 0 done 2026-11-08 except the golden images and the Arabic captures; next: implementation plan review, then Track A) | **MoSCoW:** Should have
+- **Design:** `docs/designs/rivox_m3_redesign_handoff.md`; decisions in ADRs 0002 to 0006; review reports in `docs/designs/rivox_m3_review/`.
+
+### B82 to B90 - Redesign register additions [F18 to F26] (2026-11-08)
+
+Added after the EGM round-2 critic re-audit found behaviour changes in the design spec that were not yet in the register. Same classes as above. Details per item are in `docs/designs/rivox_m3_redesign_handoff.md` section 10.3.
+
+- **B82 [F18]:** Home calls `GenerationLimitReminder.schedule` (once per process) and `syncStreakReminder` (every build, key de-duplicated) inside `build`. Moving them needs a lifecycle change and a widget-test characterization of the exact current triggers first.
+- **B83 [F19]:** confirm before a user-tapped Submit with unanswered questions; never on automatic submits (exam time-up, auto-advance).
+- **B84 [F20]:** tappable links in Results references and Legal documents, through the existing external-link confirm.
+- **B85 [F21]:** a disabled mic (no Whisper key) explains itself and links to AI settings; a denied permission offers "Open settings".
+- **B86 [F22]:** the What's New sheet and the shell both call `markWhatsNewSeen`; the shell's call covers swipe and back dismissal, so only the sheet's call can go.
+- **B87 [F23]:** Create quiz decides whether to show Retry from the error type, not by matching English text.
+- **B88 [F24]:** "New conversation" in Ask, only if Q9 approves (it changes the single-thread memory model).
+- **B89 [F25]:** copy the support address when no mail app opens; Donate and Rate open the same URL today (Q11).
+- **B90 [F26]:** a flashcard session ends on its own summary screen instead of the "nothing due" screen.
+
+### B91 - Custom-scheme deep links open "Page not found" [F27] (2026-11-08)
+
+- **Status:** backlog (found on the emulator during Phase 0; pre-approved failure path) | **MoSCoW:** Must have
+- **Why:** in the 1.1.2 build 25 release APK, `learnanything://quiz/create` (the form documented in `core/services/deep_link_handler.dart:45`) and every other `learnanything://<route>` link show the router error page "Page not found: learnanything://...". Flutter's built-in deep linking hands the full URI to GoRouter, which reads the first segment as the URI host, so the route path loses it. The triple-slash form `learnanything:///quiz/create` (empty host) opens the right screen. `DeepLinkHandler` never gets to normalise the link first.
+- **Fix options:** a GoRouter top-level `redirect` that folds a custom-scheme host back into the path; or `flutter_deeplinking_enabled=false` in `AndroidManifest.xml` so only `DeepLinkHandler` (app_links) handles links. Add a router test for both URI forms. Related: B80 [F17], B26 (App Links).
+- **Evidence:** `docs/designs/rivox_m3_baseline/README.md` (Phase 0 capture notes).
+
+## B-palette. Status shown by colour alone (found in palette review, 2026-11-08)
+- **Problem:** several error lines are text only (create-quiz mock screen, welcome screen, quota dialog, providers screen) and the exam timer shows urgency by red versus orange alone (`quiz_play_screen.dart`). Independent of the palette feature but made more visible by Teal.
+- **Fix:** add an icon or text cue to each; move `AppTheme.accentGreen` and the literal oranges into `RivoxColors`.
+- **Also:** add a usage-level contrast sweep of key screens under all seven palettes; re-run the l10n generator; translate palette strings.
