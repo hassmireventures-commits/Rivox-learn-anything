@@ -28,3 +28,9 @@ Keep this file short: it is read on every turn. Details live in `docs/`.
 ## Tools
 - Dart and Flutter MCP (`dart mcp-server`) and REA are configured in `.mcp.json`. Extra MCP servers cost context on every turn; add only what a task needs.
 - `D:\Tools\zx` (zx scripting), `D:\Tools\googlefonts.github.io` (font docs, read only).
+
+## Local model (Ollama on this laptop)
+- `node tool/local_llm.mjs summarize|errors|commit|ask "..." < file` offloads small text jobs (shrink a long log, list errors, draft a commit message) to `qwen3:4b-instruct-2507` so fewer tokens go to the main model. `status` checks it.
+- Use it only for shrinking or drafting; it is a 4B model, so check anything it says before acting on it. Never use it for code changes or decisions.
+- Never run it during a Gradle or Flutter build (8 GB RAM; two AAB builds crashed from memory). It frees its RAM after each call. If it prints `LOCAL_LLM_UNAVAILABLE`, do the job directly.
+- Local models only: ignore the `gpt-oss:120b-cloud` entry in `ollama list`, it sends text off the machine.
