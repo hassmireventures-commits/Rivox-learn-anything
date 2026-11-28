@@ -61,3 +61,7 @@ app.*.map.json
 
 # JVM heap dumps from out-of-memory builds
 *.hprof
+
+# MCP config (local paths, never commit)
+.mcp.json
+.mcp.json.bak
