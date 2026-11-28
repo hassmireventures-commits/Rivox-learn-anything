@@ -1,5 +1,245 @@
 # Bug Fix Log
 
+## 2026-10-31 — Remove onboarding demo quiz; blank tabs after reset + goal switch
+
+- **Type:** bugfix
+- **Area:** onboarding, chat, settings, shell
+- **Files:** `product_experience_flags.dart`, `welcome_screen.dart`, `home_banner_slot.dart`, `chat_service.dart`, `home_refresh.dart`, `settings_screen.dart`, `onboarding_demo_quiz_test.dart`
+- **Problem / Goal:** Release testing: drop first-run demo quiz about the app; chat kept quizzing on Rivox trivia at start; after full reset on exam prep then switching to career, shell tabs went blank gray.
+- **Solution:** `demoQuizImmediatelyAfterOnboarding = false`; welcome goes straight to `/dashboard` and marks demo complete. Chat intro uses goal-based starter; chat prompt excludes app-trivia opens; demo quizzes omitted from chat history context. Goal save/switch calls `refocusShellHomeAfterGoalChange` (`invalidateHomeProviders` + `go('/dashboard')`) to avoid stacked shell routes.
+- **Regression risks:** Shell tab routes must never be `push`\'d; optional demo quiz still available from legacy Home row when not minimal Today and no API key.
+- **Verified:** `flutter test test/onboarding_demo_quiz_test.dart test/shell_tab_layout_test.dart test/app_navigation_test.dart`.
+
+## 2026-10-31 — Voice interview routing + goal practice on Today
+
+- **Type:** bugfix
+- **Area:** career, exam, dashboard, router
+- **Files:** `app_router.dart`, `home_ask_shortcuts.dart`, `home_goal_practice.dart`, `spoken_practice_screen.dart`, `test/home_goal_practice_test.dart`
+- **Problem / Goal:** `/career/voice-interview` opened `SpokenPracticeScreen` while `VoiceInterviewHubScreen` (HR/Tech drill + grounded quiz play) was unreachable; `/career/drill/create` redirected to the hub URL and skipped `DrillCreateScreen`. Evaluate parity of voice/mock vs Quick Quiz across goals.
+- **Solution:** Voice interview route → `VoiceInterviewHubScreen`; spoken call + written tab → `/career/spoken-practice`; drill create restored. Today `HomeAskShortcuts` adds a second card for career (voice interview) and exam (mock). Learning keeps Quick Quiz only. Resume upload in spoken practice uses active `goalMode` for library.
+- **Regression risks:** Bookmarks/deep links to old spoken-only hub behavior now land on hub; use `/career/spoken-practice` for the tabbed speak flow.
+- **Verified:** `flutter test test/home_goal_practice_test.dart`.
+
+## 2026-10-31 — Skip repeat onboarding demo quiz; Quick Quiz on all goals
+
+- **Type:** bugfix
+- **Area:** onboarding, guidance, dashboard
+- **Files:** `guidance_preferences_store.dart`, `guidance_controller.dart`, `onboarding_demo_quiz.dart`, `welcome_screen.dart`, `quiz_play_screen.dart`, `quiz_repository.dart`, `settings_screen.dart`, `dashboard_section_planner_test.dart`, `onboarding_demo_quiz_test.dart`
+- **Problem / Goal:** Re-running welcome/onboarding after a goal switch always opened the offline demo quiz. Confirm Quick Quiz entry on Today for every goal mode.
+- **Solution:** Persist `onboardingDemoQuizCompletedAt` in guidance prefs; set when a demo quiz finishes; skip demo on later onboarding; backfill from any completed demo session; clear flag only on full app reset. Minimal Today `actions` slot (HomeAskShortcuts / Quick Quiz) verified for learning, exam_prep, and career.
+- **Regression risks:** Full reset shows demo once again (intended). Learners who abandon demo mid-quiz may see it once more until they finish.
+- **Verified:** `flutter test test/onboarding_demo_quiz_test.dart test/dashboard_section_planner_test.dart`.
+
+## 2026-10-31 — Blank shell tabs after switching to career goal
+
+- **Type:** bugfix
+- **Area:** shell, dashboard, settings, personalization, navigation
+- **Files:** `app_shell.dart`, `dashboard_screen.dart`, `dashboard_page_scaffold.dart`, `learn_screen.dart`, `ui_personalization_controller.dart`, `app_providers.dart`, `settings_screen.dart`, `app_navigation.dart`, `notification_service.dart`, `generation_ready_banner.dart`, `dashboard_section_planner.dart`, `chat_screen.dart`, `test/shell_tab_layout_test.dart`
+- **Problem / Goal:** After switching the primary goal to “Prepare for a new role”, bottom-nav tabs showed only empty scaffold gray (no Today header/cards, Path, Ask, or You content).
+- **Solution:** Expand shell tab bodies (`SizedBox.expand` on shell + tab scaffolds). Harden career/exam personalization bootstrap (try/catch + provider timeout/fallback). Goal switch now mirrors Save: `invalidateHomeProviders`, daily pack reschedule. Route shell tabs with `go` via `openAppRouteWithRouter` from global banners/notifications. Minimal Today shows career readiness card again.
+- **Regression risks:** Personalization fallback may briefly show 0% readiness until a successful rebuild; tab routes must never be `push`’d onto the root stack.
+- **Verified:** `flutter test test/shell_tab_layout_test.dart test/app_navigation_test.dart`.
+
+## 2026-10-31 — Ask prompt from Home; Quiz-of-the-day notification + Today card
+
+- **Type:** bugfix
+- **Area:** chat, dashboard, notifications
+- **Files:** `chat_screen.dart`, `chat_route_prompt.dart`, `home_banner_slot.dart`, `home_ask_shortcuts.dart` (via router), `notification_service.dart`, `dashboard_screen.dart` (`_QuizOfTheDayHomeCard`)
+- **Problem / Goal:** Home “Ask Rivox” chips opened Ask without prefilled templates (shell keeps ChatScreen alive; prompts skipped when chat history exists). Minimal Today hid Quiz of the day while OS notifications still pointed at play. Quick-question notification body opened blank chat.
+- **Solution:** Apply `/ask?prompt=` on every route change into the composer; chat intro uses starter text. QOTD notification payload is `/quiz/play/{id}`; minimal Home shows compact quiz-of-the-day card aligned with notification tap. Notification quick-question body opens Ask with the question in the prompt.
+- **Regression risks:** Re-tapping the same Home chip with the same URL will not overwrite edited composer text until the query changes.
+- **Verified:** Pending device: Home chips, chat intro, QOTD notification tap, quick-question actions.
+
+## 2026-10-31 — Ads, History nav, Quick Quiz on Today
+
+- **Type:** bugfix
+- **Area:** ads, dashboard, history, quiz results
+- **Files:** `native_ad_widget.dart`, `results_screen.dart`, `home_progress_sheet.dart`, `home_ask_shortcuts.dart`, `history_screen.dart`, `geometric_wavy_header.dart`, `dashboard_page_scaffold.dart`, `tool/build_release_apk.ps1`
+- **Problem / Goal:** Results showed a fixed bottom grey/banner slab instead of scroll-end native ad; progress insights sheet had no ad; History lacked in-header back and used shell layout on a pushed route (theme mismatch); Quick Quiz entry removed with minimal Today; native slots reserved 320px empty height.
+- **Solution:** Results use inline `ScrollableNativeAdSlot` at list bottom (no pinned bottom banner). Native ads follow `AdUxContract` (no full slot until loaded). Progress sheet includes native ad. History uses full scaffold + back in gradient header. Today restores Quick Quiz card → `/quiz/create`. Header `leading` renders on the left.
+- **Regression risks:** Quiz play still uses bottom anchored banner; results no longer preload banner into bottom nav (cache may still warm during play).
+- **Verified:** `flutter test test/ad_ux_contract_test.dart test/quiz_bottom_banner_ad_test.dart`.
+
+## 2026-10-31 - Release AAB asset path (space in filename)
+
+- **Type:** bugfix
+- **Area:** build, assets
+- **Files:** `assets/branding/feature_image.png` (renamed from `feature image.png`)
+- **Problem / Goal:** `flutter build appbundle --release` failed: Flutter copied `feature image.png` to `feature%20image.png` and hit `PathExistsException` (errno 183).
+- **Solution:** Renamed branding asset to `feature_image.png` (no spaces); folder still listed via `assets/branding/` in pubspec.
+- **Regression risks:** None if no code referenced the old literal path (none found).
+- **Verified:** Pending `flutter build appbundle --release`.
+
+## 2026-10-31 - Quiz ad grey bar, quick notification, library grounding
+
+- **Type:** bugfix / enhancement
+- **Area:** ads, notifications, voice interview, AI generation
+- **Files:** `lib/shared/widgets/banner_ad_widget.dart`, `lib/shared/widgets/quiz_bottom_banner_ad.dart`, `lib/core/services/notification_service.dart`, `lib/core/services/notification_quick_question.dart`, `lib/data/local/repositories/knowledge_repository.dart`, `lib/data/remote/ai/learning_orchestrator.dart`, `lib/core/ai_platform/rag_context_builder.dart`, voice interview + quiz play files
+- **Problem / Goal:** Quiz bottom ad reserved a grey slab when no fill loaded. Quick daily question heads-up vanished quickly (shared channel with streak saver, low importance, action auto-cancel). Voice interview and paths under-used library resume/JD; quiz RAG and open knowledge ran sequentially.
+- **Solution:** Collapse banner placeholder when not loaded; drop heavy Material under quiz ad. New notification channels (`quick_question_v2`, `streak_saver`, `quiz_of_the_day_v2`) with max importance, `autoCancel: false`, answer actions no longer dismiss before result. Interview passes explicit resume/JD block; richer RAG for resume/JD sources; parallel RAG + open knowledge for quizzes; path generation parallelizes source fetch and open knowledge. Voice mode blocks mic until TTS finishes reading the question.
+- **Regression risks:** Users must re-enable notification channels on Android if they muted old IDs. Empty ad slot means no bottom padding until load (intended).
+- **Verified:** Pending `flutter test` / device check.
+
+## 2026-10-31 - Daily article empty wiki and repeating YouTube video
+
+- **Type:** bugfix
+- **Area:** daily content, open knowledge, YouTube
+- **Files:** `lib/core/services/daily_content_quality.dart`, `lib/core/services/daily_content_service.dart`, `lib/core/services/daily_content_fallbacks.dart`, `lib/core/services/topic_grounding_service.dart`, `test/daily_content_quality_test.dart`, `test/daily_content_article_exclusion_test.dart`
+- **Problem / Goal:** Today's article could be a guessed Wikipedia slug with no real summary (empty page in-app). Daily video often repeated yesterday because fallbacks always picked the first curated ID and search-only URLs counted as "complete".
+- **Solution:** Quality gates on persisted packs (substantive article summary, embeddable video ID only). Removed slug-only Wikipedia fallback; skip wiki hits under 40 chars. Track `recentVideoIds` like articles; rotate picks by calendar day; prefer `YoutubeSearchService` before static IDs. Stale or low-quality cached packs are deleted and regenerated.
+- **Regression risks:** Single-goal learners may see no daily pack if AI and fallbacks all fail validation (better than empty wiki). First open after upgrade regenerates today's pack.
+- **Verified:** `test/daily_content_quality_test.dart`, `test/daily_content_article_exclusion_test.dart`.
+
+## 2026-10-16 - Notification back closed the app
+
+- **Type:** bugfix
+- **Area:** notifications, navigation
+- **Files:** `lib/core/services/notification_service.dart`, `lib/features/onboarding/presentation/splash_screen.dart`, `lib/features/onboarding/presentation/welcome_screen.dart`, `test/app_navigation_test.dart`
+- **Problem / Goal:** Opening chat, or any screen that was not a quiz, path, or daily pack, from a notification replaced the whole stack. Back and the system swipe then closed the app.
+- **Solution:** A notification opens Home first, then pushes the screen on top. Back returns to Home. A tap that targets Home, Learn, or History only switches that tab. A tap that arrives while splash or welcome is still up waits until Home is showing, then opens the screen.
+- **Regression risks:** Pushing a bottom-nav tab from a notification is unchanged: it switches tabs and does not stack a second shell. Quiz, path, and daily-pack taps still land on Home underneath. Welcome still goes to Home after onboarding.
+- **Verified:** `flutter test` on `test/app_navigation_test.dart`. Analyzer on the notification service, splash, and welcome. Not checked on a phone.
+
+## 2026-10-16 - Streak reminder after quizzes already done, and it opened chat
+
+- **Type:** bugfix
+- **Area:** notifications, quiz, home
+- **Files:** `lib/core/services/notification_service.dart`, `lib/core/providers/home_refresh.dart`, `lib/features/quiz/presentation/quiz_play_screen.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`
+- **Problem / Goal:** Three finished quizzes still left the evening streak reminder in place. Tapping it opened chat. The reminder was only refreshed from chat and settings, so a normal quiz never cancelled it, and the tap route was chat.
+- **Solution:** Every completed quiz counts as today, the same as before. Finishing one refreshes Home and cancels the evening reminder. Opening Home does the same check, so a reminder scheduled earlier in the day is dropped once a quiz exists. The reminder now says a quiz keeps the streak, and the tap opens Create Quiz.
+- **Regression risks:** The reminder still fires in the evening when the streak is live and nothing is finished today. Quick-question answers still count as a study day. A quick-question notification with answer buttons still opens chat when the body is tapped.
+- **Verified:** Analyzer on the reminder, Home refresh, quiz completion, and the dashboard. Not checked on a phone.
+
+## 2026-10-16 - YouTube error 153, and a voice interview that never spoke
+
+- **Type:** bugfix
+- **Area:** video, career, voice
+- **Files:** `lib/shared/widgets/in_app_youtube_player.dart`, `pubspec.yaml`, `android/app/src/main/AndroidManifest.xml`, `lib/core/services/interview_tts_service.dart`, `lib/core/services/whisper_stt_service.dart`, `lib/features/career/presentation/spoken_practice_screen.dart`
+- **Problem / Goal:** In-app YouTube still failed. The player loaded an HTML page with no origin, which YouTube answers with error 153. Voice interview stayed silent because Android 11 and later hide the speech engine unless the app declares it, and Whisper was sent `en-US`, which the speech service rejects.
+- **Solution:** Play opens a full-screen page that loads the YouTube embed URL itself and sends a Referer header, with a Chrome user agent and playback that does not wait for a second tap. If that page reports the video unavailable, the app opens the same video in the in-app browser. The manifest declares the text-to-speech service. The interview waits until an English voice is ready, speaks at full volume, and retries once if the engine was still busy. The spoken call starts on its own. Transcription sends the language as `en`.
+- **Regression risks:** A video that disables embedding leaves the embed page and opens in the in-app browser instead. Chapter seek inside the path list stays off, because playback is no longer an inline player. A phone with no English voice shows that sentence instead of staying silent. Chat transcription also sends the language without the region.
+- **Verified:** Analyzer on the player, the speech services, and the spoken call. Not checked on a phone.
+
+## 2026-10-16 - Fill-in gaps, a generic Practice card, a spent ad, and a video inside the list
+
+- **Type:** bugfix
+- **Area:** quiz, home, chat, video
+- **Files:** `lib/data/remote/ai/fill_blank_stem.dart`, `lib/features/quiz/presentation/quiz_play_screen.dart`, `lib/features/quiz/presentation/results_screen.dart`, `lib/data/remote/ai/learning_orchestrator.dart`, `lib/features/chat/presentation/chat_composer_toolbar.dart`, `lib/features/chat/presentation/chat_screen.dart`, `lib/shared/widgets/chat_entry_fab.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`, `lib/core/services/topic_goal_guardrail.dart`, `lib/shared/widgets/api_limit_dialog.dart`, `lib/shared/widgets/in_app_youtube_player.dart`, `lib/features/learn/presentation/path_detail_screen.dart`, `test/quiz_prompt_stimulus_test.dart`, `test/chat_composer_toolbar_test.dart`
+- **Problem / Goal:** Fill in the blank was labeled as a blank and then drawn as radios, and a sentence like "by percent." had no gap. Home Next session could become a quiz titled Practice because a layout suggestion was the newest recommendation. The goal check spent the generation an ad had just granted, and the error dialog asked for another ad instead of retrying. The chat banner said "8 of 8 chat messages left today" when none had been used. Chat tools clipped off the row. The chat button sat on the readiness card. YouTube inside the path list did not take taps, and the path stopped scrolling while a video was selected.
+- **Solution:** A fill-in-the-blank question is one text field. A trimmed, case-insensitive match against the correct option is right, and a missing gap is placed at the end of a statement. Next session skips layout suggestions and anything with no topic, then prefers the highest-scored study step, the active module, or a fresh General knowledge quiz. The goal check does not record a generation. If a bonus is already unused, the error dialog retries once; otherwise it offers the ad and retries after a successful watch. The banner reads "N messages left today". Plus and Send stay on the text row, and the tools wrap underneath as icon buttons. Home leaves space under the readiness card, and the chat button keeps a larger gap above the navigation bar. Play on a video poster opens a full-screen player with Open in YouTube if the embed fails. The path list scrolls unless a generation overlay is up.
+- **Regression risks:** A fill-in answer that is not the exact option text is wrong. Voice interview still uses open questions only. A layout suggestion no longer starts a quiz. Chapter timestamps on a path module no longer seek, because the poster does not start a player inside the list. Quiz generation and the 8 chat messages stay separate counters.
+- **Verified:** `flutter test` on `test/quiz_prompt_stimulus_test.dart` and `test/chat_composer_toolbar_test.dart`. Analyzer on the touched files. Not checked on a phone.
+
+## 2026-10-13 - Quiz JSON, silent transcription, a 3% readiness score, and a quiet quiz generation
+
+- **Type:** bugfix
+- **Area:** chat, voice, home, career, quiz
+- **Files:** `lib/data/remote/ai/chat_service.dart`, `lib/core/services/whisper_stt_service.dart`, `lib/features/career/presentation/interview_voice_input_bar.dart`, `lib/features/chat/presentation/chat_screen.dart`, `lib/core/personalization/career_readiness.dart`, `lib/data/local/repositories/goal_progress_repository.dart`, `lib/shared/widgets/next_session_card.dart`, `lib/core/services/agentic/proposed_action_runner.dart`, `lib/features/quiz/presentation/quiz_play_screen.dart`, `lib/features/quiz/presentation/results_screen.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`, `test/career_readiness_test.dart`, `test/chat_inline_quiz_test.dart`
+- **Problem / Goal:** Quiz me printed the model's raw JSON, including the answers. Voice interview and the chat microphone failed without saying why. One mostly wrong quiz showed about 3% role ready. Generate quiz from Next session started with no sign that it was running. The quiz report was a full-width button.
+- **Solution:** A quiz-shaped reply becomes the in-chat card, and the bubble is a one-line lead-in. Answers are transcribed from the recorded WAV file, and a missing key, a rejected key, a timeout, and an empty take each keep their own sentence. A skill counts toward role readiness only after three quizzes on it average at least 70%. A quiz from Next session is handed to the background at once, the top banner appears, and the card says it is building. The report control is the small icon in the top bar.
+- **Regression risks:** Path-module completion no longer raises the role percent until that skill has three quizzes at 70% or better. An empty chat recording now shows a sentence instead of doing nothing. The in-chat listen loop is gone; Live opens the voice interview.
+- **Verified:** `flutter test` on `test/career_readiness_test.dart`, `test/chat_inline_quiz_test.dart`, and `test/chat_composer_toolbar_test.dart`. Analyzer on the touched files. Not checked on a phone.
+
+## 2026-10-13 - Unrelated starter paths, a video that would not play, and a hidden voice interview
+
+- **Type:** bugfix
+- **Area:** learn, video, career
+- **Files:** `lib/core/personalization/starter_paths.dart`, `lib/features/learn/presentation/learn_screen.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`, `lib/shared/widgets/in_app_youtube_player.dart`, `pubspec.yaml`, `test/starter_paths_test.dart`
+- **Problem / Goal:** Learn showed IELTS, coding, fitness, and drawing under "Your learning journey" for a Technical Scrum Master goal. Those are ready-made starters, not saved history, and they appeared whenever no path was active and the goal matched none of them. The daily video showed a poster and a play button that did not start playback or show controls. Voice interview existed only inside the skill matrix.
+- **Solution:** A goal that is not one of the four starters no longer lists them. A matching goal still offers that one pack. Career mode shows Voice interview and Interview drill on Learn, and Voice interview on the Home career card. The video player uses YouTube's own controls and claims taps inside the scrolling page, so play, pause, and the progress bar receive the touch.
+- **Regression risks:** IELTS, a coding interview, fitness, and drawing still offer their one matching pack when there is no active path. Generating a path is unchanged. The video finder and the path player share this player. Vertical drag on the video no longer jumps to fullscreen.
+- **Verified:** `flutter test` on `test/starter_paths_test.dart` and analyzer on the touched files. Not checked on a phone.
+
+## 2026-10-12 - Chat camera and file buttons were hidden
+
+- **Type:** bugfix
+- **Area:** chat
+- **Files:** `lib/features/chat/presentation/chat_composer_toolbar.dart`, `lib/features/chat/presentation/chat_screen.dart`, `test/chat_composer_toolbar_test.dart`
+- **Problem / Goal:** Camera and file upload were only inside a plus button. Camera and gallery also disappeared from that sheet when the photo model was unavailable, so the chat bar looked like those controls had been removed.
+- **Solution:** Take a photo and Upload a file are their own buttons on the bar, ahead of the microphone and Quiz me. The plus button still opens scan, gallery, camera, and file. Camera and gallery stay in that sheet even when the photo model is off, because the phone can read the text itself. The tool row scrolls on a narrow screen so a new button cannot push camera or file off the edge. Send stays pinned.
+- **Regression risks:** Microphone, Quiz me, and Send stay on the bar. A photo that is still being read disables camera, file, and the plus button, and Send still works. Stop still replaces Send while a reply is in flight. The plus sheet still includes scan pages and a gallery photo.
+- **Verified:** `flutter test test/chat_composer_toolbar_test.dart` (4 passed) on a 320-wide surface, and analyzer on the touched files (no issues). Not checked on a device. The APK already on the phone does not include this. The next test APK is 1.1.0+20.
+
+## 2026-10-12 - IELTS looked like a fourth goal, and quiz feedback was only an icon
+
+- **Type:** bugfix
+- **Area:** settings, quiz
+- **Files:** `lib/features/settings/presentation/settings_screen.dart`, `lib/features/quiz/presentation/quiz_play_screen.dart`, `lib/features/quiz/presentation/results_screen.dart`, `lib/shared/widgets/report_issue_button.dart`
+- **Problem / Goal:** Settings drew the saved topic IELTS as its own chip beside Learn something new, Crack an exam, and Prepare for a new role. Quiz feedback existed, but only as an unlabeled icon in the top bar, so it did not look like an option.
+- **Solution:** The goal card shows only the three modes. A saved exam or topic stays in the topics field and in Switch goal, where the mode is named under it. During a quiz, and on the results screen, a full-width button says "Report a problem with this quiz" and opens the same fix dialog.
+- **Regression risks:** Switch goal still lists every saved goal by name. Articles, videos, and path modules still use the small report icon. The quiz report still needs a note before it rewrites the quiz.
+- **Verified:** Analyzer on the touched files. Not checked on a device. The APK from earlier today does not include this.
+
+## 2026-10-12 - Semantic cache survived source delete and Reset app
+
+- **Type:** bugfix
+- **Area:** library, privacy
+- **Files:** `lib/data/vector/semantic_index.dart`, `lib/data/vector/knowledge_vector_store.dart`, `lib/features/settings/presentation/settings_screen.dart`, `test/nvidia_services_test.dart`, `docs/BACKLOG.md`
+- **Problem / Goal:** Library embeddings were stored as files outside the database. Deleting a source removed the chunks, and Reset app cleared Isar, but the embedding files stayed on the device.
+- **Solution:** Deleting or re-indexing a source deletes the embedding files for that source's chunks, including any copy already loaded in memory. Reset app, both the learning-only choice and the full wipe, deletes every embedding file. A later question embeds those chunks again only if the text is still in the library.
+- **Regression risks:** Re-indexing a source drops its old embeddings before the new text is embedded. Other sources' files are left in place. The hash vectors inside Isar were already removed with the chunks.
+- **Verified:** `flutter test test/nvidia_services_test.dart --name "SemanticIndex"` and analyzer on the touched files. Not checked on a device.
+
+## 2026-10-12 - Module notes and videos used the title alone
+
+- **Type:** bugfix
+- **Area:** learn, notes, video
+- **Files:** `lib/core/services/learning_context.dart`, `lib/data/remote/ai/learning_orchestrator.dart`, `lib/data/remote/ai/resource_link_validator.dart`, `lib/shared/widgets/in_app_youtube_player.dart`, `lib/features/learn/presentation/path_detail_screen.dart`, `test/learning_context_test.dart`, `docs/BACKLOG.md`
+- **Problem / Goal:** A module quiz already joined the goal and the path to the title. Notes, the video search, and the article check still used the module title by itself, so "Advanced English" could still be treated as a different subject.
+- **Solution:** Notes include the same learning context as a module quiz, and they name the anchored topic. The path player searches that anchored topic while the module name on screen stays the short title. New paths check videos and fallback articles against the anchored topic, and store that topic for later lookup.
+- **Regression risks:** A module that already names its goal is unchanged. Daily pack videos still search their own title. A saved video id is not replaced just because the search words changed.
+- **Verified:** `flutter test test/learning_context_test.dart` and analyzer on the touched files. Not checked on a device.
+
+## 2026-10-12 - Path undo after restart, and a monthly streak repair
+
+- **Type:** bugfix
+- **Area:** chat, home
+- **Files:** `lib/core/services/agentic/learning_plan_editor.dart`, `lib/features/chat/presentation/chat_screen.dart`, `lib/core/services/streak_repair.dart`, `lib/data/local/repositories/stats_repository.dart`, `lib/shared/widgets/dashboard/progression_strip.dart`, `test/learning_plan_editor_test.dart`, `test/progression_and_quick_question_test.dart`
+- **Problem / Goal:** Undoing a chat edit to a learning path worked only until the app restarted. A streak that missed exactly one day had no way back except a banked freeze.
+- **Solution:** The undo snapshot is stored on the chat message, so Undo still restores the path after a restart. Home offers one question, once a month, when yesterday is the only missing day and the day before that was active. Answering it counts yesterday. A wrong answer still restores the day.
+- **Regression risks:** Undo disappears after it is used. A gap of more than one day is not filled. A second repair in the same month is refused. The filled day stays in the streak after the month changes.
+- **Verified:** `flutter test test/learning_plan_editor_test.dart test/progression_and_quick_question_test.dart` and analyzer on the touched files. Not checked on a device.
+
+## 2026-10-12 - Chat could not fix a quiz
+
+- **Type:** bugfix
+- **Area:** chat, quiz
+- **Files:** `lib/data/remote/ai/quiz_fix_request.dart`, `lib/data/remote/ai/chat_service.dart`, `lib/data/remote/ai/chat_reply_result.dart`, `lib/features/chat/presentation/chat_screen.dart`, `lib/core/services/agentic/proposed_action_runner.dart`, `test/quiz_fix_request_test.dart`, `test/learning_plan_editor_test.dart`
+- **Problem / Goal:** Asking the chatbot to fix a quiz produced no fix. The replacement was dropped unless the model copied a quiz id exactly, and the new quiz was not told what was wrong.
+- **Solution:** A request to fix a quiz is attached to that quiz, or to the most recent one, even when the model omits the id or says it cannot fix it. The chip says Fix it. The replacement is written from the learner's complaint and keeps the module link. If the corrected title fails the goal check, the quiz's own title is used instead. A topic that fails that check on its own is still refused.
+- **Regression risks:** "Fix this quiz" on an ordinary chat reply adds a Fix it chip for the latest quiz. A message that is not about fixing a quiz is unchanged. The broken quiz is deleted only after the replacement exists.
+- **Verified:** `flutter test test/quiz_fix_request_test.dart test/learning_plan_editor_test.dart`. Not checked on a device.
+
+## 2026-10-12 - Could not summarize this module
+
+- **Type:** bugfix
+- **Area:** learn
+- **Files:** `lib/data/remote/ai/learning_orchestrator.dart`, `lib/features/learn/presentation/path_detail_screen.dart`
+- **Problem / Goal:** Summarize module always ended on "Could not summarize this module" when captions were missing or the model reply was not the expected JSON.
+- **Solution:** Notes are taken from JSON or from a markdown reply. If the model call fails for any reason other than being offline or out of quota, the module still gets a short outline from its title and summary. The prompt names the learner's goal so a title is not summarized as a different subject. Offline and quota errors use the normal error dialog.
+- **Regression risks:** A module with no captions and a failed model call shows an outline built from the title and summary, not a transcript. Quota and offline still stop the request.
+- **Verified:** `flutter analyze` on the orchestrator and path screen, no issues. Not checked on a device.
+
+## 2026-10-12 - Reading box missing, and the fill-in gap sat on the last line
+
+- **Type:** bugfix
+- **Area:** quiz
+- **Files:** `lib/data/remote/ai/models/question_stimulus.dart`, `lib/data/remote/ai/models/generated_quiz.dart`, `lib/data/remote/ai/fill_blank_stem.dart`, `lib/data/remote/ai/prompt_builder.dart`, `lib/features/quiz/presentation/fill_blank_text.dart`, `lib/features/quiz/presentation/quiz_play_screen.dart`, `lib/features/quiz/presentation/results_screen.dart`, `test/quiz_prompt_stimulus_test.dart`
+- **Problem / Goal:** A question said to read a passage or a piece of code, and the box was gone. Fill-in-the-blank showed a line after the sentence instead of a gap where the word belongs.
+- **Solution:** Reading the stimulus type no longer deletes the letter s, so "passage" and "transcript" render again. The box also accepts `content` or `text` as the body, and a passage or code field beside the question. A fill-in blank that was stuck on the last line moves onto the answer word when that word is in the sentence, and the gap is drawn inside the sentence. The prompt shows a mid-sentence example.
+- **Regression risks:** A stored quiz whose passage was dropped at generation time still has no box until it is generated again. A fill-in question whose answer word is not in the sentence keeps a single gap before the final stop, and a question mark drops a dangling blank.
+- **Verified:** `flutter test test/quiz_prompt_stimulus_test.dart test/question_stimulus_test.dart`.
+
+## 2026-10-12 - IELTS plus Advanced English still quizzed the automobile
+
+- **Type:** bugfix
+- **Area:** quiz, ai
+- **Files:** `lib/core/services/learning_context.dart`, `lib/core/services/language_exam_resources.dart`, `lib/data/remote/ai/language_exam_prompt.dart`, `lib/data/remote/ai/learning_orchestrator.dart`, `lib/core/services/open_knowledge/open_knowledge_service.dart`, `test/learning_context_test.dart`, `test/language_exam_prompt_test.dart`
+- **Problem / Goal:** Goal IELTS and submodule "Advanced English" produced a quiz about the Advance automobile. A quiz the learner typed (not only a path module) kept the bare title, so it was not treated as an IELTS paper, and a Wikipedia title that shared only the word "English" could still be used.
+- **Solution:** An English-skill title under IELTS, TOEFL, or a similar goal is generated as "Advanced English (IELTS)" even when it is not a path module. That turns on the paper rules and skips encyclopedia lookups. The prompt requires the skill and the exam together. A Wikipedia title is kept only when every word of the article subject is in the topic, so "English automobile" and "English language" are dropped.
+- **Regression risks:** A quick quiz whose topic is an English skill and whose goal is a language exam is renamed with the exam in brackets. Python under an IELTS goal stays a Python quiz. An unrelated Wikipedia page that shares one word with the topic is no longer attached.
+- **Verified:** `flutter test test/learning_context_test.dart test/language_exam_prompt_test.dart`. Not checked against a live model.
+
 ## 2026-10-11 - Built-in AI fallback model was retired (HTTP 410)
 
 - **Type:** bugfix

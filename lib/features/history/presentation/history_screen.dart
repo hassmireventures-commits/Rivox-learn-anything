@@ -4,19 +4,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../core/services/learning_news.dart';
 
 import '../../../core/constants/quiz_kind.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/locale/l10n_helpers.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/providers/home_refresh.dart';
+import '../../../core/providers/unread_notifications_provider.dart';
+import '../../../core/router/app_navigation.dart';
 import '../../../core/services/notification_history_store.dart';
+import '../../../core/services/notification_quick_question.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/local/models/quiz_session.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
 import '../../../shared/widgets/dashboard/dashboard_page_scaffold.dart';
+import '../../../shared/widgets/quick_question_dialog.dart';
 
 enum _HistorySegment { quizzes, notifications }
 
@@ -132,7 +137,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
 
   bool _onScroll(ScrollNotification notification) {
     if (_segment != _HistorySegment.quizzes) return false;
-    if (notification.metrics.pixels >= notification.metrics.maxScrollExtent - 240) {
+    if (notification.metrics.pixels >=
+        notification.metrics.maxScrollExtent - 240) {
       _load(reset: false);
     }
     return false;
@@ -153,8 +159,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           title: Text(dialogL10n.historyClearTitle),
           content: Text(dialogL10n.historyClearMessage),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(dialogL10n.commonCancel)),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(dialogL10n.commonClear)),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(dialogL10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(dialogL10n.commonClear),
+            ),
           ],
         );
       },
@@ -174,8 +186,39 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Future<void> _openNotification(NotificationHistoryItem item) async {
+    // A saved notification quiz: answer it here. It only counts as read once
+    // it has been answered.
+    if (item.kind == 'quick') {
+      final question = QuickQuestion.fromPayload(item.payload);
+      if (question != null) {
+        final answered = await showQuickQuestionDialog(
+          context,
+          question,
+          since: DateTime.tryParse(item.createdAtIso),
+        );
+        if (answered) await NotificationHistoryStore.instance.markRead(item.id);
+        ref.invalidate(unreadNotificationCountProvider);
+        if (mounted) await _load(reset: true);
+      }
+      return;
+    }
     await NotificationHistoryStore.instance.markRead(item.id);
+    ref.invalidate(unreadNotificationCountProvider);
     if (!mounted) return;
+    // A learning fact opens Ask Rivox with a follow-up ready.
+    if (item.kind == 'fact' && item.payload.startsWith('/')) {
+      openAppRoute(context, item.payload);
+      await _load(reset: true);
+      return;
+    }
+    // A news line opens the article.
+    if (item.kind == 'news') {
+      if (isReadableNewsUrl(item.payload)) {
+        await context.push(newsReaderRoute(item.payload, title: item.title));
+      }
+      if (mounted) await _load(reset: true);
+      return;
+    }
 
     // Daily study only: open validated pack snapshot in-app, never quiz play.
     final pack = item.contentPackSnapshot;
@@ -196,16 +239,23 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Color _kindColor(String quizKind) => switch (quizKind) {
-        QuizKind.mock => const Color(0xFFE67E22),
-        QuizKind.interview => const Color(0xFF27AE60),
-        QuizKind.module => AppTheme.accentBlue,
-        QuizKind.multiplayer => AppTheme.accentPink,
-        _ => AppTheme.seedColor,
-      };
+    QuizKind.mock => const Color(0xFFE8710A),
+    QuizKind.interview => const Color(0xFF27AE60),
+    QuizKind.module => AppTheme.accentBlue,
+    QuizKind.multiplayer => AppTheme.accentPink,
+    _ => Theme.of(context).colorScheme.primary,
+  };
 
   Color get _studyColor => AppTheme.accentBlue;
 
   IconData get _studyIcon => Icons.menu_book_outlined;
+
+  IconData _iconForKind(String kind) => switch (kind) {
+    'quick' => Icons.quiz_rounded,
+    'fact' => Icons.lightbulb_outline_rounded,
+    'news' => Icons.newspaper_rounded,
+    _ => _studyIcon,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -228,11 +278,20 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   subtitle: _loading
                       ? null
                       : isQuizzes
-                          ? l10n.historySessionCount(_total)
-                          : null,
-                  embedInShell: true,
+                      ? l10n.historySessionCount(_total)
+                      : null,
+                  embedInShell: false,
+                  leading: IconButton(
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                    ),
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
+                    onPressed: () => context.pop(),
+                  ),
                   actions: [
-                    dashboardHeaderSettingsAction(context),
                     IconButton(
                       onPressed: canClear ? _clearAll : null,
                       icon: Icon(
@@ -283,7 +342,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                         ),
                       ),
                     ),
-                    if (isQuizzes) ..._quizSlivers(l10n) else ..._notificationSlivers(l10n),
+                    if (isQuizzes)
+                      ..._quizSlivers(l10n)
+                    else
+                      ..._notificationSlivers(l10n),
                     const SliverToBoxAdapter(
                       child: ScrollableNativeAdSlot(slotId: 'history'),
                     ),
@@ -336,7 +398,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           children: [
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppTheme.pageHorizontal),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.pageHorizontal,
+              ),
               child: Row(
                 children: [
                   FilterChip(
@@ -389,7 +453,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             const SizedBox(height: 8),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppTheme.pageHorizontal),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.pageHorizontal,
+              ),
               child: Row(
                 children: [
                   FilterChip(
@@ -452,7 +518,22 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 );
               }
               final item = _items[index];
-              return Dismissible(
+              final archive = (item.archivedGoalTitle ?? '').trim();
+              final previous = index == 0
+                  ? ''
+                  : (_items[index - 1].archivedGoalTitle ?? '').trim();
+              final header = archive.isNotEmpty && archive != previous
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: 8, top: 4),
+                      child: Text(
+                        'Past learning · $archive',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    )
+                  : null;
+              final card = Dismissible(
                 key: ValueKey(item.uuid),
                 direction: DismissDirection.endToStart,
                 background: Container(
@@ -460,7 +541,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   padding: const EdgeInsets.only(right: 20),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.error,
-                    borderRadius: BorderRadius.circular(AppTheme.dashboardCardRadius),
+                    borderRadius: BorderRadius.circular(
+                      AppTheme.dashboardCardRadius,
+                    ),
                   ),
                   child: const Icon(Icons.delete_rounded, color: Colors.white),
                 ),
@@ -471,6 +554,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   kindLabel: L10nHelpers.quizKindLabel(l10n, item.quizKind),
                   onTap: () => context.push('/quiz/results/${item.uuid}'),
                 ),
+              );
+              if (header == null) return card;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [header, card],
               );
             },
           ),
@@ -496,15 +584,17 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   Icon(
                     Icons.menu_book_outlined,
                     size: 56,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     l10n.historyNotificationsEmpty,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
@@ -533,23 +623,23 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               created = DateTime.parse(item.createdAtIso).toLocal();
             } catch (_) {}
             final dateText = created != null
-                ? DateFormat.yMMMd(Localizations.localeOf(context).toString())
-                    .add_jm()
-                    .format(created)
+                ? DateFormat.yMMMd(
+                    Localizations.localeOf(context).toString(),
+                  ).add_jm().format(created)
                 : '';
             final snap = item.contentPackSnapshot;
             final displayTitle = snap?.article?.title.isNotEmpty == true
                 ? snap!.article!.title
                 : (snap?.video?.title.isNotEmpty == true
-                    ? snap!.video!.title
-                    : item.title);
+                      ? snap!.video!.title
+                      : item.title);
             final displayBody = snap != null && snap.isComplete
                 ? '${snap.article!.title} · ${snap.video!.title}'
                 : (snap?.article?.summary.isNotEmpty == true
-                    ? snap!.article!.summary
-                    : (snap?.video?.summary.isNotEmpty == true
-                        ? snap!.video!.summary
-                        : item.body));
+                      ? snap!.article!.summary
+                      : (snap?.video?.summary.isNotEmpty == true
+                            ? snap!.video!.summary
+                            : item.body));
             return AppCard(
               padding: EdgeInsets.zero,
               onTap: () => _openNotification(item),
@@ -558,10 +648,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   border: Border(left: BorderSide(color: color, width: 4)),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                   child: Row(
                     children: [
-                      Icon(_studyIcon, color: color),
+                      Icon(_iconForKind(item.kind), color: color),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -572,7 +665,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: item.read ? FontWeight.w600 : FontWeight.w800,
+                                fontWeight: item.read
+                                    ? FontWeight.w600
+                                    : FontWeight.w800,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -747,11 +842,16 @@ class _HistorySessionCard extends StatelessWidget {
                       session.topic,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: kindColor.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
@@ -776,7 +876,10 @@ class _HistorySessionCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: theme.colorScheme.onSurfaceVariant),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ],
           ),
         ),
@@ -793,17 +896,26 @@ class _HistoryMetaRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        );
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     final children = <Widget>[];
     for (var i = 0; i < parts.length; i++) {
       if (i > 0) {
-        children.add(Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Text('|', style: style),
-        ));
+        children.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text('|', style: style),
+          ),
+        );
       }
-      children.add(Text(parts[i], style: style, maxLines: 1, overflow: TextOverflow.ellipsis));
+      children.add(
+        Text(
+          parts[i],
+          style: style,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      );
     }
     return Row(children: children);
   }
@@ -844,7 +956,9 @@ class _HistoryEmptyState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             if (!filtered) ...[
               const SizedBox(height: 8),

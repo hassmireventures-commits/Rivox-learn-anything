@@ -33,12 +33,12 @@ void main() {
     });
 
     test('navigate action round-trips', () {
-      const action = ChatProposedAction.navigate(topic: 'Library', route: '/library');
+      const action = ChatProposedAction.navigate(topic: 'Library', route: '/learn');
       final decoded = ChatProposedAction.fromJson(action.toJson());
       expect(decoded, isNotNull);
       expect(decoded!.isNavigate, isTrue);
       expect(decoded.topic, 'Library');
-      expect(decoded.route, '/library');
+      expect(decoded.route, '/learn');
     });
   });
 
@@ -71,14 +71,14 @@ void main() {
       expect(decoded, isNotNull);
       expect(decoded!.isNavigate, isTrue);
       expect(decoded.topic, 'Library');
-      expect(decoded.route, '/library');
+      expect(decoded.route, '/learn');
     });
   });
 
   group('ChatNavigationTargets.match', () {
     test('exact match returns the canonical name and route', () {
       final match = ChatNavigationTargets.match('History');
-      expect(match, ('History', '/history'));
+      expect(match, ('History', '/history-full'));
     });
 
     test('unrecognized name returns null', () {

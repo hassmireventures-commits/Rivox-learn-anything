@@ -1,8 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/ai_platform/ai_request_pipeline.dart';
+import '../../core/ai_platform/rag_context_builder.dart';
+import '../../core/knowledge_graph/content_theme_store.dart';
+import '../../core/knowledge_graph/learner_knowledge_graph_service.dart';
+import '../../data/local/repositories/knowledge_repository.dart';
 import '../../data/local/repositories/learner_repository.dart';
 import '../../data/local/repositories/quiz_repository.dart';
 import '../../data/remote/ai/input_kind_prompt.dart';
@@ -10,13 +16,14 @@ import '../../data/remote/ai/resource_link_validator.dart';
 import '../error/app_exception.dart';
 import 'agentic/goal_content_validation_agent.dart';
 import 'daily_content_fallbacks.dart';
+import 'daily_content_quality.dart';
 import 'goal_topic_resolver.dart';
 import 'language_exam_resources.dart';
 import 'learner_goal_guard.dart';
 import 'skill_articles.dart';
 import 'llm_manager.dart';
+import 'open_knowledge/open_article_finder.dart';
 import 'open_knowledge/open_knowledge_service.dart';
-import 'topic_goal_relevance.dart';
 import 'video_chapter.dart';
 
 class DailyContentItem {
@@ -44,7 +51,8 @@ class DailyContentItem {
   /// transcript was found" — both render the same (no chapter row).
   final List<VideoChapter>? chapters;
 
-  DailyContentItem copyWithChapters(List<VideoChapter> chapters) => DailyContentItem(
+  DailyContentItem copyWithChapters(List<VideoChapter> chapters) =>
+      DailyContentItem(
         dateKey: dateKey,
         type: type,
         title: title,
@@ -56,15 +64,15 @@ class DailyContentItem {
       );
 
   Map<String, dynamic> toJson() => {
-        'date': dateKey,
-        'type': type,
-        'title': title,
-        'url': url,
-        'summary': summary,
-        'topic': topic,
-        'youtubeVideoId': youtubeVideoId,
-        if (chapters != null) 'chapters': chapters!.map((c) => c.toJson()).toList(),
-      };
+    'date': dateKey,
+    'type': type,
+    'title': title,
+    'url': url,
+    'summary': summary,
+    'topic': topic,
+    'youtubeVideoId': youtubeVideoId,
+    if (chapters != null) 'chapters': chapters!.map((c) => c.toJson()).toList(),
+  };
 
   factory DailyContentItem.fromJson(Map<String, dynamic> json) {
     final chaptersRaw = json['chapters'];
@@ -78,10 +86,10 @@ class DailyContentItem {
       youtubeVideoId: json['youtubeVideoId']?.toString(),
       chapters: chaptersRaw is List
           ? chaptersRaw
-              .whereType<Map>()
-              .map((m) => VideoChapter.fromJson(Map<String, dynamic>.from(m)))
-              .whereType<VideoChapter>()
-              .toList()
+                .whereType<Map>()
+                .map((m) => VideoChapter.fromJson(Map<String, dynamic>.from(m)))
+                .whereType<VideoChapter>()
+                .toList()
           : null,
     );
   }
@@ -95,6 +103,7 @@ class DailyContentPack {
     this.article,
     this.video,
     this.recentArticleUrls = const [],
+    this.recentVideoIds = const [],
   });
 
   final String dateKey;
@@ -107,36 +116,39 @@ class DailyContentPack {
   /// time. See [DailyContentService.kMaxRecentArticleUrls].
   final List<String> recentArticleUrls;
 
-  DailyContentPack copyWithVideo(DailyContentItem video) => DailyContentPack(
-        dateKey: dateKey,
-        topic: topic,
-        article: article,
-        video: video,
-        recentArticleUrls: recentArticleUrls,
-      );
+  /// YouTube video IDs from recent daily packs (oldest first, capped).
+  final List<String> recentVideoIds;
 
-  bool get isComplete =>
-      article != null &&
-      article!.url.isNotEmpty &&
-      video != null &&
-      video!.url.isNotEmpty;
+  DailyContentPack copyWithVideo(DailyContentItem video) => DailyContentPack(
+    dateKey: dateKey,
+    topic: topic,
+    article: article,
+    video: video,
+    recentArticleUrls: recentArticleUrls,
+    recentVideoIds: recentVideoIds,
+  );
+
+  bool get isComplete => DailyContentQuality.isPackUsable(this);
 
   List<DailyContentItem> get items => [
-        if (article != null && article!.url.isNotEmpty) article!,
-        if (video != null && video!.url.isNotEmpty) video!,
-      ];
+    if (article != null && article!.url.isNotEmpty) article!,
+    if (video != null && video!.url.isNotEmpty) video!,
+  ];
 
   Map<String, dynamic> toJson() => {
-        'date': dateKey,
-        'topic': topic,
-        'article': article?.toJson(),
-        'video': video?.toJson(),
-        'recentArticleUrls': recentArticleUrls,
-      };
+    'date': dateKey,
+    'topic': topic,
+    'article': article?.toJson(),
+    'video': video?.toJson(),
+    'recentArticleUrls': recentArticleUrls,
+    'recentVideoIds': recentVideoIds,
+  };
 
   factory DailyContentPack.fromJson(Map<String, dynamic> json) {
     // Legacy single-item file: { type, url, ... }
-    if (json.containsKey('url') && json.containsKey('type') && !json.containsKey('article')) {
+    if (json.containsKey('url') &&
+        json.containsKey('type') &&
+        !json.containsKey('article')) {
       final item = DailyContentItem.fromJson(json);
       return DailyContentPack(
         dateKey: item.dateKey,
@@ -157,14 +169,26 @@ class DailyContentPack {
     }
     final recentRaw = json['recentArticleUrls'];
     final recentArticleUrls = recentRaw is List
-        ? recentRaw.map((e) => e?.toString() ?? '').where((e) => e.isNotEmpty).toList()
+        ? recentRaw
+              .map((e) => e?.toString() ?? '')
+              .where((e) => e.isNotEmpty)
+              .toList()
+        : <String>[];
+    final recentVideoRaw = json['recentVideoIds'];
+    final recentVideoIds = recentVideoRaw is List
+        ? recentVideoRaw
+              .map((e) => e?.toString() ?? '')
+              .where((e) => e.length == 11)
+              .toList()
         : <String>[];
     return DailyContentPack(
-      dateKey: json['date']?.toString() ?? article?.dateKey ?? video?.dateKey ?? '',
+      dateKey:
+          json['date']?.toString() ?? article?.dateKey ?? video?.dateKey ?? '',
       topic: json['topic']?.toString() ?? article?.topic ?? video?.topic ?? '',
       article: article,
       video: video,
       recentArticleUrls: recentArticleUrls,
+      recentVideoIds: recentVideoIds,
     );
   }
 }
@@ -175,18 +199,32 @@ class DailyContentService {
     required this.quizRepository,
     required this.learnerRepository,
     required this.llmManager,
+    required this.knowledgeGraphService,
+    required this.aiPipeline,
+    required this.knowledgeRepository,
+    this.openArticleFinder,
   });
+
+  /// Tests pass a fake; the app uses the real open sources.
+  final OpenArticleFinder? openArticleFinder;
+  late final OpenArticleFinder _openArticles =
+      openArticleFinder ?? OpenArticleFinder();
 
   final QuizRepository quizRepository;
   final LearnerRepository learnerRepository;
   final LlmManager llmManager;
-  static final GoalContentValidationAgent _validator = GoalContentValidationAgent();
+  final LearnerKnowledgeGraphService knowledgeGraphService;
+  final AiRequestPipeline aiPipeline;
+  final KnowledgeRepository knowledgeRepository;
+  static final GoalContentValidationAgent _validator =
+      GoalContentValidationAgent();
 
   static const _fileName = 'daily_content_v1.json';
   static const _maxAttempts = 4;
 
   /// How many recently-shown article URLs to remember (oldest evicted first).
   static const kMaxRecentArticleUrls = 14;
+  static const kMaxRecentVideoIds = 14;
 
   Future<File> _file() async {
     final dir = await getApplicationDocumentsDirectory();
@@ -196,16 +234,42 @@ class DailyContentService {
   /// Reads the persisted recent-article-URL history regardless of whether
   /// the persisted pack matches today's date (unlike [findTodaysPack], which
   /// discards stale packs) — this history must survive across days.
-  Future<List<String>> _readRecentArticleUrls() async {
+  Future<List<String>> _readRecentDailyTopics() async {
     try {
       final file = await _file();
       if (!await file.exists()) return const [];
       final decoded = jsonDecode(await file.readAsString());
       if (decoded is! Map) return const [];
-      final pack = DailyContentPack.fromJson(Map<String, dynamic>.from(decoded));
-      return pack.recentArticleUrls;
+      final pack = DailyContentPack.fromJson(
+        Map<String, dynamic>.from(decoded),
+      );
+      final topic = pack.topic.trim();
+      return topic.isEmpty ? const [] : [topic];
     } catch (_) {
       return const [];
+    }
+  }
+
+  Future<({List<String> articleUrls, List<String> videoIds})>
+  _readRecentHistory() async {
+    try {
+      final file = await _file();
+      if (!await file.exists()) {
+        return (articleUrls: const <String>[], videoIds: const <String>[]);
+      }
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is! Map) {
+        return (articleUrls: const <String>[], videoIds: const <String>[]);
+      }
+      final pack = DailyContentPack.fromJson(
+        Map<String, dynamic>.from(decoded),
+      );
+      return (
+        articleUrls: pack.recentArticleUrls,
+        videoIds: pack.recentVideoIds,
+      );
+    } catch (_) {
+      return (articleUrls: const <String>[], videoIds: const <String>[]);
     }
   }
 
@@ -220,6 +284,19 @@ class DailyContentService {
     return updated;
   }
 
+  static List<String> _withRecentVideoId(
+    List<String> existing,
+    String? videoId,
+  ) {
+    final id = videoId?.trim();
+    if (id == null || id.length != 11) return existing;
+    final updated = [...existing.where((v) => v != id), id];
+    if (updated.length > kMaxRecentVideoIds) {
+      return updated.sublist(updated.length - kMaxRecentVideoIds);
+    }
+    return updated;
+  }
+
   String _dateKey(DateTime dt) => '${dt.year}-${dt.month}-${dt.day}';
 
   Future<DailyContentPack?> findTodaysPack() async {
@@ -228,7 +305,9 @@ class DailyContentService {
       if (!await file.exists()) return null;
       final decoded = jsonDecode(await file.readAsString());
       if (decoded is! Map) return null;
-      final pack = DailyContentPack.fromJson(Map<String, dynamic>.from(decoded));
+      final pack = DailyContentPack.fromJson(
+        Map<String, dynamic>.from(decoded),
+      );
       if (pack.dateKey != _dateKey(DateTime.now())) return null;
       if (!pack.isComplete) {
         try {
@@ -237,6 +316,12 @@ class DailyContentService {
         return null;
       }
       if (_isStaleExamOverview(pack)) return null;
+      if (!DailyContentQuality.isPackUsable(pack)) {
+        try {
+          await file.delete();
+        } catch (_) {}
+        return null;
+      }
       return pack;
     } catch (_) {
       return null;
@@ -288,14 +373,25 @@ class DailyContentService {
     if (existing != null) return existing;
 
     final profile = await learnerRepository.getOrCreateProfile();
-    if (!LearnerGoalGuard.hasUsableGoal(profile, learnerRepository: learnerRepository)) {
+    if (!LearnerGoalGuard.hasUsableGoal(
+      profile,
+      learnerRepository: learnerRepository,
+    )) {
       return null;
     }
 
     final goals = learnerRepository.goalsOf(profile);
-    final weak = await learnerRepository.weakTopics(limit: 3);
-    final pickedTopic = _pickTopic(goals: goals, weak: weak.map((e) => e.topic).toList());
-    if (pickedTopic == null || pickedTopic.isEmpty) return null;
+    final recentDailyTopics = await _readRecentDailyTopics();
+    final topicPick = await knowledgeGraphService.pickTopicForDailyPack(
+      recentDailyTopics: recentDailyTopics,
+    );
+    final pickedTopic = topicPick.topic;
+    if (pickedTopic.isEmpty) return null;
+
+    final graphBlock = knowledgeGraphService.promptBlock(
+      topicPick.snapshot,
+      task: 'daily',
+    );
 
     final resolver = GoalTopicResolver(llmManager: llmManager);
     final resolved = await resolver.resolve(pickedTopic);
@@ -310,24 +406,65 @@ class DailyContentService {
     );
     final contentTopic = practiceTopic ?? resolvedTopic;
 
-    if (practiceTopic == null && !resolutionBlock.contains('OPEN KNOWLEDGE')) {
-      final openBlock =
-          await OpenKnowledgeService().gatherPromptContext(resolvedTopic);
-      if (openBlock.isNotEmpty) {
-        resolutionBlock = resolutionBlock.isEmpty
-            ? openBlock
-            : '$resolutionBlock\n$openBlock';
-      }
-    }
+    final enabledSources = await knowledgeRepository.enabledSourceUuids(
+      profile.goalMode,
+    );
+    final sourceTypes = await knowledgeRepository.enabledSourceTypes(
+      profile.goalMode,
+    );
+    final ragFuture = aiPipeline.buildRag(
+      AiRequestContext(
+        task: 'daily',
+        providerKey: 'pending',
+        goalMode: profile.goalMode,
+        topic: contentTopic,
+        enabledSourceUuids: enabledSources,
+        sourceTypes: sourceTypes,
+        generationMode: enabledSources.isNotEmpty ? 'grounded' : null,
+      ),
+    );
+    final openFuture =
+        practiceTopic == null && !resolutionBlock.contains('OPEN KNOWLEDGE')
+        ? OpenKnowledgeService()
+              .gatherPromptContext(resolvedTopic)
+              .timeout(const Duration(seconds: 6), onTimeout: () => '')
+              .catchError((_) => '')
+        : Future<String>.value('');
+    final contextParts = await Future.wait<Object>([ragFuture, openFuture]);
+    final rag = contextParts[0];
+    final openBlock = contextParts[1] as String;
+    resolutionBlock = [
+      graphBlock,
+      resolutionBlock,
+      if (rag is RagContext && rag.promptBlock.isNotEmpty) rag.promptBlock,
+      if (openBlock.isNotEmpty) openBlock,
+    ].where((s) => s.isNotEmpty).join('\n\n');
 
     // Article URLs shown in recent packs — excluded below so a fixed topic
-    // (e.g. a single-goal learner, see _pickTopic) doesn't resolve to the
-    // same article every day.
-    final recentArticleUrls = await _readRecentArticleUrls();
+    // doesn't resolve to the same article every day.
+    final history = await _readRecentHistory();
+    final recentArticleUrls = history.articleUrls;
     final recentArticleUrlSet = recentArticleUrls.toSet();
+    final recentVideoIds = history.videoIds;
+    final recentVideoIdSet = recentVideoIds.toSet();
 
     final dateKey = _dateKey(DateTime.now());
-    var article = await _generateValidated(
+    // The sources take turns: on most days one of the open sources (Simple
+    // Wikipedia, Wikibooks, Wikiversity, arXiv, Europe PMC, Gutenberg) goes
+    // first, on the others the model's pick from the curated hosts does, so
+    // the pack is not always Wikipedia.
+    final preferOpen = OpenArticleFinder.dayNumber(dateKey) % 3 != 0;
+    var openTried = false;
+    DailyContentItem? article;
+    if (preferOpen) {
+      openTried = true;
+      article = await _openSourceArticle(
+        contentTopic,
+        dateKey,
+        recentArticleUrlSet,
+      );
+    }
+    article ??= await _generateValidated(
       type: 'article',
       topic: contentTopic,
       dateKey: dateKey,
@@ -339,6 +476,7 @@ class DailyContentService {
       topic: contentTopic,
       dateKey: dateKey,
       topicResolutionBlock: resolutionBlock,
+      recentVideoIds: recentVideoIdSet,
     );
     article ??= await DailyContentFallbacks.pick(
       type: 'article',
@@ -350,6 +488,7 @@ class DailyContentService {
       type: 'video',
       topic: contentTopic,
       dateKey: dateKey,
+      excludeVideoIds: recentVideoIdSet,
     );
     article ??= await DailyContentFallbacks.pick(
       type: 'article',
@@ -363,16 +502,63 @@ class DailyContentService {
       topic: contentTopic,
       dateKey: dateKey,
       trustedOnly: true,
+      excludeVideoIds: recentVideoIdSet,
     );
     article ??= await DailyContentFallbacks.topicAwareMinimumArticle(
       topic: contentTopic,
       dateKey: dateKey,
       excludeUrls: recentArticleUrlSet,
     );
-    video ??= DailyContentFallbacks.topicAwareMinimumVideo(
+    video ??= await DailyContentFallbacks.topicAwareMinimumVideo(
       topic: contentTopic,
       dateKey: dateKey,
+      excludeVideoIds: recentVideoIdSet,
     );
+    if (!openTried) {
+      article ??= await _openSourceArticle(
+        contentTopic,
+        dateKey,
+        recentArticleUrlSet,
+      );
+    }
+
+    // Everything above skips what was shown in the last two weeks. For a narrow
+    // goal that can exclude the whole pool, which left no pack at all after
+    // about a week. A repeat is better than an empty day, so ask again without
+    // the exclusions, then on the goal itself.
+    if (article == null || video == null) {
+      article ??= await _openSourceArticle(contentTopic, dateKey, const {});
+      article ??= await DailyContentFallbacks.topicAwareMinimumArticle(
+        topic: contentTopic,
+        dateKey: dateKey,
+      );
+      if (article == null && goals.isNotEmpty && goals.first != contentTopic) {
+        article = await _openSourceArticle(goals.first, dateKey, const {});
+        article ??= await DailyContentFallbacks.topicAwareMinimumArticle(
+          topic: goals.first,
+          dateKey: dateKey,
+        );
+      }
+      video ??= await DailyContentFallbacks.topicAwareMinimumVideo(
+        topic: contentTopic,
+        dateKey: dateKey,
+      );
+      // A general study video only when the article shows the network works.
+      if (article != null) {
+        video ??= DailyContentFallbacks.offlineMinimumVideo(
+          topic: contentTopic,
+          dateKey: dateKey,
+        );
+      }
+    }
+
+    if (article != null && !DailyContentQuality.isArticleUsable(article)) {
+      article = null;
+    }
+    if (video != null && !DailyContentQuality.isVideoUsable(video)) {
+      video = null;
+    }
+    if (article == null || video == null) return null;
 
     final pack = DailyContentPack(
       dateKey: dateKey,
@@ -380,9 +566,100 @@ class DailyContentService {
       article: article,
       video: video,
       recentArticleUrls: _withRecentUrl(recentArticleUrls, article.url),
+      recentVideoIds: _withRecentVideoId(
+        recentVideoIds,
+        video.youtubeVideoId ??
+            ResourceLinkValidator.extractYouTubeId(video.url),
+      ),
     );
     await _persist(pack);
+    // The knowledge graph learns from what was shown (see ContentThemeStore).
+    unawaited(_recordThemes(pack, goals));
     return pack;
+  }
+
+  /// Reads the pack's article (and notes the video's title) for its main
+  /// themes, so later quizzes and packs can follow what the learner reads.
+  /// Best effort: a page that will not load still contributes its summary.
+  Future<void> _recordThemes(DailyContentPack pack, List<String> goals) async {
+    try {
+      final article = pack.article;
+      if (article != null) {
+        var body = '';
+        try {
+          body = await ResourceLinkValidator.fetchArticleText(
+            article.url,
+            maxChars: 6000,
+          ).timeout(const Duration(seconds: 12), onTimeout: () => '');
+        } catch (_) {}
+        await ContentThemeStore.instance.record(
+          kind: 'article',
+          title: article.title,
+          text: '${article.summary}. $body',
+          ignore: goals,
+        );
+      }
+      final video = pack.video;
+      if (video != null) {
+        await ContentThemeStore.instance.record(
+          kind: 'video',
+          title: video.title,
+          text: video.summary,
+          ignore: goals,
+        );
+      }
+    } catch (_) {}
+  }
+
+  /// Today's article from the open sources, checked the same way as any other
+  /// pick (allow-listed host, reachable, on topic, readable). Null when none of
+  /// the first few candidates passes.
+  Future<DailyContentItem?> _openSourceArticle(
+    String topic,
+    String dateKey,
+    Set<String> excludeUrls,
+  ) async {
+    try {
+      final all = await _openArticles.candidates(topic);
+      final skip = {...excludeUrls};
+      for (var i = 0; i < 4; i++) {
+        final pick = OpenArticleFinder.pick(
+          all,
+          dateKey: dateKey,
+          excludeUrls: skip,
+        );
+        if (pick == null) return null;
+        skip.add(pick.url);
+        final accepted = await ResourceLinkValidator.acceptDailyResource(
+          type: 'article',
+          url: pick.url,
+          topic: topic,
+          title: pick.title,
+        );
+        if (!accepted.ok) continue;
+        if (!_validator
+            .validateOpenKnowledgeArticle(
+              goal: topic,
+              title: pick.title,
+              summary: pick.summary,
+            )
+            .approved) {
+          continue;
+        }
+        final item = DailyContentItem(
+          dateKey: dateKey,
+          type: 'article',
+          title: pick.title,
+          url: accepted.url,
+          summary: pick.summary,
+          topic: topic,
+        );
+        if (DailyContentQuality.isArticleUsable(item)) return item;
+      }
+    } catch (_) {
+      // An unreachable source is the same as no candidate.
+    }
+    return null;
   }
 
   Future<DailyContentItem?> _generateValidated({
@@ -391,8 +668,10 @@ class DailyContentService {
     required String dateKey,
     String topicResolutionBlock = '',
     Set<String> recentArticleUrls = const {},
+    Set<String> recentVideoIds = const {},
   }) async {
     final avoidUrls = <String>{};
+    final avoidVideoIds = <String>{...recentVideoIds};
     for (var attempt = 0; attempt < _maxAttempts; attempt++) {
       try {
         final raw = await llmManager.completeJson(
@@ -415,11 +694,22 @@ class DailyContentService {
           topic: topic,
         );
         if (item != null) {
-          if (type == 'article' && recentArticleUrls.contains(item.url)) {
-            // Same article as a recent day — nudge the LLM away from it and
-            // retry instead of showing a repeat.
-            avoidUrls.add(item.url);
-            continue;
+          if (type == 'article') {
+            if (recentArticleUrls.contains(item.url)) {
+              avoidUrls.add(item.url);
+              continue;
+            }
+            if (!DailyContentQuality.isArticleUsable(item)) continue;
+          }
+          if (type == 'video') {
+            final vid =
+                item.youtubeVideoId ??
+                ResourceLinkValidator.extractYouTubeId(item.url);
+            if (vid != null && avoidVideoIds.contains(vid)) {
+              avoidVideoIds.add(vid);
+              continue;
+            }
+            if (!DailyContentQuality.isVideoUsable(item)) continue;
           }
           return item;
         }
@@ -438,6 +728,7 @@ class DailyContentService {
       topic: topic,
       dateKey: dateKey,
       excludeUrls: type == 'article' ? recentArticleUrls : const {},
+      excludeVideoIds: type == 'video' ? recentVideoIds : const {},
     );
   }
 
@@ -565,7 +856,9 @@ Rules:
 
       if (type == 'article' && SkillArticles.isPracticeTopic(topic)) {
         final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
-        if (host.contains('wikipedia') || host.contains('wikihow') || host.contains('britannica')) {
+        if (host.contains('wikipedia') ||
+            host.contains('wikihow') ||
+            host.contains('britannica')) {
           return null;
         }
       }
@@ -578,21 +871,27 @@ Rules:
       );
       if (!accepted.ok) return null;
 
-      final resolvedTitle =
-          (title != null && title.isNotEmpty) ? title : accepted.title;
-      if (type == 'article' &&
-          !_validator
-              .validateOpenKnowledgeArticle(
-                goal: topic,
-                title: resolvedTitle,
-                summary: summary,
-              )
-              .approved) {
-        return null;
+      final resolvedTitle = (title != null && title.isNotEmpty)
+          ? title
+          : accepted.title;
+      if (type == 'article') {
+        if (summary.length < 20) return null;
+        final host = Uri.tryParse(accepted.url)?.host.toLowerCase() ?? '';
+        if (host.contains('wikipedia') && summary.length < 40) return null;
+        if (!_validator
+            .validateOpenKnowledgeArticle(
+              goal: topic,
+              title: resolvedTitle,
+              summary: summary,
+            )
+            .approved) {
+          return null;
+        }
       }
 
       if (type == 'video' &&
-          (accepted.youtubeVideoId == null || accepted.youtubeVideoId!.isEmpty)) {
+          (accepted.youtubeVideoId == null ||
+              accepted.youtubeVideoId!.isEmpty)) {
         return _searchOnlyVideoItem(
           dateKey: dateKey,
           topic: topic,
@@ -636,26 +935,14 @@ Rules:
   }
 
   static bool _isStaleExamOverview(DailyContentPack pack) {
-    final aboutSkill = SkillArticles.isPracticeTopic(pack.topic) ||
+    final aboutSkill =
+        SkillArticles.isPracticeTopic(pack.topic) ||
         SkillArticles.isPracticeTopic(pack.article?.topic ?? '');
     if (!aboutSkill) return false;
-    final host = Uri.tryParse(pack.article?.url ?? '')?.host.toLowerCase() ?? '';
+    final host =
+        Uri.tryParse(pack.article?.url ?? '')?.host.toLowerCase() ?? '';
     return host.contains('wikipedia') ||
         host.contains('wikihow') ||
         host.contains('britannica');
-  }
-
-  static String? _pickTopic({required List<String> goals, required List<String> weak}) {
-    if (goals.isEmpty) return null;
-    final primary = goals.first;
-    for (final w in weak) {
-      final r = TopicGoalRelevanceGate.evaluate(
-        topic: w,
-        goalLabel: primary,
-        goalTopics: goals,
-      );
-      if (r.level == TopicGoalRelevance.onGoal) return w;
-    }
-    return goals[DateTime.now().day % goals.length];
   }
 }

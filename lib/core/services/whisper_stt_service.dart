@@ -27,6 +27,7 @@ class WhisperSttService {
   final AudioRecorder _recorder;
   final SecureKeyStorage _secureStorage;
   String? _activePath;
+  DateTime? _fileStartedAt;
 
   StreamSubscription<Uint8List>? _liveSub;
   final BytesBuilder _livePending = BytesBuilder(copy: false);
@@ -96,6 +97,7 @@ class WhisperSttService {
       dir.path,
       'interview_${DateTime.now().millisecondsSinceEpoch}.wav',
     );
+    _fileStartedAt = DateTime.now();
     await _recorder.start(
       const RecordConfig(
         encoder: AudioEncoder.wav,
@@ -114,6 +116,11 @@ class WhisperSttService {
 
   /// Stops recording (if active) and returns transcript text.
   Future<String> stopAndTranscribe({String? language}) async {
+    final started = _fileStartedAt;
+    _fileStartedAt = null;
+    if (started != null) {
+      lastLiveDurationSeconds = DateTime.now().difference(started).inMilliseconds / 1000;
+    }
     final path = await _finishRecording();
     if (path == null) {
       throw const UnknownException('No recording found.');
@@ -245,7 +252,7 @@ class WhisperSttService {
     final result = _liveTranscript.trim();
     if (result.isEmpty) {
       throw const UnknownException(
-        'Could not transcribe your answer. Tap Record to try again.',
+        'I didn\'t catch that. Speak for at least one second and try again.',
       );
     }
     return result;
@@ -360,7 +367,7 @@ class WhisperSttService {
     final form = FormData.fromMap({
       'file': MultipartFile.fromBytes(bytes, filename: filename),
       'model': BuiltInWhisperConfig.model,
-      'language': language,
+      'language': _whisperLanguage(language),
       'response_format': 'json',
     });
 
@@ -372,13 +379,21 @@ class WhisperSttService {
       final data = response.data;
       final text = data?['text']?.toString().trim() ?? '';
       if (text.isEmpty && !allowEmpty) {
-        throw const UnknownException('Transcription returned empty text.');
+        throw const UnknownException(
+          'I didn\'t catch that. Speak for at least one second and try again.',
+        );
       }
       return text;
     } on DioException catch (e) {
       if (allowEmpty) rethrow;
       throw UnknownException(_dioErrorMessage(e));
     }
+  }
+
+  /// Whisper wants an ISO-639-1 code. `en-US` is rejected by the speech service.
+  static String _whisperLanguage(String language) {
+    final primary = language.split(RegExp(r'[-_]')).first.trim().toLowerCase();
+    return primary.isEmpty ? 'en' : primary;
   }
 
   static String _dioErrorMessage(DioException e) {
@@ -396,11 +411,13 @@ class WhisperSttService {
     }
     if (raw != null) {
       final lower = raw.toLowerCase();
+      if (lower.contains('timeout')) {
+        return 'The speech service timed out. Try a shorter answer.';
+      }
       if (lower.contains('inference') ||
           lower.contains('internal server') ||
-          lower.contains('timeout') ||
           lower.contains('unavailable')) {
-        return 'Could not transcribe your answer. Tap Record to try again.';
+        return 'The speech service is unavailable right now. Try again in a moment.';
       }
       return raw;
     }
@@ -413,9 +430,9 @@ class WhisperSttService {
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.receiveTimeout ||
         e.type == DioExceptionType.sendTimeout) {
-      return 'Could not transcribe your answer. Tap Record to try again.';
+      return 'The speech service timed out. Try a shorter answer.';
     }
-    return e.message ?? 'Could not transcribe your answer. Tap Record to try again.';
+    return e.message ?? 'The speech service is unavailable right now. Try again in a moment.';
   }
 
   Future<void> dispose() async {

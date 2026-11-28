@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../../core/services/learning_fact_refresh.dart';
+import '../../core/services/learning_news_refresh.dart';
+
 import '../../core/ai_platform/ai_audit_log.dart';
 import '../../core/ai_platform/ai_consent_gate.dart';
 import '../../core/ai_platform/ai_request_pipeline.dart';
@@ -25,6 +28,8 @@ import '../../data/local/repositories/provider_repository.dart';
 import '../../data/local/repositories/quiz_repository.dart';
 import '../../data/ml/feature_engineering_service.dart';
 import '../../data/ml/recommendation_engine.dart';
+import '../../core/knowledge_graph/learner_knowledge_graph_service.dart';
+import '../../core/services/agentic/goal_content_validation_agent.dart';
 import '../../data/remote/ai/learning_orchestrator.dart';
 import '../../data/secure/secure_key_storage.dart';
 import '../../data/vector/knowledge_vector_store.dart';
@@ -36,6 +41,7 @@ class BackgroundDailyTasks {
   static const dailyQuizTask = 'dailyQuizTask';
   static const dailyContentTask = 'dailyContentTask';
   static const quotaRestoreTask = 'quotaRestoreTask';
+  static const learningNewsTask = 'learningNewsTask';
 
   static Future<void> register() async {
     await Workmanager().initialize(callbackDispatcher);
@@ -51,6 +57,15 @@ class BackgroundDailyTasks {
       dailyContentTask,
       dailyContentTask,
       frequency: const Duration(hours: 24),
+      constraints: network,
+      existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
+    );
+    // News is time-sensitive, so it is checked every few hours (once a day at most
+    // is sent; see sendLearningNewsIfDue).
+    await Workmanager().registerPeriodicTask(
+      learningNewsTask,
+      learningNewsTask,
+      frequency: const Duration(hours: 3),
       constraints: network,
       existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
     );
@@ -96,10 +111,20 @@ void callbackDispatcher() {
       if (taskName == BackgroundDailyTasks.dailyContentTask ||
           taskName == Workmanager.iOSBackgroundTask) {
         await _runDailyContent(
+          isar: isar,
           quizRepo: quizRepo,
           learnerRepo: learnerRepo,
           llm: llm,
         );
+      }
+
+      if (taskName == BackgroundDailyTasks.dailyContentTask ||
+          taskName == Workmanager.iOSBackgroundTask) {
+        await refreshLearningFacts();
+      }
+
+      if (taskName == BackgroundDailyTasks.learningNewsTask) {
+        await sendLearningNewsIfDue();
       }
 
       if (taskName == BackgroundDailyTasks.quotaRestoreTask) {
@@ -110,6 +135,7 @@ void callbackDispatcher() {
       if (taskName != BackgroundDailyTasks.dailyQuizTask &&
           taskName != BackgroundDailyTasks.dailyContentTask &&
           taskName != BackgroundDailyTasks.quotaRestoreTask &&
+          taskName != BackgroundDailyTasks.learningNewsTask &&
           taskName != Workmanager.iOSBackgroundTask) {
         await _runDailyQuiz(
           isar: isar,
@@ -120,6 +146,7 @@ void callbackDispatcher() {
           llm: llm,
         );
         await _runDailyContent(
+          isar: isar,
           quizRepo: quizRepo,
           learnerRepo: learnerRepo,
           llm: llm,
@@ -151,7 +178,10 @@ Future<void> _runDailyQuiz({
       auditLog: audit,
       consentGate: consent,
       firewall: const PromptFirewall(),
-      ragBuilder: RagContextBuilder(vectorStore: vectorStore, consentGate: consent),
+      ragBuilder: RagContextBuilder(
+        vectorStore: vectorStore,
+        consentGate: consent,
+      ),
     );
     final usage = UsageTracker(isar);
     await usage.init();
@@ -162,6 +192,13 @@ Future<void> _runDailyQuiz({
       usageTracker: usage,
       auditLog: audit,
       telemetry: telemetry,
+    );
+    final knowledgeGraph = LearnerKnowledgeGraphService(
+      learnerRepository: learnerRepo,
+      knowledgeRepository: knowledgeRepo,
+      quizRepository: quizRepo,
+      vectorStore: vectorStore,
+      validationAgent: GoalContentValidationAgent(llmManager: llm),
     );
     final orchestrator = LearningOrchestrator(
       isarService: isar,
@@ -178,12 +215,18 @@ Future<void> _runDailyQuiz({
       healthMonitor: health,
       llmManager: llm,
       llmTelemetry: llmTelemetry,
+      knowledgeGraphService: knowledgeGraph,
     );
     final qotd = QuizOfTheDayService(
       quizRepository: quizRepo,
       learnerRepository: learnerRepo,
       orchestrator: orchestrator,
     );
+    // Keep a few quizzes written ahead (different topics), whatever happens
+    // below, so the next days are ready even when generation is slow later.
+    try {
+      await qotd.topUpPool();
+    } catch (_) {}
     // First daily quiz only. Extra frequency slots wait for an in-app Generate tap.
     if (await qotd.hasAnyDailyQuizToday()) return;
     final id = await qotd.ensureTodaysQuiz();
@@ -194,19 +237,45 @@ Future<void> _runDailyQuiz({
 }
 
 Future<void> _runDailyContent({
+  required IsarService isar,
   required QuizRepository quizRepo,
   required LearnerRepository learnerRepo,
   required LlmManager llm,
 }) async {
   try {
+    final vectorStore = KnowledgeVectorStore(isar);
+    final knowledgeRepo = KnowledgeRepository(isar, vectorStore);
+    final consent = AiConsentGate.instance;
+    final audit = AiAuditLog(isar);
+    final pipeline = AiRequestPipeline(
+      auditLog: audit,
+      consentGate: consent,
+      firewall: const PromptFirewall(),
+      ragBuilder: RagContextBuilder(
+        vectorStore: vectorStore,
+        consentGate: consent,
+      ),
+    );
+    final knowledgeGraph = LearnerKnowledgeGraphService(
+      learnerRepository: learnerRepo,
+      knowledgeRepository: knowledgeRepo,
+      quizRepository: quizRepo,
+      vectorStore: vectorStore,
+      validationAgent: GoalContentValidationAgent(llmManager: llm),
+    );
     final service = DailyContentService(
       quizRepository: quizRepo,
       learnerRepository: learnerRepo,
       llmManager: llm,
+      knowledgeGraphService: knowledgeGraph,
+      aiPipeline: pipeline,
+      knowledgeRepository: knowledgeRepo,
     );
     final hadPack = await service.findTodaysPack();
     final pack = await service.ensureTodaysContent();
-    if (pack != null && hadPack == null && !await DailyContentScheduler.alreadyHandledToday()) {
+    if (pack != null &&
+        hadPack == null &&
+        !await DailyContentScheduler.alreadyHandledToday()) {
       await NotificationService.instance.notifyDailyContentReady(pack: pack);
       await DailyContentScheduler.markNotifiedTodayStatic();
     }

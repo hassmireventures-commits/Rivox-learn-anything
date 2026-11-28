@@ -19,29 +19,43 @@ import '../../../core/services/built_in_chat_quota.dart';
 import '../../../core/personalization/learning_domain.dart';
 import '../../../core/providers/home_refresh.dart';
 import '../../../core/services/agentic/learning_plan_editor.dart';
+import '../../../core/services/agentic/skill_matrix_editor.dart';
+import '../../../core/services/agentic/syllabus_editor.dart';
 import '../../../core/services/agentic/proposed_action_runner.dart';
+import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/locale/locale_utils.dart';
 import '../../../core/services/built_in_whisper_config.dart';
 import '../../../core/services/interview_tts_service.dart';
 import '../../../core/services/learner_memory_scheduler.dart';
 import '../../../core/services/nvidia/vision_service.dart';
 import '../../../core/services/ocr_service.dart';
+import '../../career/presentation/skill_matrix_screen.dart';
+import '../../exam/presentation/study_plan_screen.dart';
 import '../../library/presentation/camera_scan_screen.dart';
+import 'chat_composer_toolbar.dart';
 import '../../../data/knowledge/document_ingestion_service.dart';
 import '../../../data/local/models/chat_message.dart';
 import '../../../data/local/repositories/chat_repository.dart';
+import '../../../data/local/repositories/quiz_repository.dart';
 import '../../../data/remote/ai/chat_reply_result.dart';
+import '../../../data/remote/ai/chat_service.dart';
+import '../../../data/remote/ai/path_request.dart';
+import '../../../data/remote/ai/quiz_fix_request.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/built_in_chat_quota_dialog.dart';
+import '../../../shared/widgets/dashboard/geometric_wavy_header.dart';
 import 'chat_action_chip.dart';
 import 'chat_generation_status.dart';
 import 'chat_inline_quiz_card.dart';
+import 'chat_route_prompt.dart';
 import 'chat_turn_text.dart';
 
 const String _chatAvatarAsset = 'assets/branding/rivox_logo.png';
 
 /// contextRef key holding a path edit's outcome: applied | failed | undone.
 const String _pathEditStatusKey = 'pathEditStatus';
+const String _syllabusEditStatusKey = 'syllabusEditStatus';
+const String _skillEditStatusKey = 'skillEditStatus';
 
 /// Single continuous RAG chat thread (B1 — no multiple/named threads in v1).
 ///
@@ -52,7 +66,10 @@ const String _pathEditStatusKey = 'pathEditStatus';
 /// `KnowledgeRepository.allEnabledSourceUuids`) rather than the goal-scoped
 /// subset quiz/path generation uses.
 class ChatScreen extends ConsumerStatefulWidget {
-  const ChatScreen({super.key});
+  const ChatScreen({super.key, this.initialPrompt});
+
+  /// Prefilled composer text from `/ask?prompt=…` (cold start & Home shortcuts).
+  final String? initialPrompt;
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -71,6 +88,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   String? _attachmentText;
   String? _attachmentLabel;
   String? _chatQuotaLabel;
+  String? _lastAppliedPromptRoute;
 
   @override
   void initState() {
@@ -80,6 +98,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
     _load();
     _refreshChatQuota();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _applyPromptFromRoute();
+  }
+
+  void _applyPromptFromRoute() {
+    String routeUri;
+    try {
+      routeUri = GoRouterState.of(context).uri.toString();
+    } catch (_) {
+      return;
+    }
+    final starter = askPromptFromRoute(context) ?? widget.initialPrompt?.trim();
+    if (starter == null || starter.isEmpty) return;
+    if (_lastAppliedPromptRoute == routeUri && _controller.text == starter) return;
+    _lastAppliedPromptRoute = routeUri;
+    _controller.text = starter;
+    _controller.selection = TextSelection.collapsed(offset: starter.length);
   }
 
   @override
@@ -107,6 +146,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       _messages = history;
       _loading = false;
     });
+    _applyPromptFromRoute();
     _scrollToBottom();
   }
 
@@ -123,7 +163,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final snap = await BuiltInChatQuota.instance.load();
       if (!mounted) return;
       setState(() {
-        _chatQuotaLabel = '${snap.remaining} of ${snap.allowance} chat messages left today';
+        final left = snap.remaining;
+        _chatQuotaLabel = left == 1 ? '1 message left today' : '$left messages left today';
       });
     } catch (_) {
       if (mounted) setState(() => _chatQuotaLabel = null);
@@ -146,6 +187,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// learner was typing untouched.
   Future<void> _send({String? quickReply}) async {
     final typed = (quickReply ?? _controller.text).trim();
+    if (typed.toLowerCase() == 'start a voice interview') {
+      if (quickReply == null) _controller.clear();
+      context.push('/career/voice-interview');
+      return;
+    }
     final text = _outgoingText(typed);
     if (text.isEmpty || _sending) return;
     if (quickReply == null) _controller.clear();
@@ -184,8 +230,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   void _stop() {
     _generation++;
+    unawaited(_tts.stop());
     if (!mounted) return;
-    setState(() => _sending = false);
+    setState(() {
+      _sending = false;
+      _recording = false;
+      _speakingUuid = null;
+    });
   }
 
   Future<void> _resend(ChatMessage message) async {
@@ -283,6 +334,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  Future<void> _attachGallery() async {
+    final picked = await FilePicker.pickFile(type: FileType.image);
+    final path = picked?.path;
+    if (path != null) await _attachPhoto(path, picked!.name);
+  }
+
   Future<void> _attachScan() async {
     final text = await context.push<String>('/library/scan');
     if (text == null || text.trim().isEmpty || !mounted) return;
@@ -296,59 +353,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   bool _recording = false;
   bool get _speechAvailable => BuiltInWhisperConfig.hasApiKey;
 
-  /// Everything the learner can hand the tutor, in one sheet.
-  Future<void> _openAddMenu() async {
-    final vision = VisionService.isAvailable;
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (vision)
-              ListTile(
-                leading: const Icon(Icons.photo_camera_outlined),
-                title: const Text('Ask about a photo'),
-                subtitle: const Text('Worksheet, diagram, code, a form check'),
-                onTap: () => Navigator.pop(context, 'camera'),
-              ),
-            if (vision)
-              ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: const Text('Photo from your gallery'),
-                onTap: () => Navigator.pop(context, 'gallery'),
-              ),
-            ListTile(
-              leading: const Icon(Icons.document_scanner_outlined),
-              title: const Text('Scan pages to text'),
-              onTap: () => Navigator.pop(context, 'scan'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.attach_file_rounded),
-              title: const Text('Upload a file'),
-              subtitle: const Text('PDF, TXT, or Markdown'),
-              onTap: () => Navigator.pop(context, 'file'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || choice == null) return;
-    switch (choice) {
-      case 'camera':
-        final result = await context.push<String>('/library/scan?photo=1');
-        if (result == null || !result.startsWith(CameraScanScreen.imageResultPrefix)) return;
-        await _attachPhoto(result.substring(CameraScanScreen.imageResultPrefix.length), 'photo');
-      case 'gallery':
-        final picked = await FilePicker.pickFile(type: FileType.image);
-        final path = picked?.path;
-        if (path != null) await _attachPhoto(path, picked!.name);
-      case 'scan':
-        await _attachScan();
-      case 'file':
-        await _attachFile();
-    }
+  Future<void> _openCamera() async {
+    final result = await context.push<String>('/library/scan?photo=1');
+    if (result == null || !result.startsWith(CameraScanScreen.imageResultPrefix)) return;
+    await _attachPhoto(result.substring(CameraScanScreen.imageResultPrefix.length), 'photo');
   }
 
   /// Image to text with the NVIDIA vision model, attached like a file so the
@@ -409,7 +417,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (mounted) setState(() => _recording = false);
       final language = whisperLanguageCode(Localizations.localeOf(context).languageCode);
       final text = await stt.stopAndTranscribe(language: language);
-      if (!mounted || text.trim().isEmpty) return;
+      if (!mounted) return;
+      if (text.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('I didn\'t catch that. Speak for at least one second and try again.'),
+          ),
+        );
+        return;
+      }
       final existing = _controller.text.trim();
       _controller.text = existing.isEmpty ? text.trim() : '$existing ${text.trim()}';
       _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
@@ -482,6 +498,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final knowledgeRepository = ref.read(knowledgeRepositoryProvider);
       final memoryScheduler = ref.read(learnerMemorySchedulerProvider);
       final chatService = ref.read(chatServiceProvider);
+      final quizRepository = ref.read(quizRepositoryProvider);
       final profileRepository = ref.read(profileRepositoryProvider);
       final planEditor = LearningPlanEditor(learnerRepository);
       final profile = await learnerRepository.getOrCreateProfile();
@@ -501,7 +518,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final memorySection = (await memoryScheduler.readCached())?.toPromptSection();
 
       if (generation != _generation) return;
-      final result = await chatService.sendMessage(
+      final sent = await chatService.sendMessage(
             latestUserMessage: text,
             goalMode: profile.goalMode,
             enabledSourceUuids: enabledSources,
@@ -509,6 +526,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             learnerMemory: memorySection,
             learnerName: userProfile?.name,
           );
+      final fixed = await _withQuizFix(sent, text, quizRepository);
+      final result = _withPathRequest(
+        fixed,
+        text,
+        learnerRepository.goalsOf(profile),
+      );
 
       // Action, in-chat quiz, suggestions and sources all share the one
       // contextRef JSON object (see ChatReplyResult.toContextRef) rather
@@ -530,6 +553,41 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         }
         if (snapshot != null) _pathSnapshots[messageUuid] = snapshot;
         contextRef = _withPathEditStatus(contextRef, snapshot != null ? 'applied' : 'failed');
+        if (snapshot != null) contextRef = _withPathSnapshot(contextRef, snapshot);
+      }
+      final syllabusEdit = result.syllabusEdit;
+      if (syllabusEdit != null) {
+        SyllabusSnapshot? snapshot;
+        try {
+          final goals = learnerRepository.goalsOf(profile);
+          snapshot = await SyllabusEditor(ref.read(goalProgressRepositoryProvider)).apply(
+            syllabusEdit,
+            goal: profile.goalContext,
+            goalTopics: goals,
+          );
+        } catch (_) {
+          snapshot = null;
+        }
+        if (snapshot != null) _syllabusSnapshots[messageUuid] = snapshot;
+        contextRef = _withSyllabusEditStatus(contextRef, snapshot != null ? 'applied' : 'failed');
+        if (snapshot != null) contextRef = _withSyllabusSnapshot(contextRef, snapshot);
+      }
+      final skillEdit = result.skillEdit;
+      if (skillEdit != null) {
+        SkillSnapshot? snapshot;
+        try {
+          final goals = learnerRepository.goalsOf(profile);
+          snapshot = await SkillMatrixEditor(ref.read(goalProgressRepositoryProvider)).apply(
+            skillEdit,
+            goal: profile.goalContext,
+            goalTopics: goals,
+          );
+        } catch (_) {
+          snapshot = null;
+        }
+        if (snapshot != null) _skillSnapshots[messageUuid] = snapshot;
+        contextRef = _withSkillEditStatus(contextRef, snapshot != null ? 'applied' : 'failed');
+        if (snapshot != null) contextRef = _withSkillSnapshot(contextRef, snapshot);
       }
       final assistantMessage = ChatMessage()
         ..uuid = messageUuid
@@ -552,6 +610,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         invalidateHomeProviders(ref);
         _showPathEditSnackBar(assistantMessage, pathEdit!);
       }
+      if (_syllabusSnapshots.containsKey(messageUuid)) {
+        invalidateHomeProviders(ref);
+        ref.invalidate(studyPlanWeekDataProvider);
+        _showSyllabusEditSnackBar(assistantMessage, syllabusEdit!);
+      }
+      if (_skillSnapshots.containsKey(messageUuid)) {
+        invalidateHomeProviders(ref);
+        ref.invalidate(careerSkillsProvider);
+        _showSkillEditSnackBar(assistantMessage, skillEdit!);
+      }
     } on BuiltInChatQuotaExceededException {
       if (!mounted || generation != _generation) return;
       setState(() => _sending = false);
@@ -566,6 +634,67 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       setState(() => _sending = false);
       await showAppErrorDialog(context, e);
     }
+  }
+
+  /// A clear "create a learning path for X" always gets its button, even when
+  /// the model answered in words or proposed something else.
+  ChatReplyResult _withPathRequest(
+    ChatReplyResult sent,
+    String text,
+    List<String> goals,
+  ) {
+    final action = PathRequest.attach(
+      userMessage: text,
+      proposed: sent.action,
+      goalFallback: goals.isEmpty ? null : goals.first,
+    );
+    if (identical(action, sent.action)) return sent;
+    return ChatReplyResult(
+      reply: '${sent.reply}\n\nTap the button below and I will create the learning path.',
+      action: action,
+      inlineQuiz: sent.inlineQuiz,
+      pathEdit: sent.pathEdit,
+      syllabusEdit: sent.syllabusEdit,
+      skillEdit: sent.skillEdit,
+      suggestions: sent.suggestions,
+      sources: sent.sources,
+    );
+  }
+
+  Future<ChatReplyResult> _withQuizFix(
+    ChatReplyResult sent,
+    String text,
+    QuizRepository quizRepository,
+  ) async {
+    List<QuizFixCandidate> recent = const [];
+    try {
+      final sessions = await quizRepository.getRecent(limit: ChatService.kLearningPlanRecentQuizzes);
+      recent = [
+        for (final session in sessions)
+          QuizFixCandidate(id: session.uuid, topic: session.topic),
+      ];
+    } catch (_) {}
+    final action = QuizFixRequest.attach(
+      userMessage: text,
+      proposed: sent.action,
+      recent: recent,
+      modelTopic: sent.action != null && sent.action!.isFixQuiz ? sent.action!.topic : null,
+    );
+    if (identical(action, sent.action)) return sent;
+    final modelAlreadyFixing = sent.action != null && sent.action!.isFixQuiz;
+    final reply = modelAlreadyFixing || action == null
+        ? sent.reply
+        : '${sent.reply}\n\nTap Fix it and I will replace that quiz.';
+    return ChatReplyResult(
+      reply: reply,
+      action: action,
+      inlineQuiz: sent.inlineQuiz,
+      pathEdit: sent.pathEdit,
+      syllabusEdit: sent.syllabusEdit,
+      skillEdit: sent.skillEdit,
+      suggestions: sent.suggestions,
+      sources: sent.sources,
+    );
   }
 
   /// Chip confirm — shared with Home via [ProposedActionRunner].
@@ -593,10 +722,47 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (updated.isComplete) _scrollToBottom();
   }
 
-  /// Undo snapshots for path edits applied this session, by message uuid.
-  /// In memory only: after a restart the card shows what changed but can no
-  /// longer undo it (the learner can ask the agent to change it back).
+  /// Undo snapshots for path edits applied this session. The same snapshot
+  /// is stored on the message, so Undo still works after a restart.
   final Map<String, PathSnapshot> _pathSnapshots = {};
+  final Map<String, SyllabusSnapshot> _syllabusSnapshots = {};
+  final Map<String, SkillSnapshot> _skillSnapshots = {};
+
+  static String? _withPathSnapshot(String? contextRef, PathSnapshot snapshot) {
+    if (contextRef == null) return null;
+    try {
+      final data = Map<String, dynamic>.from(jsonDecode(contextRef) as Map);
+      data[PathSnapshot.contextKey] = snapshot.toJson();
+      return jsonEncode(data);
+    } catch (_) {
+      return contextRef;
+    }
+  }
+
+  static String? _withoutPathSnapshot(String? contextRef) {
+    if (contextRef == null) return null;
+    try {
+      final data = Map<String, dynamic>.from(jsonDecode(contextRef) as Map);
+      data.remove(PathSnapshot.contextKey);
+      return jsonEncode(data);
+    } catch (_) {
+      return contextRef;
+    }
+  }
+
+  bool _canUndoPathEdit(ChatMessage message) {
+    if (_pathSnapshots.containsKey(message.uuid)) return true;
+    final status = _pathEditStatus(message);
+    return status == 'applied' && PathSnapshot.fromContextRef(message.contextRef) != null;
+  }
+
+  static String _pathEditStatus(ChatMessage message) {
+    try {
+      final data = jsonDecode(message.contextRef ?? '');
+      if (data is Map) return data[_pathEditStatusKey]?.toString() ?? '';
+    } catch (_) {}
+    return '';
+  }
 
   static String? _withPathEditStatus(String? contextRef, String status) {
     if (contextRef == null) return null;
@@ -620,14 +786,162 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _undoPathEdit(ChatMessage message) async {
-    final snapshot = _pathSnapshots.remove(message.uuid);
+    final snapshot = _pathSnapshots.remove(message.uuid) ??
+        PathSnapshot.fromContextRef(message.contextRef);
     if (snapshot == null) return;
     await LearningPlanEditor(ref.read(learnerRepositoryProvider)).restore(snapshot);
     if (!mounted) return;
-    setState(() => message.contextRef = _withPathEditStatus(message.contextRef, 'undone'));
+    setState(() {
+      message.contextRef = _withoutPathSnapshot(_withPathEditStatus(message.contextRef, 'undone'));
+    });
     await ref.read(chatRepositoryProvider).saveMessage(message);
     if (!mounted) return;
     invalidateHomeProviders(ref);
+  }
+
+  static String? _withSyllabusSnapshot(String? contextRef, SyllabusSnapshot snapshot) {
+    if (contextRef == null) return null;
+    try {
+      final data = Map<String, dynamic>.from(jsonDecode(contextRef) as Map);
+      data[SyllabusSnapshot.contextKey] = snapshot.toJson();
+      return jsonEncode(data);
+    } catch (_) {
+      return contextRef;
+    }
+  }
+
+  static String? _withoutSyllabusSnapshot(String? contextRef) {
+    if (contextRef == null) return null;
+    try {
+      final data = Map<String, dynamic>.from(jsonDecode(contextRef) as Map);
+      data.remove(SyllabusSnapshot.contextKey);
+      return jsonEncode(data);
+    } catch (_) {
+      return contextRef;
+    }
+  }
+
+  bool _canUndoSyllabusEdit(ChatMessage message) {
+    if (_syllabusSnapshots.containsKey(message.uuid)) return true;
+    final status = _syllabusEditStatus(message);
+    return status == 'applied' && SyllabusSnapshot.fromContextRef(message.contextRef) != null;
+  }
+
+  static String _syllabusEditStatus(ChatMessage message) {
+    try {
+      final data = jsonDecode(message.contextRef ?? '');
+      if (data is Map) return data[_syllabusEditStatusKey]?.toString() ?? '';
+    } catch (_) {}
+    return '';
+  }
+
+  static String? _withSyllabusEditStatus(String? contextRef, String status) {
+    if (contextRef == null) return null;
+    try {
+      final data = Map<String, dynamic>.from(jsonDecode(contextRef) as Map);
+      data[_syllabusEditStatusKey] = status;
+      return jsonEncode(data);
+    } catch (_) {
+      return contextRef;
+    }
+  }
+
+  void _showSyllabusEditSnackBar(ChatMessage message, SyllabusEditPlan plan) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Exam syllabus updated: ${plan.describe()}'),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(label: 'Undo', onPressed: () => _undoSyllabusEdit(message)),
+      ),
+    );
+  }
+
+  Future<void> _undoSyllabusEdit(ChatMessage message) async {
+    final snapshot = _syllabusSnapshots.remove(message.uuid) ??
+        SyllabusSnapshot.fromContextRef(message.contextRef);
+    if (snapshot == null) return;
+    await SyllabusEditor(ref.read(goalProgressRepositoryProvider)).restore(snapshot);
+    if (!mounted) return;
+    setState(() {
+      message.contextRef =
+          _withoutSyllabusSnapshot(_withSyllabusEditStatus(message.contextRef, 'undone'));
+    });
+    await ref.read(chatRepositoryProvider).saveMessage(message);
+    if (!mounted) return;
+    invalidateHomeProviders(ref);
+    ref.invalidate(studyPlanWeekDataProvider);
+  }
+
+  static String? _withSkillSnapshot(String? contextRef, SkillSnapshot snapshot) {
+    if (contextRef == null) return null;
+    try {
+      final data = Map<String, dynamic>.from(jsonDecode(contextRef) as Map);
+      data[SkillSnapshot.contextKey] = snapshot.toJson();
+      return jsonEncode(data);
+    } catch (_) {
+      return contextRef;
+    }
+  }
+
+  static String? _withoutSkillSnapshot(String? contextRef) {
+    if (contextRef == null) return null;
+    try {
+      final data = Map<String, dynamic>.from(jsonDecode(contextRef) as Map);
+      data.remove(SkillSnapshot.contextKey);
+      return jsonEncode(data);
+    } catch (_) {
+      return contextRef;
+    }
+  }
+
+  bool _canUndoSkillEdit(ChatMessage message) {
+    if (_skillSnapshots.containsKey(message.uuid)) return true;
+    final status = _skillEditStatus(message);
+    return status == 'applied' && SkillSnapshot.fromContextRef(message.contextRef) != null;
+  }
+
+  static String _skillEditStatus(ChatMessage message) {
+    try {
+      final data = jsonDecode(message.contextRef ?? '');
+      if (data is Map) return data[_skillEditStatusKey]?.toString() ?? '';
+    } catch (_) {}
+    return '';
+  }
+
+  static String? _withSkillEditStatus(String? contextRef, String status) {
+    if (contextRef == null) return null;
+    try {
+      final data = Map<String, dynamic>.from(jsonDecode(contextRef) as Map);
+      data[_skillEditStatusKey] = status;
+      return jsonEncode(data);
+    } catch (_) {
+      return contextRef;
+    }
+  }
+
+  void _showSkillEditSnackBar(ChatMessage message, SkillEditPlan plan) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Skill matrix updated: ${plan.describe()}'),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(label: 'Undo', onPressed: () => _undoSkillEdit(message)),
+      ),
+    );
+  }
+
+  Future<void> _undoSkillEdit(ChatMessage message) async {
+    final snapshot =
+        _skillSnapshots.remove(message.uuid) ?? SkillSnapshot.fromContextRef(message.contextRef);
+    if (snapshot == null) return;
+    await SkillMatrixEditor(ref.read(goalProgressRepositoryProvider)).restore(snapshot);
+    if (!mounted) return;
+    setState(() {
+      message.contextRef = _withoutSkillSnapshot(_withSkillEditStatus(message.contextRef, 'undone'));
+    });
+    await ref.read(chatRepositoryProvider).saveMessage(message);
+    if (!mounted) return;
+    invalidateHomeProviders(ref);
+    ref.invalidate(careerSkillsProvider);
   }
 
   Future<void> _copyReply(ChatMessage message) async {
@@ -677,20 +991,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
     });
 
+    // Same top bar as Today / Path / You, title only, so the thread keeps the
+    // vertical space.
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const _ChatAvatar(radius: 14),
-            const SizedBox(width: 10),
-            const Text('Chat'),
-          ],
-        ),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
+      body: Column(
+        children: [
+          GeometricWavyHeader(title: context.l10n.navAsk),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: Column(
+                children: [
             if (_chatQuotaLabel != null)
               Container(
                 width: double.infinity,
@@ -735,8 +1046,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               onCopy: () => _copyReply(message),
                               onSpeak: () => _toggleSpeak(message),
                               speaking: _speakingUuid == message.uuid,
-                              onUndoPathEdit: _pathSnapshots.containsKey(message.uuid)
+                              onUndoPathEdit: _canUndoPathEdit(message)
                                   ? () => _undoPathEdit(message)
+                                  : null,
+                              onUndoSyllabusEdit: _canUndoSyllabusEdit(message)
+                                  ? () => _undoSyllabusEdit(message)
+                                  : null,
+                              onUndoSkillEdit: _canUndoSkillEdit(message)
+                                  ? () => _undoSkillEdit(message)
                                   : null,
                               onAnswerQuiz: (q, o) => _answerInlineQuiz(message, q, o),
                               quizFollowUps: _quizFollowUps,
@@ -757,8 +1074,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               attachmentLabel: _attachmentLabel,
               onSend: _send,
               onStop: _stop,
-              onAdd: _openAddMenu,
+              onCamera: _openCamera,
+              onFile: _attachFile,
               onMic: _speechAvailable ? _toggleVoice : null,
+              onLive: () => context.push('/career/voice-interview'),
+              onGallery: _attachGallery,
+              onScan: _attachScan,
               recording: _recording,
               busyAttaching: _readingPhoto,
               // An empty thread has nothing to quiz on yet, so fall back to
@@ -773,8 +1094,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 _attachmentLabel = null;
               }),
             ),
-          ],
-        ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -824,7 +1148,7 @@ class _EmptyState extends StatelessWidget {
             const _ChatAvatar(radius: 28),
             const SizedBox(height: 16),
             Text(
-              'Ask a follow-up question about your modules, quizzes, or library content.',
+              'Ask Rivox to quiz you, build a path, fix a lesson, or open any part of the app.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyLarge,
             ),
@@ -859,11 +1183,15 @@ class _ChatBubble extends StatelessWidget {
     this.onLongPress,
     this.onSuggestion,
     this.onUndoPathEdit,
+    this.onUndoSyllabusEdit,
+    this.onUndoSkillEdit,
     this.onSpeak,
     this.speaking = false,
   });
 
   final VoidCallback? onUndoPathEdit;
+  final VoidCallback? onUndoSyllabusEdit;
+  final VoidCallback? onUndoSkillEdit;
   final VoidCallback? onSpeak;
   final bool speaking;
 
@@ -925,6 +1253,11 @@ class _ChatBubble extends StatelessWidget {
     final bodyStyle = theme.textTheme.bodyMedium?.copyWith(color: textColor, height: 1.35);
     final pathEdit = isUser ? null : PathEditPlan.fromJson(_decodedContext?[ChatReplyResult.pathEditKey]);
     final pathEditStatus = _decodedContext?[_pathEditStatusKey]?.toString() ?? 'applied';
+    final syllabusEdit =
+        isUser ? null : SyllabusEditPlan.fromJson(_decodedContext?[ChatReplyResult.syllabusEditKey]);
+    final syllabusEditStatus = _decodedContext?[_syllabusEditStatusKey]?.toString() ?? 'applied';
+    final skillEdit = isUser ? null : SkillEditPlan.fromJson(_decodedContext?[ChatReplyResult.skillEditKey]);
+    final skillEditStatus = _decodedContext?[_skillEditStatusKey]?.toString() ?? 'applied';
 
     final bubble = Container(
       constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
@@ -1040,6 +1373,18 @@ class _ChatBubble extends StatelessWidget {
                             status: pathEditStatus,
                             onUndo: onUndoPathEdit,
                           ),
+                        if (syllabusEdit != null)
+                          _SyllabusEditCard(
+                            plan: syllabusEdit,
+                            status: syllabusEditStatus,
+                            onUndo: onUndoSyllabusEdit,
+                          ),
+                        if (skillEdit != null)
+                          _SkillEditCard(
+                            plan: skillEdit,
+                            status: skillEditStatus,
+                            onUndo: onUndoSkillEdit,
+                          ),
                         if (inlineQuiz != null)
                           ConstrainedBox(
                             // A touch wider than a text bubble: options need
@@ -1134,6 +1479,110 @@ class _PathEditCard extends StatelessWidget {
                 Text(
                   status == 'failed'
                       ? 'No active path, or the module numbers no longer match.'
+                      : plan.describe(),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          if (status == 'applied' && onUndo != null)
+            TextButton(onPressed: onUndo, child: const Text('Undo')),
+        ],
+      ),
+    );
+  }
+}
+
+class _SyllabusEditCard extends StatelessWidget {
+  const _SyllabusEditCard({required this.plan, required this.status, this.onUndo});
+
+  final SyllabusEditPlan plan;
+  final String status;
+  final VoidCallback? onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final (IconData icon, Color color, String headline) = switch (status) {
+      'failed' => (Icons.error_outline_rounded, scheme.error, "Couldn't update your exam syllabus"),
+      'undone' => (Icons.undo_rounded, scheme.onSurfaceVariant, 'Change undone'),
+      _ => (Icons.auto_fix_high_rounded, scheme.primary, 'Exam syllabus updated'),
+    };
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(headline, style: theme.textTheme.labelLarge?.copyWith(color: color)),
+                const SizedBox(height: 2),
+                Text(
+                  status == 'failed'
+                      ? 'No exam syllabus yet, or that unit is off your goal.'
+                      : plan.describe(),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          if (status == 'applied' && onUndo != null)
+            TextButton(onPressed: onUndo, child: const Text('Undo')),
+        ],
+      ),
+    );
+  }
+}
+
+class _SkillEditCard extends StatelessWidget {
+  const _SkillEditCard({required this.plan, required this.status, this.onUndo});
+
+  final SkillEditPlan plan;
+  final String status;
+  final VoidCallback? onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final (IconData icon, Color color, String headline) = switch (status) {
+      'failed' => (Icons.error_outline_rounded, scheme.error, "Couldn't update your skill matrix"),
+      'undone' => (Icons.undo_rounded, scheme.onSurfaceVariant, 'Change undone'),
+      _ => (Icons.auto_fix_high_rounded, scheme.primary, 'Skill matrix updated'),
+    };
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(headline, style: theme.textTheme.labelLarge?.copyWith(color: color)),
+                const SizedBox(height: 2),
+                Text(
+                  status == 'failed'
+                      ? 'No skill matrix yet, or that skill is off your goal.'
                       : plan.describe(),
                   style: theme.textTheme.bodySmall,
                 ),
@@ -1319,26 +1768,31 @@ class _ComposerBar extends StatelessWidget {
     required this.sending,
     required this.onSend,
     required this.onStop,
-    required this.onAdd,
+    required this.onCamera,
+    required this.onFile,
     required this.onQuizMe,
     this.onMic,
+    this.onLive,
+    this.onGallery,
+    this.onScan,
     this.recording = false,
     this.busyAttaching = false,
     this.attachmentLabel,
     this.onClearAttachment,
   });
 
-  final VoidCallback onAdd;
+  final VoidCallback onCamera;
+  final VoidCallback onFile;
 
   /// Voice input; null hides nothing but disables the button (no speech key).
   final VoidCallback? onMic;
+  final VoidCallback? onLive;
+  final VoidCallback? onGallery;
+  final VoidCallback? onScan;
   final bool recording;
 
   /// A photo is being read by the vision model.
   final bool busyAttaching;
-
-  /// Shared box for every toolbar button so they sit on one centre line.
-  static const double _toolSize = 40;
 
   final TextEditingController controller;
   final bool enabled;
@@ -1352,13 +1806,6 @@ class _ComposerBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final quiet = IconButton.styleFrom(
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      fixedSize: const Size.square(_toolSize),
-      minimumSize: const Size.square(_toolSize),
-      padding: EdgeInsets.zero,
-      foregroundColor: theme.colorScheme.onSurfaceVariant,
-    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
       child: DecoratedBox(
@@ -1412,7 +1859,9 @@ class _ComposerBar extends StatelessWidget {
                 textCapitalization: TextCapitalization.sentences,
                 onSubmitted: enabled ? (_) => onSend() : null,
                 decoration: InputDecoration(
-                  hintText: sending ? 'Replying…' : 'Ask anything, or say "quiz me"',
+                  hintText: sending
+                      ? 'Replying…'
+                      : 'Ask anything. Rivox can quiz, plan, and open the app',
                   filled: false,
                   isDense: true,
                   contentPadding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
@@ -1422,66 +1871,20 @@ class _ComposerBar extends StatelessWidget {
                   disabledBorder: InputBorder.none,
                 ),
               ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // One "+" for every way to give the tutor material (file,
-                  // scan, photo question) keeps the bar to four controls.
-                  IconButton(
-                    tooltip: 'Add a file, scan, or photo',
-                    style: quiet,
-                    onPressed: enabled && !busyAttaching ? onAdd : null,
-                    icon: busyAttaching
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.add_circle_outline_rounded, size: 24),
-                  ),
-                  IconButton(
-                    tooltip: recording ? 'Stop and transcribe' : 'Speak your question',
-                    style: recording
-                        ? IconButton.styleFrom(
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            fixedSize: const Size.square(_toolSize),
-                            minimumSize: const Size.square(_toolSize),
-                            padding: EdgeInsets.zero,
-                            backgroundColor: theme.colorScheme.errorContainer,
-                            foregroundColor: theme.colorScheme.onErrorContainer,
-                          )
-                        : quiet,
-                    onPressed: (enabled || recording) && onMic != null ? onMic : null,
-                    icon: Icon(recording ? Icons.stop_rounded : Icons.mic_none_rounded, size: 22),
-                  ),
-                  const SizedBox(width: 4),
-                  SizedBox(
-                    height: _toolSize,
-                    child: TextButton.icon(
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        foregroundColor: theme.colorScheme.onSurfaceVariant,
-                        shape: const StadiumBorder(),
-                      ),
-                      onPressed: enabled ? onQuizMe : null,
-                      icon: const Icon(Icons.quiz_outlined, size: 18),
-                      label: const Text('Quiz me'),
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton.filled(
-                    tooltip: sending ? 'Stop' : 'Send',
-                    style: IconButton.styleFrom(
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      fixedSize: const Size.square(_toolSize),
-                      minimumSize: const Size.square(_toolSize),
-                      padding: EdgeInsets.zero,
-                    ),
-                    onPressed: sending ? onStop : onSend,
-                    icon: Icon(sending ? Icons.stop_rounded : Icons.arrow_upward_rounded, size: 22),
-                  ),
-                ],
+              ChatComposerToolbar(
+                enabled: enabled,
+                sending: sending,
+                busyAttaching: busyAttaching,
+                recording: recording,
+                onCamera: onCamera,
+                onFile: onFile,
+                onMic: onMic,
+                onLive: onLive,
+                onGallery: onGallery,
+                onScan: onScan,
+                onQuizMe: onQuizMe,
+                onSend: onSend,
+                onStop: onStop,
               ),
             ],
           ),

@@ -39,11 +39,11 @@ class ShareCard extends StatelessWidget {
       width: width,
       height: height,
       padding: const EdgeInsets.fromLTRB(28, 32, 28, 24),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppTheme.purpleStart, AppTheme.purpleEnd],
+          colors: AppTheme.brandGradient(Theme.of(context).colorScheme).colors,
         ),
       ),
       child: Column(
@@ -135,7 +135,10 @@ class ShareCard extends StatelessWidget {
 /// Captures [card] off-screen as a PNG and opens the platform share sheet.
 /// Shared by results and learning-path screens so the capture/temp-file/share
 /// plumbing exists in exactly one place.
-Future<void> shareCardAsImage(ShareCard card, {String fileNamePrefix = 'rivox_share'}) async {
+Future<void> shareCardAsImage(
+  ShareCard card, {
+  String fileNamePrefix = 'rivox_share',
+}) async {
   final controller = ScreenshotController();
   final bytes = await controller.captureFromWidget(
     Directionality(
@@ -145,7 +148,9 @@ Future<void> shareCardAsImage(ShareCard card, {String fileNamePrefix = 'rivox_sh
     pixelRatio: 3,
   );
   final dir = await getTemporaryDirectory();
-  final file = File('${dir.path}/${fileNamePrefix}_${DateTime.now().millisecondsSinceEpoch}.png');
+  final file = File(
+    '${dir.path}/${fileNamePrefix}_${DateTime.now().millisecondsSinceEpoch}.png',
+  );
   await file.writeAsBytes(bytes);
   await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
 }

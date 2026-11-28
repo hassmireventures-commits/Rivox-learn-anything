@@ -237,6 +237,13 @@ class QuizRepository {
     return wrong.take(limit).toList();
   }
 
+  /// Recent quiz session topics (newest first) for generation dedupe.
+  Future<List<String>> recentQuizTopics({int limit = 5}) async {
+    final sessions =
+        await _db.quizSessions.where().sortByStartedAtDesc().limit(limit).findAll();
+    return sessions.map((s) => s.topic.trim()).where((t) => t.isNotEmpty).toList();
+  }
+
   Future<QuizSession> completeQuiz({
     required String quizUuid,
     required List<Question> answeredQuestions,
@@ -342,6 +349,17 @@ class QuizRepository {
     if (to != null) {
       results = results.where((s) => s.completedAt != null && !s.completedAt!.isAfter(to)).toList();
     }
+    results.sort((a, b) {
+      final aPast = (a.archivedGoalTitle ?? '').trim().isNotEmpty;
+      final bPast = (b.archivedGoalTitle ?? '').trim().isNotEmpty;
+      if (aPast != bPast) return aPast ? 1 : -1;
+      if (aPast && bPast) {
+        final byTitle = (a.archivedGoalTitle ?? '').compareTo(b.archivedGoalTitle ?? '');
+        if (byTitle != 0) return byTitle;
+      }
+      return (b.completedAt ?? DateTime.fromMillisecondsSinceEpoch(0))
+          .compareTo(a.completedAt ?? DateTime.fromMillisecondsSinceEpoch(0));
+    });
     return results;
   }
 
@@ -426,6 +444,15 @@ class QuizRepository {
 
   Future<int> totalCompleted() async {
     return _db.quizSessions.filter().completedAtIsNotNull().count();
+  }
+
+  Future<bool> hasCompletedQuizKind(String quizKind) async {
+    final session = await _db.quizSessions
+        .filter()
+        .quizKindEqualTo(quizKind)
+        .completedAtIsNotNull()
+        .findFirst();
+    return session != null;
   }
 
   Future<Map<String, dynamic>> exportData() async {

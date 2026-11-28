@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/product_experience_flags.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/services/daily_content_scheduler.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../core/services/daily_quiz_scheduler.dart';
 import '../../../core/services/home_widget_service.dart';
 import '../../../core/services/learner_memory_scheduler.dart';
@@ -53,7 +55,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       return;
     }
 
-    context.go('/dashboard');
+    if (ProductExperienceFlags.openAskAfterColdStart) {
+      context.go('/ask?prompt=${Uri.encodeQueryComponent('What should I do today?')}');
+    } else {
+      context.go('/dashboard');
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificationService.instance.flushPendingNotificationRoute();
+    });
   }
 
   Future<void> _bootstrapCore() async {
@@ -90,8 +99,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     return Scaffold(
       body: Container(
         width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: AppTheme.primaryPurpleGradient,
+        decoration: BoxDecoration(
+          gradient: AppTheme.brandGradient(Theme.of(context).colorScheme),
         ),
         child: Padding(
           padding: EdgeInsets.only(top: topInset),

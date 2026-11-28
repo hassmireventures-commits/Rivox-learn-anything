@@ -1,13 +1,14 @@
 import 'package:flutter/foundation.dart';
 
 /// Pluggable sink for release crash/error reporting (Crashlytics/Sentry later).
-typedef CrashReportSink = void Function(
-  String tag,
-  String message, {
-  Object? error,
-  StackTrace? stack,
-  Map<String, String>? extras,
-});
+typedef CrashReportSink =
+    void Function(
+      String tag,
+      String message, {
+      Object? error,
+      StackTrace? stack,
+      Map<String, String>? extras,
+    });
 
 /// Centralized logger with PII/secret scrubbing before any sink sees the message.
 class AppLogger {
@@ -32,32 +33,45 @@ class AppLogger {
 
   static void debug(String tag, String message, [Object? extra]) {
     if (kDebugMode) {
-      debugPrint('[$tag] ${scrub(message)}${extra != null ? '\n  ${scrub('$extra')}' : ''}');
+      debugPrint(
+        '[$tag] ${scrub(message)}${extra != null ? '\n  ${scrub('$extra')}' : ''}',
+      );
     }
   }
 
   static void info(String tag, String message, [Object? extra]) {
     if (kDebugMode) {
-      debugPrint('[$tag] ${scrub(message)}${extra != null ? '\n  ${scrub('$extra')}' : ''}');
+      debugPrint(
+        '[$tag] ${scrub(message)}${extra != null ? '\n  ${scrub('$extra')}' : ''}',
+      );
     }
   }
 
-  static void warning(String tag, String message, [Object? error, StackTrace? stack]) {
+  static void warning(
+    String tag,
+    String message, [
+    Object? error,
+    StackTrace? stack,
+  ]) {
     final safe = scrub(message);
-    debugPrint('[WARN][$tag] $safe${error != null ? '\n  ${scrub('$error')}' : ''}');
+    debugPrint(
+      '[WARN][$tag] $safe${error != null ? '\n  ${scrub('$error')}' : ''}',
+    );
     if (stack != null && kDebugMode) debugPrint(stack.toString());
   }
 
-  static void error(String tag, String message, [Object? error, StackTrace? stack]) {
+  static void error(
+    String tag,
+    String message, [
+    Object? error,
+    StackTrace? stack,
+  ]) {
     final safe = scrub(message);
     final safeError = error == null ? null : scrub('$error');
-    debugPrint('[ERROR][$tag] $safe${safeError != null ? '\n  $safeError' : ''}');
-    if (stack != null && kDebugMode) debugPrint(stack.toString());
-    crashSink?.call(
-      tag,
-      safe,
-      error: safeError,
-      stack: stack,
+    debugPrint(
+      '[ERROR][$tag] $safe${safeError != null ? '\n  $safeError' : ''}',
     );
+    if (stack != null && kDebugMode) debugPrint(stack.toString());
+    crashSink?.call(tag, safe, error: safeError, stack: stack);
   }
 }

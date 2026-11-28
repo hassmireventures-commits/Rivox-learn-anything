@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:ai_quiz_app/core/services/notification_quick_question.dart';
 import 'package:ai_quiz_app/core/services/progression.dart';
+import 'package:ai_quiz_app/core/services/streak_repair.dart';
 import 'package:ai_quiz_app/core/services/youtube_search_service.dart';
 import 'package:ai_quiz_app/data/local/models/question.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,12 +50,56 @@ void main() {
       expect(s.activeToday, isTrue);
     });
 
+    test('a one-day gap can be restored once in a month', () {
+      expect(
+        StreakRepair.eligible(activity: [_d(1), _d(2)], today: _d(4), lastUsed: null),
+        isTrue,
+      );
+      expect(
+        StreakRepair.eligible(
+          activity: [_d(1), _d(2)],
+          today: _d(4),
+          lastUsed: DateTime(2026, 10, 3),
+        ),
+        isFalse,
+      );
+      expect(
+        StreakRepair.eligible(activity: [_d(1)], today: _d(4), lastUsed: null),
+        isFalse,
+      );
+    });
+
     test('multiple activities on one day count once', () {
       final s = Progression.streak(
         [DateTime(2026, 10, 1, 9), DateTime(2026, 10, 1, 21)],
         today: _d(1),
       );
       expect(s.current, 1);
+    });
+  });
+
+  group('SelfLeague', () {
+    test('this week is 2nd when one recent week was higher', () {
+      final league = SelfLeague.fromDatedXp(
+        [
+          (at: DateTime(2026, 10, 13), xp: 10),
+          (at: DateTime(2026, 10, 6), xp: 20),
+        ],
+        today: DateTime(2026, 10, 14),
+      );
+      expect(league.thisWeek, 10);
+      expect(league.previous.first, 20);
+      expect(league.place, 2);
+      expect(league.visible, isTrue);
+    });
+
+    test('a Sunday belongs to the week that started the previous Monday', () {
+      final league = SelfLeague.fromDatedXp(
+        [(at: DateTime(2026, 10, 11), xp: 15)],
+        today: DateTime(2026, 10, 12),
+      );
+      expect(league.thisWeek, 0);
+      expect(league.previous.first, 15);
     });
   });
 

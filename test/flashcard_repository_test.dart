@@ -137,4 +137,37 @@ void main() {
       expect(card.explanation, isNull);
     });
   });
+
+  group('SpacedRepetition schedule caption', () {
+    test('bands the ease factor into hard, medium, and easy', () {
+      expect(SpacedRepetition.difficultyLabel(1.3), 'Hard');
+      expect(SpacedRepetition.difficultyLabel(1.79), 'Hard');
+      expect(SpacedRepetition.difficultyLabel(1.8), 'Medium');
+      expect(SpacedRepetition.difficultyLabel(2.29), 'Medium');
+      expect(SpacedRepetition.difficultyLabel(2.3), 'Easy');
+      expect(SpacedRepetition.difficultyLabel(2.5), 'Easy');
+    });
+
+    test('a new card says a Good rating returns tomorrow', () {
+      expect(
+        SpacedRepetition.scheduleCaption(
+          easeFactor: 2.5,
+          intervalDays: 0,
+          repetitions: 0,
+        ),
+        'Easy. A Good rating brings this back in 1 day.',
+      );
+    });
+
+    test('the day count follows a Good rating, not the old interval', () {
+      expect(
+        SpacedRepetition.scheduleCaption(
+          easeFactor: 2.5,
+          intervalDays: 1,
+          repetitions: 1,
+        ),
+        'Easy. A Good rating brings this back in 6 days.',
+      );
+    });
+  });
 }

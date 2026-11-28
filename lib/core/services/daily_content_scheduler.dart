@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/providers/ai_platform_providers.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/services/notification_service.dart';
 import 'ai_status_service.dart';
@@ -142,10 +143,15 @@ class DailyContentScheduler {
   Future<File> _stateFile() => stateFile();
 
   Future<String?> _loadLastAttempt() async {
-    if (_lastAttemptDate != null) return _lastAttemptDate;
     try {
       final file = await _stateFile();
-      if (!await file.exists()) return null;
+      if (!await file.exists()) {
+        _lastAttemptDate = null;
+        _lastNotifiedDate = null;
+        _lastOpenedDate = null;
+        return null;
+      }
+      if (_lastAttemptDate != null) return _lastAttemptDate;
       final json = jsonDecode(await file.readAsString());
       if (json is Map<String, dynamic>) {
         _lastAttemptDate = json['lastAttempt'] as String?;
@@ -185,6 +191,9 @@ final dailyContentServiceProvider = Provider<DailyContentService>((ref) {
     quizRepository: ref.watch(quizRepositoryProvider),
     learnerRepository: ref.watch(learnerRepositoryProvider),
     llmManager: ref.watch(llmManagerProvider),
+    knowledgeGraphService: ref.watch(learnerKnowledgeGraphServiceProvider),
+    aiPipeline: ref.watch(aiRequestPipelineProvider),
+    knowledgeRepository: ref.watch(knowledgeRepositoryProvider),
   );
 });
 

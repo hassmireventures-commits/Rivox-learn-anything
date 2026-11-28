@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flashcard Flip: recall mini game | Hassmire Games</title>
+  <meta name="description" content="Tap to flip study flashcards on active recall, spaced repetition, and exam prep. Free browser game before Rivox quizzes.">
+  <link rel="canonical" href="https://learn-anything-43970.web.app/games/flashcard-flip/">
+  <link rel="stylesheet" href="/styles.css?v=20261031b">
+  <link rel="stylesheet" href="/theme-future.css?v=20261031b">
+  <link rel="stylesheet" href="/games/game-mini.css?v=20261031b">
+</head>
+<body class="home theme-future">
+  <div class="page">
+    <header class="topbar">
+      <a class="logo" href="/"><img src="/assets/hassmire_logo.png" width="40" height="40" alt="Hassmire"><span>hassmire</span></a>
+      <nav class="nav"><a href="/learn/">Learn</a><a href="/games/">Games</a><a href="/rivox">Rivox</a></nav>
+    </header>
+    <main class="mini-game-wrap">
+      <h1>Flashcard Flip</h1>
+      <p class="hero-sub">Tap the card to flip. Card <span id="num">1</span> of <span id="total"></span></p>
+      <div class="flashcard-stage">
+        <div class="flashcard-inner" id="card" role="button" tabindex="0" aria-label="Flip flashcard">
+          <div class="flashcard-face front" id="front"></div>
+          <div class="flashcard-face back" id="back"></div>
+        </div>
+      </div>
+      <div class="mini-game-actions">
+        <button type="button" class="btn-ghost" id="know">Got it</button>
+        <button type="button" class="btn-download" id="again">Review again</button>
+      </div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      var deck = [
+        { t: "Active recall", d: "Testing yourself on a topic instead of rereading notes." },
+        { t: "Spaced repetition", d: "Reviewing cards on increasing intervals so memory sticks." },
+        { t: "Mock exam", d: "Full-length practice under time pressure before the real test." },
+        { t: "Syllabus", d: "Official list of topics your competitive exam can ask about." },
+        { t: "Agentic tutor", d: "AI that plans sessions, quizzes you, and fixes its own plan." },
+        { t: "Career mode", d: "Rivox path to prepare for a new role and interview answers." }
+      ];
+      var i = 0;
+      var card = document.getElementById("card");
+      var front = document.getElementById("front");
+      var back = document.getElementById("back");
+      document.getElementById("total").textContent = String(deck.length);
+      function show() {
+        card.classList.remove("is-flipped");
+        var item = deck[i];
+        front.textContent = item.t;
+        back.textContent = item.d;
+        document.getElementById("num").textContent = String(i + 1);
+      }
+      function flip() {
+        card.classList.toggle("is-flipped");
+      }
+      card.addEventListener("click", flip);
+      card.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          flip();
+        }
+      });
+      document.getElementById("know").addEventListener("click", function () {
+        i = (i + 1) % deck.length;
+        show();
+      });
+      document.getElementById("again").addEventListener("click", show);
+      show();
+    })();
+  </script>
+</body>
+</html>

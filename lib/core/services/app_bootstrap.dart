@@ -15,6 +15,8 @@ import 'ads_init_service.dart';
 import '../constants/ad_unit_ids.dart';
 import 'app_logger.dart';
 import 'exam_notification_scheduler.dart';
+import 'learning_fact_refresh.dart';
+import 'learning_news_refresh.dart';
 import 'notification_service.dart';
 
 /// Initializes non-critical services after the first frame without blocking UI.
@@ -39,8 +41,9 @@ Future<void> initializeOptionalServices() async {
         await Firebase.initializeApp(
           options: DefaultFirebaseOptions.currentPlatform,
         );
-        await FirebaseCrashlytics.instance
-            .setCrashlyticsCollectionEnabled(!kDebugMode);
+        await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+          !kDebugMode,
+        );
 
         // Firebase Analytics respects the same "help improve" opt-in as the
         // existing anonymized telemetry (anon_analytics_sync.dart) — off
@@ -48,10 +51,12 @@ Future<void> initializeOptionalServices() async {
         // this app's local-first/opt-in-by-default privacy stance. Kept in
         // sync live from settings_screen.dart's own toggle handler.
         try {
-          final profile =
-              await LearnerRepository(IsarService.instance).getOrCreateProfile();
-          await FirebaseAnalytics.instance
-              .setAnalyticsCollectionEnabled(profile.helpImproveOptIn);
+          final profile = await LearnerRepository(
+            IsarService.instance,
+          ).getOrCreateProfile();
+          await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(
+            profile.helpImproveOptIn,
+          );
         } catch (_) {
           // Best-effort — a failure here must not block the rest of startup.
         }
@@ -75,10 +80,7 @@ Future<void> initializeOptionalServices() async {
         }
 
         AppLogger.crashSink = (tag, message, {error, stack, extras}) {
-          final extrasMap = <String, Object>{
-            'tag': tag,
-            if (extras != null) ...extras,
-          };
+          final extrasMap = <String, Object>{'tag': tag, ...?extras};
           FirebaseCrashlytics.instance.recordError(
             error ?? message,
             stack,
@@ -110,6 +112,24 @@ Future<void> initializeOptionalServices() async {
         );
       }
     },
+  );
+
+  // Last, and not awaited: writing the day's learning facts makes a network and
+  // AI call, and an earlier version ran it before the ads SDK started, which
+  // delayed ads (and the consent form) by up to 25 seconds.
+  unawaited(
+    _runStartupStep(
+      name: 'learning_facts',
+      timeout: const Duration(seconds: 25),
+      action: refreshLearningFacts,
+    ),
+  );
+  unawaited(
+    _runStartupStep(
+      name: 'learning_news',
+      timeout: const Duration(seconds: 30),
+      action: sendLearningNewsIfDue,
+    ),
   );
 }
 

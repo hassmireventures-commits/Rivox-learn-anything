@@ -1,5 +1,145 @@
 ﻿# Enhancements Log
 
+## 2026-10-31 — Learn hub search, blog theme, two more mini games
+
+- **Type:** enhancement
+- **Area:** hosting, seo, games, blog
+- **Files:** `hosting/learn/learn-search.js`, `hosting/learn/index.html`, `hosting/theme-future.css`, `hosting/games/{typing-sprint,flashcard-flip}/index.html`, `hosting/games/index.html`, `hosting/blog/**/*.html`, `hosting/sitemap.xml`
+- **Problem / Goal:** Second pass: futuristic blog, visible `/learn/` search, Typing Sprint and Flashcard Flip games.
+- **Solution:** Client-side search index with `?q=` support (WebSite SearchAction); doc/blog dark theme CSS; all blog pages get `theme-future` + Learn nav; two new games and sitemap entries.
+- **Regression risks:** Blog nav edits must stay valid HTML; learn search is client-only (not a server index).
+- **Verified:** Blog nav grep clean; deploy hosting.
+
+## 2026-10-31 — Futuristic hosting theme, /learn SEO hub, four mini games
+
+- **Type:** enhancement
+- **Area:** hosting, seo, games
+- **Files:** `hosting/theme-future.css`, `hosting/games/game-mini.css`, `hosting/learn/index.html`, `hosting/games/{quiz-sprint,math-blitz,memory-match,word-scramble}/index.html`, `hosting/index.html`, `hosting/rivox/index.html`, `hosting/games/index.html`, `hosting/sitemap.xml`
+- **Problem / Goal:** User asked for a more futuristic site, more browser mini games, and stronger SEO for AI education, quizzes, exams, career/new role, and learn-anything topics (AAB build on hold).
+- **Solution:** Dark glass/grid `theme-future` layer on home, Rivox, games hub, and new pages; `/learn/` hub with FAQPage schema and internal links to blog + Rivox; four new games; expanded meta keywords, WebSite SearchAction on home, sitemap URLs.
+- **Regression risks:** Keep `ad-banner--pending` and cache-bust query on CSS; one `<h1>` per page; do not edit `hosting/games/vendor/2048/style/main.css`.
+- **Verified:** Sitemap includes new URLs; local HTML structure review. Deploy with `firebase deploy --only hosting` when ready.
+
+## 2026-10-31 — REA agentic UX pass (minimal Today, Ask-first, hubs, icons)
+
+- **Type:** enhancement
+- **Area:** dashboard, navigation, settings, onboarding, chat
+- **Files:** `product_experience_flags.dart`, `dashboard_section_planner.dart`, `dashboard_screen.dart`, `home_progress_sheet.dart`, `home_ask_shortcuts.dart`, `ask_navigation.dart`, `rivox_icons.dart`, `main_bottom_nav.dart`, `splash_screen.dart`, `chat_screen.dart`, `app_router.dart`, `settings_hub.dart`, `settings_screen.dart`, `you_screen.dart`, `next_session_card.dart`, l10n, `test/dashboard_section_planner_test.dart`, `docs/PREMIUM_AGENTIC_UPGRADE.md`
+- **Problem / Goal:** REA UX audit: Today felt crowded (~9 slots), Library tab name confused paths vs uploads, create-quiz competed with Ask, settings monolith, Material-only nav icons.
+- **Solution:** Flag-gated minimal Today (daily pick + progress sheet + Ask shortcuts); cold start → Ask with starter prompt; `/ask?prompt=` prefills chat; bottom nav **Path** + `RivoxIcons`; You → Study / Account / AI settings hubs; Next session “Ask Rivox instead”.
+- **Regression risks:** `openAskAfterColdStart` changes habit for returning users; shell routes must still use `go`; toggling flags restores legacy Today layout.
+- **Verified:** `flutter test test/dashboard_section_planner_test.dart`.
+
+## 2026-10-31 — Gamification tone pass (REA + human copy)
+
+- **Type:** enhancement
+- **Area:** gamification, dashboard, quiz
+- **Files:** `lib/core/services/gamification/*`, `achievement_celebration.dart`, `progression_strip.dart`, `achievement_badges.dart`, `weekly_xp_chart.dart`, `xp_earned_chip.dart`, `results_screen.dart`, `test/achievement_copy_test.dart`
+- **Problem / Goal:** Recent gamification UI read generic (gradient “Achievement unlocked!”, corporate badge names); REA on release APK confirmed Flutter client-only retention loop — daily minutes goal was only in Insights, not Home.
+- **Solution:** Bottom-sheet celebrations with per-badge copy; renamed badges; daily min progress on Home streak row; topic personal-best line on results; quiet level-up snackbar; points chip uses “points” not “XP loot”.
+- **Regression risks:** Celebration queue still serial; level snapshot bootstraps without spamming on first results view after upgrade.
+- **Verified:** `flutter test test/achievement_copy_test.dart test/achievement_badges_test.dart`; REA `identify_flutter_build` on arm64 release APK.
+
+## 2026-10-31 — Gamification: unlock celebrations, weekly XP chart, +XP on results
+
+- **Type:** enhancement
+- **Area:** gamification, dashboard, quiz
+- **Files:** `lib/core/services/achievement_unlock_store.dart`, `lib/shared/widgets/dashboard/achievement_unlock_service.dart`, `achievement_celebration.dart`, `achievement_unlock_listener.dart`, `weekly_xp_chart.dart`, `xp_earned_chip.dart`, `achievement_badges.dart`, `dashboard_screen.dart`, `results_screen.dart`, `stats_repository.dart`, tests
+- **Problem / Goal:** Badges were silent (no first-unlock moment); weekly self-league was text-only; quiz results did not surface XP earned.
+- **Solution:** JSON-persisted unlock timestamps with bootstrap for existing earners; celebration dialog on Home and after quiz results; three new milestones (Level 5, 500 XP, weekly XP leader); weekly XP bar chart on Home; `+XP` chip on results.
+- **Regression risks:** First sync after upgrade must not spam dialogs (bootstrap path); weekly chart hidden until five weeks of XP history exists (`previousWeekXp` length 4).
+- **Verified:** `flutter test test/achievement_badges_test.dart`.
+
+## 2026-10-31 — Play R8 / memory optimization (build 24)
+
+- **Type:** enhancement
+- **Area:** android, build, Play Console
+- **Files:** `android/gradle.properties`, `android/app/build.gradle.kts`, `pubspec.yaml` (1.1.2+24), `docs/R8_PLAY_OPTIMIZATION.md`, `docs/BACKLOG.md` (B45)
+- **Problem / Goal:** Play Console flagged Rivox 1.1.2 (23): “Improve your app's memory and performance with R8 optimisation.”
+- **Solution:** Confirmed release already uses R8 (`minify` + `shrink` + `proguard-android-optimize.txt`). Re-enabled Crashlytics **mapping upload** for signed release builds (was globally disabled). Set `android.enableR8.fullMode=true`, `nonTransitiveRClass` / `nonFinalResIds`, documented Play checklist. Version code **24** for a new upload. AGP 9.0 migration attempted; deferred (requires `resValues`, new DSL) — remains B45 part 2.
+- **Regression risks:** Offline local `appbundle` may hang on mapping upload — set `uploadCrashlyticsMapping=false`. AGP 9 upgrade is a separate pass.
+- **Verified:** `flutter test` 390 pass (2 skip); `flutter build apk --release --split-per-abi` (1.1.2+24) with R8 `mapping.txt` emitted; Gradle Metaspace bumped after OOM on first AAB attempt.
+
+## 2026-10-31 — Engineering contracts: ads, notifications, library AI, voice
+
+- **Type:** enhancement
+- **Area:** ads, notifications, AI generation, voice interview, docs
+- **Files:** `docs/ENGINEERING_CONTRACTS.md`, `.cursor/rules/engineering-contracts.mdc`, `lib/core/constants/ad_ux_contract.dart`, `lib/core/constants/notification_channels.dart`, `lib/features/career/presentation/drill_create_screen.dart`, `lib/data/remote/ai/learning_orchestrator.dart`, `test/ad_ux_contract_test.dart`, `test/engineering_contracts_test.dart`
+- **Problem / Goal:** Codify five RE-derived must-haves so agents and releases do not regress ad placeholders, notification channel collisions, library grounding, serial AI context fetches, or voice TTS/STT overlap.
+- **Solution:** Published contracts doc + Cursor rule; centralized `NotificationChannels` and `AdUxContract`; career drill create passes resume/JD `groundingText` like voice hub; path generation awaits RAG and open knowledge in parallel; contract unit tests.
+- **Regression risks:** Changing channel strings requires new `_vN` ids and Play reinstall channel prefs note in BUGFIX log. Ad contract forbids reintroducing full-height empty banners.
+- **Verified:** `test/ad_ux_contract_test.dart`, `test/engineering_contracts_test.dart`, `test/quiz_bottom_banner_ad_test.dart`.
+
+## 2026-10-31 — Today shell UI: dedupe chrome, AI badge, tokens
+
+- **Type:** enhancement
+- **Area:** dashboard, navigation, AI status, theme
+- **Files:** `lib/app.dart`, `lib/shared/widgets/chat_entry_fab.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`, `lib/features/shell/presentation/you_screen.dart`, `lib/features/learn/presentation/learn_screen.dart`, `lib/shared/widgets/dashboard/dashboard_page_scaffold.dart`, `lib/core/services/ai_readiness_service.dart`, `lib/core/services/ai_status_service.dart`, `lib/shared/widgets/ai_status_badge.dart`, `lib/core/theme/app_theme.dart`, `lib/shared/widgets/main_bottom_nav.dart`, `lib/shared/widgets/next_session_card.dart`, l10n, tests
+- **Problem / Goal:** Four-tab shell duplicated Ask (FAB) and Settings (header gear); header showed “AI Offline” while Home AI brief worked; dashboard used one-off greens.
+- **Solution:** Hide global chat FAB and shell header settings gears; gate `dashboardHeaderSettingsAction`; cloud readiness issues (`noConnection` / `unavailable`); badge follows successful study pulse; gradient badge colors; career/session/nav tokens.
+- **Regression risks:** Legacy three-tab shell still shows FAB when flag off; full-screen History may still show settings gear.
+- **Verified:** `test/chat_entry_fab_test.dart`, `test/ai_status_readiness_test.dart`.
+
+## 2026-10-25 — Release 1.1.2 (23): quality gate + Play ASO copy
+
+- **Type:** release / docs
+- **Area:** store, CI
+- **Files:** `docs/RELEASE_NOTES_1.1.2.md`, `docs/REA_RELEASE_GATE_2026-10-25.md`, `pubspec.yaml` (1.1.2+23), `lib/core/constants/app_constants.dart`, `test/widget_test.dart`, `test/backup_crypto_test.dart`
+- **Problem / Goal:** Ship signed AAB after REA + test gate; Play “What’s new” aligned with AI tutor / study plan listing.
+- **Solution:** Full `flutter test` (378 pass), hygiene pass, release AAB built; REA AAB inventory 0 integrity contradictions; ASO release notes and checklist in release doc.
+- **Regression risks:** Low disk on `C:` blocked release APK and full REA JADX pass; optional follow-up in REA gate doc.
+- **Verified:** AAB 104.1 MB at `build/app/outputs/bundle/release/app-release.aab`.
+
+## 2026-10-25 — Bottom banner ads on daily and standard quiz play/results
+
+- **Type:** enhancement
+- **Area:** quiz, ads
+- **Files:** `lib/shared/widgets/quiz_bottom_banner_ad.dart`, `lib/features/quiz/presentation/quiz_play_screen.dart`, `lib/features/quiz/presentation/results_screen.dart`
+- **Problem / Goal:** Monetize daily and regular quiz sessions without interrupting answer flow or covering Prev/Next controls.
+- **Solution:** Adaptive anchored banner in `Scaffold.bottomNavigationBar` via `QuizBottomBannerAd` (uses existing `BannerAdWidget`). Shown for daily, quick, demo, module, etc.; hidden for mock, interview, and voice modes. Play screen preloads `ResultsBannerCache` for smoother handoff to results. Results uses the bottom banner instead of inline native for those kinds (mock/interview keep native slot).
+- **Regression risks:** Voice interview and mock exams stay ad-free at bottom; offline hides banner (existing widget behavior). Double ads on results avoided for banner-eligible kinds.
+- **Verified:** Not run on device (local disk constraints).
+
+## 2026-10-25 — Premium agentic shell (Today / Ask / Library / You)
+
+- **Type:** enhancement
+- **Area:** navigation, dashboard, onboarding, settings, support, agentic
+- **Files:** `lib/core/constants/product_experience_flags.dart`, `lib/core/services/agentic/session_director.dart`, `lib/core/providers/session_director_provider.dart`, `lib/shared/widgets/dashboard/home_banner_slot.dart`, `lib/features/shell/presentation/you_screen.dart`, `lib/core/router/app_router.dart`, `lib/shared/widgets/main_bottom_nav.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`, `lib/shared/widgets/next_session_card.dart`, `lib/features/onboarding/presentation/welcome_screen.dart`, `lib/features/settings/presentation/settings_screen.dart`, `lib/features/support/presentation/support_screen.dart`, `lib/data/remote/ai/chat_reply_result.dart`, `docs/PREMIUM_AGENTIC_UPGRADE.md`, l10n ARB/Dart, tests
+- **Problem / Goal:** REA/product audit: reduce Home clutter, session-first UX, agentic four-tab shell, trust surfaces without interstitials, hide heuristic exam/career percentages, demo value immediately after onboarding — without replacing NVIDIA git-secret built-in AI keys.
+- **Solution:** Feature flags gate behavior. Home ranks one banner and puts Next session first; SessionDirector folds AI Study Pulse brief into Next session. Shell tabs: Today, Ask (chat), Library (learn paths), You (settings/history/support hub). `/chat`→`/ask`, `/history`→`/you`; full history at `/history-full`. Onboarding opens demo quiz. Settings/Support drop interstitial support ads. Exam/career % hidden until flag enabled. Card radius unified to 16dp.
+- **Regression risks:** Chat navigate allowlist and `kShellTabPaths` must stay aligned; notifications using `/chat` rely on redirect; four-step coach tour; My Library remains pushed route `/library` (not the Library tab).
+- **Verified:** `test/home_banner_slot_test.dart`, `test/chat_reply_result_test.dart` (local disk full prevented full `flutter test` run on one loader).
+
+## 2026-10-16 - Quiz answers in color, and rounded navigation icons
+
+- **Type:** enhancement
+- **Area:** quiz, navigation
+- **Files:** `lib/features/quiz/presentation/quiz_play_screen.dart`, `lib/shared/widgets/main_bottom_nav.dart`
+- **Problem / Goal:** The quiz screen was a plain list of radio rows. Home, Learn, and History used the older filled and outlined icons.
+- **Solution:** The quiz page uses a tinted background and a gradient progress bar. True / False and Fill in the blank sit in a colored pill. Each choice has a letter in purple, teal, pink, or green, and the selected row takes that color. The bottom navigation uses the rounded Home, stories, and history icons.
+- **Regression risks:** Voice interview keeps its dark screen and its own progress color. Option order and grading are unchanged. The navigation labels are unchanged.
+- **Verified:** Analyzer on the quiz screen and the bottom navigation. Not checked on a phone.
+
+## 2026-10-13 - Site copy matches the spoken interview and the flashcard schedule
+
+- **Type:** enhancement
+- **Area:** hosting
+- **Files:** `hosting/rivox/index.html`, `hosting/index.html`, `hosting/blog/job-description-to-study-list/index.html`, `hosting/blog/local-first-flashcards-spaced-repetition/index.html`
+- **Problem / Goal:** The site still described interview drills, live captions, and a score during the call. The app now runs a short spoken call, a written tab, and a visible flashcard schedule.
+- **Solution:** The Rivox page, the home blurb, the job-description closer, and the flashcard post now describe the spoken call, the written quiz with the Android screenshot lock, the resume option, the flashcard difficulty line, and the notification titles that stay once opened. FAQ schema on the Rivox page matches the visible answers.
+- **Regression risks:** The written-tab screenshot lock is Android only. Daily-pick title rotation is described for English. The page does not claim a score during the call.
+- **Verified:** Live Rivox page contains the spoken-call answer and no longer says "live captions" or "interview drills". Deployed to https://learn-anything-43970.web.app.
+
+## 2026-10-13 - Flashcard schedule line and notification wording that sticks
+
+- **Type:** enhancement
+- **Area:** learn, notifications
+- **Files:** `lib/data/local/repositories/flashcard_repository.dart`, `lib/features/learn/presentation/flashcard_review_screen.dart`, `lib/core/services/notification_copy_bandit.dart`, `lib/core/services/notification_service.dart`, `test/flashcard_repository_test.dart`, `test/notification_copy_bandit_test.dart`
+- **Problem / Goal:** Flashcard review hid the SM-2 schedule. The next small engagement item was to rotate the quick-question, streak-saver, and daily-pick titles and keep the wording people actually open.
+- **Solution:** After the answer is shown, the card says whether it is Hard, Medium, or Easy (from the ease factor) and when a Good rating brings it back. Notification titles rotate by day until one is opened, then the most-opened title stays. Ties keep rotating among the tied titles. Counts live in `notification_copy.json` on the device. Daily-pick titles stay on the translated string unless the app language is English. A tap on Dismiss or Snooze does not count as an open.
+- **Regression risks:** SM-2 math is unchanged. A Good rating's next interval is what the caption quotes, so Again, Hard, and Easy can return on a different day than the sentence says. Streak-saver titles no longer change with a 7-day streak. Non-English daily picks are unchanged. Opening a daily pick that used a caller-supplied title can still credit the last English title stored for that kind.
+- **Verified:** Unit tests for the ease bands, the Good-rating caption, and the title picker. Not checked on a device.
+
 ## 2026-10-11 - AI tutor repositioning: store listing, website, competitor analysis
 
 - **Type:** enhancement

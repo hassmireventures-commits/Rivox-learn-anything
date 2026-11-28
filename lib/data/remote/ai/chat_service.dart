@@ -10,10 +10,15 @@ import '../../../core/services/llm_manager.dart';
 import '../../../core/services/open_knowledge/open_knowledge_models.dart';
 import '../../../core/services/open_knowledge/open_knowledge_service.dart';
 import '../../local/models/chat_message.dart';
+import '../../../core/constants/quiz_kind.dart';
 import '../../../core/personalization/learning_domain.dart';
+import '../../local/models/quiz_session.dart';
 import '../../../core/services/agentic/learning_plan_editor.dart';
+import '../../../core/services/agentic/skill_matrix_editor.dart';
+import '../../../core/services/agentic/syllabus_editor.dart';
 import '../../../core/services/nvidia/content_safety_service.dart';
 import '../../local/repositories/chat_repository.dart';
+import '../../local/repositories/goal_progress_repository.dart';
 import '../../local/repositories/learner_repository.dart';
 import '../../local/repositories/quiz_repository.dart';
 import 'ai_output_gate.dart';
@@ -38,12 +43,14 @@ class ChatService {
     required ChatRepository chatRepository,
     required QuizRepository quizRepository,
     LearnerRepository? learnerRepository,
+    GoalProgressRepository? goalProgressRepository,
     ContentSafetyService? safety,
   })  : _llm = llmManager,
         _pipeline = aiPipeline,
         _chatRepository = chatRepository,
         _quizRepository = quizRepository,
         _learnerRepository = learnerRepository,
+        _goalProgress = goalProgressRepository,
         _safety = safety ?? ContentSafetyService();
 
   final ContentSafetyService _safety;
@@ -56,6 +63,9 @@ class ChatService {
   /// Optional so tests and older call sites keep working; without it the
   /// agent simply gets no learning-plan section and cannot edit the path.
   final LearnerRepository? _learnerRepository;
+
+  /// Optional. When set, the prompt lists the exam syllabus so chat can edit it.
+  final GoalProgressRepository? _goalProgress;
 
   /// Most-recent completed quizzes folded into learning-history context.
   static const int kLearningHistoryRecentQuizzes = 5;
@@ -121,13 +131,18 @@ class ChatService {
       'empty. Keep replies concise (a few sentences, more only if truly '
       'needed). '
       '\n\n'
-      'You can only answer questions with text — you cannot create, add, '
-      'enable, generate, download, or modify anything in the app (no library '
-      'modules, quizzes, learning paths, flashcards, or settings). Never say '
-      'or imply that you have done, made, added, enabled, or set up anything '
-      'for the learner, even if they say "yes" or ask you to. '
+      'You are the front door of Rivox. The learner can ask you to quiz them, '
+      'build or edit a path, fix a bad quiz, edit an exam syllabus or a career '
+      'skill list, find a video, or open a screen. You do not perform those '
+      'inside the reply text. The app does them from the action fields below. '
+      'Path, syllabus, and skill edits apply at once and can be undone. A quiz, '
+      'path, video, or screen opens only after the learner taps the button the '
+      'app draws. Never claim you opened a screen or finished a quiz unless '
+      'that action field is set. A live spoken conversation is the Live button '
+      'on the chat bar. When they ask for a voice interview, set '
+      '"action":"navigate" and "navigateTo":"Voice Interview". '
       '\n\n'
-      'Four exceptions, none of them performed by you, only proposed: '
+      'Proposals, none of them performed inside "reply": '
       'generating a quiz on a topic; generating a learning path on a topic; '
       'a video suggestion on a topic; and navigating to one specific screen '
       'in the app, chosen only from this exact list (use one of these names '
@@ -163,7 +178,10 @@ class ChatService {
       'interactive form the learner answers in place, with instant feedback. '
       'Use it when the learner says things like "quiz me", "test me", "check '
       'my understanding", "ask me a question", or right after you explained '
-      'a concept and they agree to a quick check. Prefer it over proposeQuiz '
+      'a concept and they agree to a quick check. Do not open with quizzes '
+      'about Rivox itself, BYOK, or app trivia unless they explicitly ask '
+      'how the app works; quiz their study goal and recent mistakes instead. '
+      'Prefer it over proposeQuiz '
       'for quick checks; use proposeQuiz only when they want a full, saved '
       'quiz (many questions, a set difficulty, or "make/generate a quiz"). '
       'Rules: 1 to ${ChatInlineQuiz.maxQuestions} questions (default 3), 3 or '
@@ -193,15 +211,39 @@ class ChatService {
       'say exactly what it means for their goal, e.g. "Advanced English" in '
       'an IELTS path becomes "Advanced English for IELTS: vocabulary and '
       'grammar"). Max ${PathEditPlan.maxOps} ops; keep at least one module. '
-      '(2) "action":"fixQuiz" with "fixQuizId" (an id from the list, '
-      'exactly) and "quizTopic" (the corrected, unambiguous topic tied to '
-      'their goal) when the learner says a quiz was irrelevant, wrong, or '
-      'about the wrong thing. The app removes that quiz from history and '
-      'builds a correct replacement after one tap. You may combine (1) and '
-      '(2) in one reply: put the quiz fix in "action" and the path edit in '
-      '"pathEdit". "reply" says plainly what you changed and why, in one or '
-      'two sentences. Never claim a fix you did not put in these fields, '
-      'and never invent module numbers or quiz ids.'
+      '(2) "action":"fixQuiz" whenever the learner asks you to fix, replace, '
+      'or correct a quiz, or says a quiz was wrong, irrelevant, or about '
+      'the wrong thing. You CAN fix it: the app deletes that quiz and builds '
+      'a replacement from their complaint. Never reply that you cannot fix '
+      'a quiz, and never only tell them to open another screen. '
+      '"fixQuizId" is an id from the recent-quizzes list when you know it; '
+      'if you are unsure, omit it and the app uses the quiz they mean, or '
+      'the most recent one. "quizTopic" is the corrected topic tied to '
+      'their goal (not the mistake). "fixNote" repeats what was wrong, in '
+      'their words. You may combine (1) and (2) in one reply: put the quiz '
+      'fix in "action" and the path edit in "pathEdit". "reply" says what '
+      'you will replace and why, in one or two sentences, and that they can '
+      'tap Fix it. Never invent module numbers or quiz ids. '
+      '(3) "syllabusEdit": {"reason": "...", "ops": [...]} changes the exam '
+      'syllabus listed below. The app applies it immediately and offers Undo. '
+      'ops: {"op":"remove","unit":N}, {"op":"add","title":"...","unit":N} '
+      '(omit unit to append), {"op":"rename","unit":N,"title":"..."}, '
+      '{"op":"move","unit":N,"toUnit":M}. Unit numbers are the ones in that '
+      'list, counted before any of your ops. Use it when the learner asks to '
+      'add, drop, rename, or reorder exam syllabus units, or when a unit is '
+      'clearly off the exam. Max ${SyllabusEditPlan.maxOps} ops; keep at least '
+      'one unit. Do not use it for the learning path or the skill matrix. '
+      '(4) "skillEdit": {"reason": "...", "ops": [...]} changes the career '
+      'skill matrix listed below. The app applies it immediately and offers '
+      'Undo. ops: {"op":"remove","skill":N}, {"op":"add","title":"...",'
+      '"skill":N,"category":"technical"|"behavioral"|"tool"|"domain"} (omit '
+      'skill to append; category defaults to technical), {"op":"rename",'
+      '"skill":N,"title":"..."}, {"op":"move","skill":N,"toSkill":M}. Skill '
+      'numbers are the ones in that list, counted before any of your ops. '
+      'Use it when the learner asks to add, drop, rename, or reorder skills, '
+      'or when a skill is clearly off the role. Max ${SkillEditPlan.maxOps} '
+      'ops; keep at least one skill. Do not use it for the learning path or '
+      'the exam syllabus.'
       '\n\n'
       'SUGGESTIONS: optionally add "suggestions", up to '
       '${ChatSuggestedReplies.max} short follow-ups (under 60 characters '
@@ -219,9 +261,12 @@ class ChatService {
       '"navigateTo": "...", "inlineQuiz": {"topic": "...", "questions": '
       '[{"question": "...", "options": ["...", "...", "..."], '
       '"answerIndex": 0, "explanation": "..."}]}, "pathEdit": {"reason": '
-      '"...", "ops": [...]}, "fixQuizId": "...", "suggestions": ["..."]}. '
+      '"...", "ops": [...]}, "syllabusEdit": {"reason": "...", "ops": [...]}, '
+      '"skillEdit": {"reason": "...", "ops": [...]}, '
+      '"fixQuizId": "...", "fixNote": "...", '
+      '"suggestions": ["..."]}. '
       'Use "action":"none" and omit the quiz*/path*/video*/navigateTo/'
-      'inlineQuiz/pathEdit/fixQuizId fields for ordinary answers. Omit '
+      'inlineQuiz/pathEdit/syllabusEdit/skillEdit/fixQuizId fields for ordinary answers. Omit '
       'whichever fields do not '
       'apply to your chosen action. "reply" may use light Markdown (bold, '
       'short bullet lists, inline code) when it genuinely helps. No extra '
@@ -397,6 +442,11 @@ class ChatService {
     return buffer.toString();
   }
 
+  Future<List<QuizSession>> _recentQuizzesForChat(int limit) async {
+    final recent = await _quizRepository.getRecent(limit: limit + 8);
+    return recent.where((s) => s.quizKind != QuizKind.demo).take(limit).toList();
+  }
+
   /// A compact summary of the learner's recent quiz performance and recent
   /// mistakes — folded into the prompt so chat can answer questions like
   /// "what did I get wrong?" or "how am I doing on X?" without needing the
@@ -404,7 +454,7 @@ class ChatService {
   /// empty history) just means an empty/absent section, never an error.
   Future<String?> _buildLearningHistorySummary() async {
     try {
-      final recent = await _quizRepository.getRecent(limit: kLearningHistoryRecentQuizzes);
+      final recent = await _recentQuizzesForChat(kLearningHistoryRecentQuizzes);
       final wrong = await _quizRepository.getWrongQuestions(limit: kLearningHistoryWrongAnswers);
       if (recent.isEmpty && wrong.isEmpty) return null;
 
@@ -466,7 +516,29 @@ class ChatService {
           hasContent = true;
         }
       }
-      final recent = await _quizRepository.getRecent(limit: kLearningPlanRecentQuizzes);
+      final progress = _goalProgress;
+      if (progress != null) {
+        final syllabus = await progress.activeSyllabus();
+        if (syllabus != null) {
+          final units = await progress.unitsFor(syllabus.uuid);
+          if (units.isNotEmpty) {
+            buffer.writeln('\nExam syllabus: "${syllabus.title}"');
+            for (var i = 0; i < units.length; i++) {
+              buffer.writeln('  ${i + 1}. ${units[i].title}');
+            }
+            hasContent = true;
+          }
+        }
+        final skills = await progress.allCareerSkills();
+        if (skills.isNotEmpty) {
+          buffer.writeln('\nCareer skill matrix for "${skills.first.roleTitle}":');
+          for (var i = 0; i < skills.length; i++) {
+            buffer.writeln('  ${i + 1}. ${skills[i].title} (${skills[i].category})');
+          }
+          hasContent = true;
+        }
+      }
+      final recent = await _recentQuizzesForChat(kLearningPlanRecentQuizzes);
       if (recent.isNotEmpty) {
         buffer.writeln('Recent quizzes (id: topic, score):');
         for (final s in recent) {
@@ -516,10 +588,13 @@ class ChatService {
     String raw, {
     List<ChatSourceSuggestion> sources = const [],
   }) {
-    final reply = parseReply(raw);
+    final replyText = parseReply(raw);
+    var reply = replyText;
     ChatProposedAction? action;
     ChatInlineQuiz? inlineQuiz;
     PathEditPlan? pathEdit;
+    SyllabusEditPlan? syllabusEdit;
+    SkillEditPlan? skillEdit;
     var suggestions = const <String>[];
     try {
       final normalized = AiOutputGate.normalizeJsonText(raw);
@@ -531,14 +606,29 @@ class ChatService {
           // Accepted even without the "inlineQuiz" action tag: models
           // sometimes fill the object but leave "action":"none".
           inlineQuiz = ChatInlineQuiz.fromJson(decoded[ChatInlineQuiz.contextKey]);
+          inlineQuiz ??= ChatInlineQuiz.fromJson(decoded);
+          if (inlineQuiz != null) {
+            final lead = decoded['reply']?.toString().trim() ?? '';
+            if (lead.isEmpty || lead.startsWith('{') || lead.startsWith('[')) {
+              final count = inlineQuiz.questions.length;
+              reply = count == 1 ? 'Here is 1 question.' : 'Here are $count questions.';
+            }
+          }
           // Like inlineQuiz, accepted alongside any action (a quiz fix and
           // a path edit often come together).
           pathEdit = PathEditPlan.fromJson(decoded[ChatReplyResult.pathEditKey]);
+          syllabusEdit = SyllabusEditPlan.fromJson(decoded[ChatReplyResult.syllabusEditKey]);
+          skillEdit = SkillEditPlan.fromJson(decoded[ChatReplyResult.skillEditKey]);
           if (kind == 'fixQuiz') {
-            final quizId = decoded['fixQuizId']?.toString().trim();
-            final topic = decoded['quizTopic']?.toString().trim();
-            if (quizId != null && quizId.isNotEmpty && topic != null && topic.isNotEmpty) {
-              action = ChatProposedAction.fixQuiz(topic: topic, quizId: quizId);
+            final quizId = decoded['fixQuizId']?.toString().trim() ?? '';
+            final topic = decoded['quizTopic']?.toString().trim() ?? '';
+            final note = decoded['fixNote']?.toString().trim();
+            if (quizId.isNotEmpty || topic.isNotEmpty) {
+              action = ChatProposedAction.fixQuiz(
+                topic: topic.isEmpty ? 'Quiz' : topic,
+                quizId: quizId,
+                learnerNote: note == null || note.isEmpty ? null : note,
+              );
             }
           } else if (kind == 'proposeQuiz') {
             final topic = decoded['quizTopic']?.toString().trim();
@@ -581,6 +671,8 @@ class ChatService {
       action: action,
       inlineQuiz: inlineQuiz,
       pathEdit: pathEdit,
+      syllabusEdit: syllabusEdit,
+      skillEdit: skillEdit,
       suggestions: suggestions,
       sources: sources,
     );

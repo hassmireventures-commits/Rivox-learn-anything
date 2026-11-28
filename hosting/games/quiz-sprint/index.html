@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz Sprint: quick trivia mini game | Hassmire Games</title>
+  <meta name="description" content="Answer 10 fast trivia questions. Free quiz sprint in the browser. Practice recall like Rivox daily quizzes.">
+  <link rel="canonical" href="https://learn-anything-43970.web.app/games/quiz-sprint/">
+  <link rel="stylesheet" href="/styles.css?v=20261031">
+  <link rel="stylesheet" href="/theme-future.css?v=20261031">
+  <link rel="stylesheet" href="/games/game-mini.css?v=20261031">
+</head>
+<body class="home theme-future">
+  <div class="page">
+    <header class="topbar">
+      <a class="logo" href="/"><img src="/assets/hassmire_logo.png" width="40" height="40" alt="Hassmire"><span>hassmire</span></a>
+      <nav class="nav"><a href="/games/">Games</a><a href="/rivox">Rivox</a><a href="/learn/">Learn</a></nav>
+    </header>
+    <main class="mini-game-wrap">
+      <h1>Quiz Sprint</h1>
+      <p class="hero-sub" id="meta">Question 1 of 10</p>
+      <p id="q" style="font-size:1.25rem;font-weight:600;margin:1rem 0;">Tap Start</p>
+      <div id="choices"></div>
+      <div class="mini-game-stats"><span id="result"></span></div>
+      <div class="mini-game-actions"><button type="button" class="btn-download" id="start">Start sprint</button></div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      var bank = [
+        { q: "What does AI stand for?", opts: ["Artificial Intelligence", "Automated Input", "Applied Informatics"], c: 0 },
+        { q: "Spaced repetition helps you…", opts: ["Forget faster", "Remember longer", "Skip exams"], c: 1 },
+        { q: "A mock exam is mainly for…", opts: ["Decoration", "Exam practice", "Social media"], c: 1 },
+        { q: "Active recall means…", opts: ["Re-reading only", "Testing yourself", "Highlighting"], c: 1 },
+        { q: "Rivox is built for…", opts: ["Learn anything new", "Only one subject", "Offline maps"], c: 0 },
+        { q: "NEET is a competitive exam in…", opts: ["India (medical)", "France", "Brazil"], c: 0 },
+        { q: "IELTS measures…", opts: ["English proficiency", "Math speed", "Cooking"], c: 0 },
+        { q: "A study plan should include…", opts: ["Random topics only", "Clear next steps", "No quizzes"], c: 1 },
+        { q: "Career mode can help you…", opts: ["Prepare for a new role", "Order food", "Edit video"], c: 0 },
+        { q: "Flashcards work best when you…", opts: ["Never review", "Review on a schedule", "Only read once"], c: 1 }
+      ];
+      bank = bank.sort(function () { return Math.random() - 0.5; }).slice(0, 10);
+      var idx = 0;
+      var correct = 0;
+      var qEl = document.getElementById("q");
+      var choices = document.getElementById("choices");
+      var meta = document.getElementById("meta");
+      var result = document.getElementById("result");
+      function show() {
+        if (idx >= bank.length) {
+          qEl.textContent = "Done!";
+          choices.innerHTML = "";
+          result.textContent = correct + " / " + bank.length + " correct";
+          return;
+        }
+        meta.textContent = "Question " + (idx + 1) + " of " + bank.length;
+        var item = bank[idx];
+        qEl.textContent = item.q;
+        choices.innerHTML = "";
+        item.opts.forEach(function (opt, i) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "btn-ghost";
+          b.style.margin = "0.35rem";
+          b.textContent = opt;
+          b.addEventListener("click", function () {
+            if (i === item.c) correct++;
+            idx++;
+            show();
+          });
+          choices.appendChild(b);
+        });
+      }
+      document.getElementById("start").addEventListener("click", function () {
+        idx = 0;
+        correct = 0;
+        result.textContent = "";
+        show();
+      });
+    })();
+  </script>
+</body>
+</html>

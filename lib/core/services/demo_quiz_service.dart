@@ -17,14 +17,25 @@ class DemoQuizService {
     questions: [
       GeneratedQuestion(
         text: 'What does BYOK stand for in this app?',
-        options: ['Bring Your Own Key', 'Build Your Own Quiz', 'Backup Your Knowledge', 'Browse Your Options'],
+        options: [
+          'Bring Your Own Key',
+          'Build Your Own Quiz',
+          'Backup Your Knowledge',
+          'Browse Your Options',
+        ],
         correctIndex: 0,
         type: 'mcq',
-        explanation: 'You add your own AI provider API key to generate quizzes.',
+        explanation:
+            'You add your own AI provider API key to generate quizzes.',
       ),
       GeneratedQuestion(
         text: 'Where are your quiz results stored?',
-        options: ['On this device only', 'In the cloud only', 'On a shared server', 'Nowhere'],
+        options: [
+          'On this device only',
+          'In the cloud only',
+          'On a shared server',
+          'Nowhere',
+        ],
         correctIndex: 0,
         type: 'mcq',
         explanation: 'Rivox is local-first - your data stays on your phone.',
@@ -43,7 +54,8 @@ class DemoQuizService {
         explanation: 'The demo quiz works fully offline once loaded.',
       ),
       GeneratedQuestion(
-        text: 'What is the minimum score to unlock the next module in a learning path?',
+        text:
+            'What is the minimum score to unlock the next module in a learning path?',
         options: ['40%', '60%', '80%', '100%'],
         correctIndex: 1,
         type: 'mcq',

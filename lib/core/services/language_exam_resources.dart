@@ -17,6 +17,47 @@ class LanguageExamResources {
   static bool matchesAny(Iterable<String> parts) =>
       parts.any((p) => matches(p));
 
+  /// "Advanced English", "grammar", "vocabulary": a skill inside the paper,
+  /// not a different school subject.
+  static bool isLanguageSkillTopic(String text) {
+    final lower = text.toLowerCase();
+    const keys = [
+      'english',
+      'grammar',
+      'vocabulary',
+      'vocab',
+      'fluency',
+      'pronunciation',
+      'collocation',
+      'idiom',
+      'essay',
+      'band',
+    ];
+    return keys.any(lower.contains);
+  }
+
+  /// A named other subject. An IELTS goal must not turn "Python" into a paper.
+  static bool isUnrelatedSubject(String text) {
+    final lower = text.toLowerCase();
+    const keys = [
+      'python',
+      'javascript',
+      'java',
+      'flutter',
+      'dart',
+      'biology',
+      'physics',
+      'chemistry',
+      'mathematics',
+      'maths',
+      'algebra',
+      'geography',
+      'neet',
+      'upsc',
+    ];
+    return keys.any((k) => RegExp('\\b${RegExp.escape(k)}\\b').hasMatch(lower));
+  }
+
   /// Basics first: reading techniques, then listening, writing, speaking.
   static const ieltsArticles = <({String url, String title, String summary})>[
     (
@@ -51,8 +92,9 @@ class LanguageExamResources {
     ),
   ];
 
-  static List<({String url, String title, String summary})> articlesFor(String topic) =>
-      ieltsArticles;
+  static List<({String url, String title, String summary})> articlesFor(
+    String topic,
+  ) => ieltsArticles;
 
   /// Next unseen article. Wraps to the basics page when every URL was recent.
   static ({String url, String title, String summary}) nextArticle(

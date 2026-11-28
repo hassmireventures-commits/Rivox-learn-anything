@@ -36,8 +36,8 @@ class LlmManager {
   LlmManager({
     required ProviderRepository providerRepository,
     AiEngineModeStore? modeStore,
-  })  : _providerRepository = providerRepository,
-        _modeStore = modeStore ?? AiEngineModeStore.instance;
+  }) : _providerRepository = providerRepository,
+       _modeStore = modeStore ?? AiEngineModeStore.instance;
 
   final ProviderRepository _providerRepository;
   final AiEngineModeStore _modeStore;
@@ -52,7 +52,9 @@ class LlmManager {
   }
 
   Future<void> setMode(AiEngineMode mode) async {
-    await _modeStore.save(mode == AiEngineMode.local ? AiEngineMode.cloud : mode);
+    await _modeStore.save(
+      mode == AiEngineMode.local ? AiEngineMode.cloud : mode,
+    );
   }
 
   Future<ResolvedLlmEngine?> _tryResolveCloud() async {
@@ -60,9 +62,13 @@ class LlmManager {
     if (providers.isEmpty) {
       return null;
     }
-    final builtinRow = providers.where((p) => p.uuid == BuiltInAiConfig.uuid).firstOrNull;
+    final builtinRow = providers
+        .where((p) => p.uuid == BuiltInAiConfig.uuid)
+        .firstOrNull;
     final primary =
-        providers.where((p) => p.isDefault).firstOrNull ?? builtinRow ?? providers.first;
+        providers.where((p) => p.isDefault).firstOrNull ??
+        builtinRow ??
+        providers.first;
     final fallbackCandidate = await _firstProviderWithKey(
       providers,
       preferredUuid: primary.uuid,
@@ -118,7 +124,9 @@ class LlmManager {
     bool Function(String content)? validateContent,
   }) async {
     final resolved = await resolve();
-    final config = await _providerRepository.getByUuid(resolved.cloudConfigUuid);
+    final config = await _providerRepository.getByUuid(
+      resolved.cloudConfigUuid,
+    );
     if (config == null) {
       throw const NoProviderConfiguredException();
     }
@@ -144,7 +152,9 @@ class LlmManager {
     final resolved = await resolve();
     const systemPrompt =
         'You are a concise study coach. Respond with a single valid JSON object only. No markdown.';
-    final config = await _providerRepository.getByUuid(resolved.cloudConfigUuid);
+    final config = await _providerRepository.getByUuid(
+      resolved.cloudConfigUuid,
+    );
     if (config == null) {
       throw const NoProviderConfiguredException();
     }

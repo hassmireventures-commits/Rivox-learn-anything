@@ -4,6 +4,7 @@ import 'package:isar_community/isar.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/models/saved_goal.dart';
+import '../../../core/services/learning_archive.dart';
 import '../../../core/services/secondary_goals_store.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/error/app_exception.dart';
@@ -108,7 +109,15 @@ class LearnerRepository {
       profile.examDate = examDate;
     }
     if (goalMode != null) profile.goalMode = goalMode;
-    if (goalContext != null) profile.goalContext = goalContext;
+    if (goalContext != null) {
+      final previous = profile.goalContext.trim();
+      final next = goalContext.trim();
+      if (previous.isNotEmpty && previous != next) {
+        await LearningArchive.stampOpenWork(_db, previous);
+        await LearningArchive.forgetToday();
+      }
+      profile.goalContext = goalContext;
+    }
     if (clearExamType) {
       profile.examType = null;
     } else if (examType != null) {
@@ -415,11 +424,17 @@ class LearnerRepository {
   }
 
   Future<List<LearningPath>> completedPaths() async {
-    return _db.learningPaths
+    final paths = await _db.learningPaths
         .filter()
         .statusEqualTo('completed')
         .sortByCreatedAtDesc()
         .findAll();
+    return paths.where((p) => (p.archivedGoalTitle ?? '').trim().isEmpty).toList();
+  }
+
+  Future<List<LearningPath>> pastPaths() async {
+    final paths = await _db.learningPaths.where().sortByCreatedAtDesc().findAll();
+    return paths.where((p) => (p.archivedGoalTitle ?? '').trim().isNotEmpty).toList();
   }
 
   Future<bool> hasActivePath() async {

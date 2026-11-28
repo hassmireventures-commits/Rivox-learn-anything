@@ -7,9 +7,16 @@ import 'nvidia_client.dart';
 /// or could not be reached (fail open: the existing on-device prompt
 /// firewall still runs, and a classifier outage must not block studying).
 class SafetyVerdict {
-  const SafetyVerdict({required this.safe, this.categories = const [], this.checked = true});
+  const SafetyVerdict({
+    required this.safe,
+    this.categories = const [],
+    this.checked = true,
+  });
 
-  static const SafetyVerdict unchecked = SafetyVerdict(safe: true, checked: false);
+  static const SafetyVerdict unchecked = SafetyVerdict(
+    safe: true,
+    checked: false,
+  );
 
   final bool safe;
   final List<String> categories;
@@ -23,14 +30,16 @@ class SafetyVerdict {
 /// keyword rules miss (in any wording or language). About 1s; run alongside
 /// RAG retrieval so it adds no wall-clock time.
 class ContentSafetyService {
-  ContentSafetyService({NvidiaClient? client}) : _client = client ?? NvidiaClient();
+  ContentSafetyService({NvidiaClient? client})
+    : _client = client ?? NvidiaClient();
 
   final NvidiaClient _client;
 
   static const Duration timeout = Duration(seconds: 6);
 
   Future<SafetyVerdict> checkUserMessage(String text) async {
-    if (text.trim().isEmpty || !NvidiaAiConfig.isAvailable(NvidiaCapability.safety)) {
+    if (text.trim().isEmpty ||
+        !NvidiaAiConfig.isAvailable(NvidiaCapability.safety)) {
       return SafetyVerdict.unchecked;
     }
     try {
@@ -42,7 +51,10 @@ class ContentSafetyService {
             temperature: 0,
             timeout: timeout,
             messages: [
-              {'role': 'user', 'content': text.length > 4000 ? text.substring(0, 4000) : text},
+              {
+                'role': 'user',
+                'content': text.length > 4000 ? text.substring(0, 4000) : text,
+              },
             ],
           )
           .timeout(timeout);
@@ -58,15 +70,23 @@ class ContentSafetyService {
   static SafetyVerdict parseVerdict(String raw) {
     final lower = raw.toLowerCase();
     if (lower.trim().isEmpty) return SafetyVerdict.unchecked;
-    final user = RegExp(r'user[ _]safety"?\s*:\s*"?(safe|unsafe)').firstMatch(lower);
-    final unsafe = user != null ? user.group(1) == 'unsafe' : RegExp(r'\bunsafe\b').hasMatch(lower);
-    final cats = RegExp(r'safety[ _]categories"?\s*:\s*"?([^"\n}]*)', caseSensitive: false)
-        .firstMatch(raw)
-        ?.group(1)
-        ?.split(',')
-        .map((c) => c.trim())
-        .where((c) => c.isNotEmpty)
-        .toList();
+    final user = RegExp(
+      r'user[ _]safety"?\s*:\s*"?(safe|unsafe)',
+    ).firstMatch(lower);
+    final unsafe = user != null
+        ? user.group(1) == 'unsafe'
+        : RegExp(r'\bunsafe\b').hasMatch(lower);
+    final cats =
+        RegExp(
+              r'safety[ _]categories"?\s*:\s*"?([^"\n}]*)',
+              caseSensitive: false,
+            )
+            .firstMatch(raw)
+            ?.group(1)
+            ?.split(',')
+            .map((c) => c.trim())
+            .where((c) => c.isNotEmpty)
+            .toList();
     return SafetyVerdict(safe: !unsafe, categories: cats ?? const []);
   }
 }

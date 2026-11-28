@@ -39,7 +39,7 @@ class IsarService {
 
   /// Bump when making additive schema changes; pair with [_runMigrations].
   /// 3: Question.stimulusJson (nullable). Isar adds the column on open.
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 4;
 
   Isar? _isar;
   Isar get db {
@@ -112,8 +112,9 @@ class IsarService {
   }
 
   Future<void> _runMigrations({required int from, required int to}) async {
-    // Question.stimulusJson (version 3) is a nullable column. Isar fills it
-    // with null on existing rows when the updated schema is opened.
+    // Question.stimulusJson (version 3) and archivedGoalTitle on quizzes and
+    // paths (version 4) are nullable. Isar fills them with null on existing
+    // rows when the updated schema is opened.
   }
 
   Future<void> clearAll() async {
@@ -124,9 +125,6 @@ class IsarService {
 
   Future<void> clearLearningData() async {
     await db.writeTxn(() async {
-      await db.quizSessions.clear();
-      await db.questions.clear();
-      await db.learningPaths.clear();
       await db.dailyStats.clear();
       await db.topicNodes.clear();
       await db.topicEdges.clear();

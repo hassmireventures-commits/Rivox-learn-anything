@@ -13,6 +13,7 @@ import 'core/services/background_daily_tasks.dart';
 import 'core/services/deep_link_handler.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/reminder_preferences.dart';
+import 'core/theme/theme_palette_store.dart';
 import 'core/services/secondary_goals_store.dart';
 import 'core/services/article_bookmark_store.dart';
 import 'data/local/isar_service.dart';
@@ -58,6 +59,7 @@ Future<void> main() async {
   );
   await AiConsentGate.instance.load();
   await LibraryRagConsentMigration.runIfNeeded(IsarService.instance);
+  await ThemePaletteStore.instance.load();
   await ReminderPreferencesStore.instance.load();
   await SecondaryGoalsStore.instance.load();
   await ArticleBookmarkStore.instance.load();

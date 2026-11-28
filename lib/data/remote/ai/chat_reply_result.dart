@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import '../../../core/services/agentic/learning_plan_editor.dart';
+import '../../../core/services/agentic/skill_matrix_editor.dart';
+import '../../../core/services/agentic/syllabus_editor.dart';
 import 'chat_inline_quiz.dart';
 
 export 'chat_inline_quiz.dart';
@@ -17,15 +19,21 @@ class ChatNavigationTargets {
 
   static const Map<String, String> routes = {
     'Home': '/dashboard',
+    'Today': '/dashboard',
+    'Ask': '/ask',
+    'Chat': '/ask',
     'Learn': '/learn',
-    'History': '/history',
-    'Library': '/library',
+    'Library': '/learn',
+    'History': '/history-full',
+    'You': '/you',
+    'My Library': '/library',
     'Flashcards': '/flashcards',
     'Create Quiz': '/quiz/create',
     "Today's Pick": '/daily-content',
     'Saved Articles': '/saved-articles',
     'Skill Matrix': '/career/matrix',
     'Voice Interview': '/career/voice-interview',
+    'Resume Screener': '/career/resume',
     'Study Plan': '/exam/plan',
     'Settings': '/settings',
     'AI Providers': '/settings/providers',
@@ -57,7 +65,8 @@ class ChatProposedAction {
   })  : kind = 'quiz',
         pathModuleCount = null,
         route = null,
-        quizId = null;
+        quizId = null,
+        learnerNote = null;
 
   const ChatProposedAction.path({
     required this.topic,
@@ -66,7 +75,8 @@ class ChatProposedAction {
         questionCount = null,
         difficulty = null,
         route = null,
-        quizId = null;
+        quizId = null,
+        learnerNote = null;
 
   /// Never a specific video pick (the model has no way to verify a real
   /// video/ID exists), just a topic to search YouTube for. See
@@ -78,7 +88,8 @@ class ChatProposedAction {
         difficulty = null,
         pathModuleCount = null,
         route = null,
-        quizId = null;
+        quizId = null,
+        learnerNote = null;
 
   /// [topic] holds the destination's display name (e.g. "Library"); [route]
   /// its real app path. Both always come from [ChatNavigationTargets], never
@@ -88,15 +99,21 @@ class ChatProposedAction {
         questionCount = null,
         difficulty = null,
         pathModuleCount = null,
-        quizId = null;
+        quizId = null,
+        learnerNote = null;
 
   /// Self-healing quiz repair: the learner reported quiz [quizId] as wrong
   /// or off-topic. Running it removes that quiz from history and generates a
   /// replacement on the corrected [topic] (same module, if it was a module
-  /// quiz). [quizId] must come from the "Recent quizzes" list the app put in
-  /// the prompt; the runner re-checks it exists before deleting anything.
-  const ChatProposedAction.fixQuiz({required this.topic, required String this.quizId})
-      : kind = 'fixQuiz',
+  /// quiz). [learnerNote] is what they said was wrong, and it is sent with
+  /// the replacement so the new quiz corrects it. An empty [quizId] means
+  /// the model did not name one; the app fills it from recent quizzes
+  /// before the chip is saved.
+  const ChatProposedAction.fixQuiz({
+    required this.topic,
+    required String this.quizId,
+    this.learnerNote,
+  })  : kind = 'fixQuiz',
         questionCount = null,
         difficulty = null,
         pathModuleCount = null,
@@ -110,6 +127,9 @@ class ChatProposedAction {
   final int? pathModuleCount;
   final String? route;
   final String? quizId;
+
+  /// What the learner said was wrong. Only set on a quiz fix.
+  final String? learnerNote;
 
   bool get isQuiz => kind == 'quiz';
   bool get isPath => kind == 'path';
@@ -125,6 +145,7 @@ class ChatProposedAction {
         if (pathModuleCount != null) 'pathModuleCount': pathModuleCount,
         if (route != null) 'route': route,
         if (quizId != null) 'quizId': quizId,
+        if (learnerNote != null && learnerNote!.isNotEmpty) 'learnerNote': learnerNote,
       };
 
   /// Defensively decodes a previously-persisted action. Returns null on any
@@ -160,7 +181,11 @@ class ChatProposedAction {
         case 'fixQuiz':
           final quizId = (json['quizId'] as String?)?.trim();
           if (quizId == null || quizId.isEmpty) return null;
-          return ChatProposedAction.fixQuiz(topic: topic, quizId: quizId);
+          return ChatProposedAction.fixQuiz(
+            topic: topic,
+            quizId: quizId,
+            learnerNote: json['learnerNote'] as String?,
+          );
         default:
           return null;
       }
@@ -203,6 +228,8 @@ class ChatReplyResult {
     this.action,
     this.inlineQuiz,
     this.pathEdit,
+    this.syllabusEdit,
+    this.skillEdit,
     this.suggestions = const [],
     this.sources = const [],
   });
@@ -210,6 +237,8 @@ class ChatReplyResult {
   /// contextRef key for [pathEdit]; its "applied" flag is persisted next to
   /// it so a reload never re-applies an edit.
   static const String pathEditKey = 'pathEdit';
+  static const String syllabusEditKey = 'syllabusEdit';
+  static const String skillEditKey = 'skillEdit';
 
   final String reply;
   final ChatProposedAction? action;
@@ -218,6 +247,12 @@ class ChatReplyResult {
   /// Agent edit to the learner's active learning path, applied by the app
   /// right after the reply arrives (reversible with Undo).
   final PathEditPlan? pathEdit;
+
+  /// Agent edit to the active exam syllabus, applied with the reply.
+  final SyllabusEditPlan? syllabusEdit;
+
+  /// Agent edit to the career skill matrix, applied with the reply.
+  final SkillEditPlan? skillEdit;
   final List<String> suggestions;
   final List<ChatSourceSuggestion> sources;
 
@@ -231,6 +266,8 @@ class ChatReplyResult {
       if (action != null) ...action!.toJson(),
       if (inlineQuiz != null) ChatInlineQuiz.contextKey: inlineQuiz!.toJson(),
       if (pathEdit != null) pathEditKey: pathEdit!.toJson(),
+      if (syllabusEdit != null) syllabusEditKey: syllabusEdit!.toJson(),
+      if (skillEdit != null) skillEditKey: skillEdit!.toJson(),
       if (suggestions.isNotEmpty) ChatSuggestedReplies.contextKey: suggestions,
       if (sources.isNotEmpty) 'sources': sources.map((s) => s.toJson()).toList(),
     };

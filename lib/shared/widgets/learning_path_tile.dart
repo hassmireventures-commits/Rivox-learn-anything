@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
 import 'app_card.dart';
 
 class LearningPathTile extends StatelessWidget {
@@ -24,18 +23,29 @@ class LearningPathTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppTheme.seedColor.withValues(alpha: 0.12),
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Icon(Icons.route_rounded, color: AppTheme.seedColor),
+            child: Icon(
+              Icons.route_rounded,
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                Text(progressLabel, style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  progressLabel,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
           ),

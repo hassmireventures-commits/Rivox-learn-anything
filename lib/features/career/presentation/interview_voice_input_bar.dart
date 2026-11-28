@@ -22,6 +22,7 @@ class InterviewVoiceInputBar extends StatefulWidget {
     this.onRecordingStart,
     this.persona,
     this.darkTheme = false,
+    this.recordingBlocked = false,
   });
 
   final WhisperSttService stt;
@@ -38,6 +39,9 @@ class InterviewVoiceInputBar extends StatefulWidget {
   final VoidCallback? onRecordingStart;
   final InterviewPersona? persona;
   final bool darkTheme;
+
+  /// When true (e.g. TTS is reading the question), the mic stays disabled.
+  final bool recordingBlocked;
 
   @override
   State<InterviewVoiceInputBar> createState() => _InterviewVoiceInputBarState();
@@ -130,7 +134,9 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
     _stopElapsedTimer();
     _stopCoachingTimer();
     try {
-      final text = await widget.stt.stopLiveTranscription();
+      final text = await widget.stt.stopAndTranscribe(
+        language: BuiltInWhisperConfig.interviewLanguage,
+      );
       if (!mounted) return;
       setState(() {
         _finalCaption = text;
@@ -145,9 +151,7 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
       }
     } catch (e) {
       if (!mounted) return;
-      final msg = e is UnknownException
-          ? e.message
-          : l10n.interviewVoiceTranscribeFailed;
+      final msg = e is UnknownException ? e.message : '$e';
       _snack(msg);
       setState(() => _liveCaption = '');
     } finally {
@@ -182,13 +186,7 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
     widget.onRecordingStart?.call();
     setState(() => _busy = true);
     try {
-      await widget.stt.startLiveTranscription(
-        language: BuiltInWhisperConfig.interviewLanguage,
-        onPartial: (transcriptSoFar) {
-          if (!mounted) return;
-          setState(() => _liveCaption = transcriptSoFar);
-        },
-      );
+      await widget.stt.startRecording();
       if (mounted) {
         setState(() {
           _recording = true;
@@ -200,9 +198,11 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
         _startCoachingTimer();
       }
     } catch (e) {
-      final msg = e.toString().contains('permission')
-          ? l10n.interviewVoiceMicDenied
-          : l10n.interviewVoiceTranscribeFailed;
+      final msg = e is UnknownException
+          ? e.message
+          : e.toString().toLowerCase().contains('permission')
+              ? l10n.interviewVoiceMicDenied
+              : '$e';
       _snack(msg);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -272,7 +272,9 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
                 ] else ...[
                   const SizedBox(height: 4),
                   Text(
-                    VoiceInterviewSpeechCoaching.beforeRecord,
+                    widget.recordingBlocked
+                        ? VoiceInterviewSpeechCoaching.waitForQuestion
+                        : VoiceInterviewSpeechCoaching.beforeRecord,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: widget.darkTheme
                           ? Colors.white60
@@ -414,7 +416,9 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
         ),
         const SizedBox(height: 12),
         FilledButton.icon(
-          onPressed: _busy && !_recording ? null : _toggleRecording,
+          onPressed: (widget.recordingBlocked && !_recording) || (_busy && !_recording)
+              ? null
+              : _toggleRecording,
           icon: Icon(_recording ? Icons.stop_rounded : Icons.mic_rounded),
           label: Text(
             _recording ? l10n.interviewVoiceStop : l10n.interviewVoiceTapMic,

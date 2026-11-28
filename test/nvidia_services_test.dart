@@ -245,6 +245,33 @@ void main() {
       expect(embedder2.textsEmbedded, 1);
     });
 
+    test('forget drops one chunk and clear drops the rest', () async {
+      final embedder = _FakeEmbedder();
+      final index = SemanticIndex(embedder: embedder, cacheDir: () async => dir);
+      const candidates = [
+        SemanticCandidate(chunkId: 's:0', text: 'How low should a squat go'),
+        SemanticCandidate(chunkId: 's:1', text: 'Bake bread at 220C'),
+      ];
+      await index.score('squat depth', candidates);
+      await index.forget([candidates.first]);
+      expect(dir.listSync().whereType<File>().length, 1);
+
+      final embedder2 = _FakeEmbedder();
+      final again = SemanticIndex(embedder: embedder2, cacheDir: () async => dir);
+      await again.score('squat depth', [candidates.first]);
+      expect(embedder2.textsEmbedded, 2);
+
+      await again.clear();
+      expect(
+        dir.listSync().whereType<File>().where((file) => file.path.endsWith('.f32')),
+        isEmpty,
+      );
+      final embedder3 = _FakeEmbedder();
+      final afterClear = SemanticIndex(embedder: embedder3, cacheDir: () async => dir);
+      await afterClear.score('squat depth', candidates);
+      expect(embedder3.textsEmbedded, 3);
+    });
+
     test('cache key changes when the chunk text changes', () {
       expect(SemanticIndex.cacheKey('a:1', 'old'), isNot(SemanticIndex.cacheKey('a:1', 'new')));
       expect(SemanticIndex.cacheKey('a:1', 'same'), SemanticIndex.cacheKey('a:1', 'same'));

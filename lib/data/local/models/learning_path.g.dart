@@ -17,30 +17,35 @@ const LearningPathSchema = CollectionSchema(
   name: r'LearningPath',
   id: 4954800789447325982,
   properties: {
-    r'completedAt': PropertySchema(
+    r'archivedGoalTitle': PropertySchema(
       id: 0,
+      name: r'archivedGoalTitle',
+      type: IsarType.string,
+    ),
+    r'completedAt': PropertySchema(
+      id: 1,
       name: r'completedAt',
       type: IsarType.dateTime,
     ),
     r'createdAt': PropertySchema(
-      id: 1,
+      id: 2,
       name: r'createdAt',
       type: IsarType.dateTime,
     ),
     r'currentIndex': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'currentIndex',
       type: IsarType.long,
     ),
-    r'source': PropertySchema(id: 3, name: r'source', type: IsarType.string),
-    r'status': PropertySchema(id: 4, name: r'status', type: IsarType.string),
-    r'title': PropertySchema(id: 5, name: r'title', type: IsarType.string),
+    r'source': PropertySchema(id: 4, name: r'source', type: IsarType.string),
+    r'status': PropertySchema(id: 5, name: r'status', type: IsarType.string),
+    r'title': PropertySchema(id: 6, name: r'title', type: IsarType.string),
     r'topicsJson': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'topicsJson',
       type: IsarType.string,
     ),
-    r'uuid': PropertySchema(id: 7, name: r'uuid', type: IsarType.string),
+    r'uuid': PropertySchema(id: 8, name: r'uuid', type: IsarType.string),
   },
 
   estimateSize: _learningPathEstimateSize,
@@ -78,6 +83,12 @@ int _learningPathEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
+  {
+    final value = object.archivedGoalTitle;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.source.length * 3;
   bytesCount += 3 + object.status.length * 3;
   bytesCount += 3 + object.title.length * 3;
@@ -92,14 +103,15 @@ void _learningPathSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeDateTime(offsets[0], object.completedAt);
-  writer.writeDateTime(offsets[1], object.createdAt);
-  writer.writeLong(offsets[2], object.currentIndex);
-  writer.writeString(offsets[3], object.source);
-  writer.writeString(offsets[4], object.status);
-  writer.writeString(offsets[5], object.title);
-  writer.writeString(offsets[6], object.topicsJson);
-  writer.writeString(offsets[7], object.uuid);
+  writer.writeString(offsets[0], object.archivedGoalTitle);
+  writer.writeDateTime(offsets[1], object.completedAt);
+  writer.writeDateTime(offsets[2], object.createdAt);
+  writer.writeLong(offsets[3], object.currentIndex);
+  writer.writeString(offsets[4], object.source);
+  writer.writeString(offsets[5], object.status);
+  writer.writeString(offsets[6], object.title);
+  writer.writeString(offsets[7], object.topicsJson);
+  writer.writeString(offsets[8], object.uuid);
 }
 
 LearningPath _learningPathDeserialize(
@@ -109,15 +121,16 @@ LearningPath _learningPathDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = LearningPath();
-  object.completedAt = reader.readDateTimeOrNull(offsets[0]);
-  object.createdAt = reader.readDateTime(offsets[1]);
-  object.currentIndex = reader.readLong(offsets[2]);
+  object.archivedGoalTitle = reader.readStringOrNull(offsets[0]);
+  object.completedAt = reader.readDateTimeOrNull(offsets[1]);
+  object.createdAt = reader.readDateTime(offsets[2]);
+  object.currentIndex = reader.readLong(offsets[3]);
   object.id = id;
-  object.source = reader.readString(offsets[3]);
-  object.status = reader.readString(offsets[4]);
-  object.title = reader.readString(offsets[5]);
-  object.topicsJson = reader.readString(offsets[6]);
-  object.uuid = reader.readString(offsets[7]);
+  object.source = reader.readString(offsets[4]);
+  object.status = reader.readString(offsets[5]);
+  object.title = reader.readString(offsets[6]);
+  object.topicsJson = reader.readString(offsets[7]);
+  object.uuid = reader.readString(offsets[8]);
   return object;
 }
 
@@ -129,13 +142,13 @@ P _learningPathDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readDateTimeOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 1:
-      return (reader.readDateTime(offset)) as P;
+      return (reader.readDateTimeOrNull(offset)) as P;
     case 2:
-      return (reader.readLong(offset)) as P;
+      return (reader.readDateTime(offset)) as P;
     case 3:
-      return (reader.readString(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 4:
       return (reader.readString(offset)) as P;
     case 5:
@@ -143,6 +156,8 @@ P _learningPathDeserializeProp<P>(
     case 6:
       return (reader.readString(offset)) as P;
     case 7:
+      return (reader.readString(offset)) as P;
+    case 8:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -360,6 +375,165 @@ extension LearningPathQueryWhere
 
 extension LearningPathQueryFilter
     on QueryBuilder<LearningPath, LearningPath, QFilterCondition> {
+  QueryBuilder<LearningPath, LearningPath, QAfterFilterCondition>
+  archivedGoalTitleIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'archivedGoalTitle'),
+      );
+    });
+  }
+
+  QueryBuilder<LearningPath, LearningPath, QAfterFilterCondition>
+  archivedGoalTitleIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'archivedGoalTitle'),
+      );
+    });
+  }
+
+  QueryBuilder<LearningPath, LearningPath, QAfterFilterCondition>
+  archivedGoalTitleEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'archivedGoalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<LearningPath, LearningPath, QAfterFilterCondition>
+  archivedGoalTitleGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'archivedGoalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<LearningPath, LearningPath, QAfterFilterCondition>
+  archivedGoalTitleLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'archivedGoalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<LearningPath, LearningPath, QAfterFilterCondition>
+  archivedGoalTitleBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'archivedGoalTitle',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<LearningPath, LearningPath, QAfterFilterCondition>
+  archivedGoalTitleStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'archivedGoalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<LearningPath, LearningPath, QAfterFilterCondition>
+  archivedGoalTitleEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'archivedGoalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<LearningPath, LearningPath, QAfterFilterCondition>
+  archivedGoalTitleContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'archivedGoalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<LearningPath, LearningPath, QAfterFilterCondition>
+  archivedGoalTitleMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'archivedGoalTitle',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<LearningPath, LearningPath, QAfterFilterCondition>
+  archivedGoalTitleIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'archivedGoalTitle', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<LearningPath, LearningPath, QAfterFilterCondition>
+  archivedGoalTitleIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'archivedGoalTitle', value: ''),
+      );
+    });
+  }
+
   QueryBuilder<LearningPath, LearningPath, QAfterFilterCondition>
   completedAtIsNull() {
     return QueryBuilder.apply(this, (query) {
@@ -1334,6 +1508,20 @@ extension LearningPathQueryLinks
 
 extension LearningPathQuerySortBy
     on QueryBuilder<LearningPath, LearningPath, QSortBy> {
+  QueryBuilder<LearningPath, LearningPath, QAfterSortBy>
+  sortByArchivedGoalTitle() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivedGoalTitle', Sort.asc);
+    });
+  }
+
+  QueryBuilder<LearningPath, LearningPath, QAfterSortBy>
+  sortByArchivedGoalTitleDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivedGoalTitle', Sort.desc);
+    });
+  }
+
   QueryBuilder<LearningPath, LearningPath, QAfterSortBy> sortByCompletedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'completedAt', Sort.asc);
@@ -1436,6 +1624,20 @@ extension LearningPathQuerySortBy
 
 extension LearningPathQuerySortThenBy
     on QueryBuilder<LearningPath, LearningPath, QSortThenBy> {
+  QueryBuilder<LearningPath, LearningPath, QAfterSortBy>
+  thenByArchivedGoalTitle() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivedGoalTitle', Sort.asc);
+    });
+  }
+
+  QueryBuilder<LearningPath, LearningPath, QAfterSortBy>
+  thenByArchivedGoalTitleDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivedGoalTitle', Sort.desc);
+    });
+  }
+
   QueryBuilder<LearningPath, LearningPath, QAfterSortBy> thenByCompletedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'completedAt', Sort.asc);
@@ -1550,6 +1752,16 @@ extension LearningPathQuerySortThenBy
 
 extension LearningPathQueryWhereDistinct
     on QueryBuilder<LearningPath, LearningPath, QDistinct> {
+  QueryBuilder<LearningPath, LearningPath, QDistinct>
+  distinctByArchivedGoalTitle({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'archivedGoalTitle',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
   QueryBuilder<LearningPath, LearningPath, QDistinct> distinctByCompletedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'completedAt');
@@ -1614,6 +1826,13 @@ extension LearningPathQueryProperty
   QueryBuilder<LearningPath, int, QQueryOperations> idProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'id');
+    });
+  }
+
+  QueryBuilder<LearningPath, String?, QQueryOperations>
+  archivedGoalTitleProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'archivedGoalTitle');
     });
   }
 

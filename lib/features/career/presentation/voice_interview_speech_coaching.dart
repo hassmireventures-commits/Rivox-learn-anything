@@ -8,6 +8,9 @@ class VoiceInterviewSpeechCoaching {
   static const beforeRecord =
       'Tap Record, then answer in English. Speak slowly, loudly, and clearly.';
 
+  static const waitForQuestion =
+      'Listen to the question first, then tap Record.';
+
   static const whileRecording =
       'Listening… speak slowly, loudly, and clearly in English.';
 

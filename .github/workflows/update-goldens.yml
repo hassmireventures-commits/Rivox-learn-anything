@@ -1,0 +1,27 @@
+name: Update goldens
+
+# Golden images (test/goldens/) are authoritative only on Linux with the pinned
+# Flutter version. Run this manually after an intended visual change, download
+# the "goldens" artifact, and commit the images (handoff section 11, Phase 0;
+# workflow in docs/designs/rivox_m3_implementation_plan.md section 3).
+on:
+  workflow_dispatch:
+
+jobs:
+  update-goldens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Keep in step with ci.yml.
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.1
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --tags golden --update-goldens test/goldens/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goldens
+          path: test/goldens/**/*.png
+          if-no-files-found: error

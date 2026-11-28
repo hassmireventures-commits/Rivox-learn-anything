@@ -51,7 +51,11 @@ class _BuiltInQuotaSheetState extends ConsumerState<_BuiltInQuotaSheet> {
               RewardedAdResult.notConfigured => l10n.builtinQuotaAdNotConfigured,
               RewardedAdResult.timeout => l10n.builtinQuotaAdTimeout,
               RewardedAdResult.dismissed => l10n.builtinQuotaAdDismissed,
-              _ => l10n.builtinQuotaAdFailed,
+              _ when ads.accountNotApproved =>
+                'Ads are not available yet. Please try again later.',
+              _ => ads.lastError == null
+                  ? l10n.builtinQuotaAdFailed
+                  : '${l10n.builtinQuotaAdFailed} (code ${ads.lastError})',
             };
           });
         }

@@ -7,18 +7,27 @@ import '../network/network_service.dart';
 import 'built_in_ai_config.dart';
 import 'usage_tracker.dart';
 
+enum AiReadinessIssue {
+  none,
+  noConnection,
+  noProvider,
+  unavailable,
+}
+
 class AiReadinessResult {
   const AiReadinessResult({
     required this.ready,
     this.providerName,
     this.detail,
     this.handshakeLatencyMs,
+    this.issue = AiReadinessIssue.none,
   });
 
   final bool ready;
   final String? providerName;
   final String? detail;
   final int? handshakeLatencyMs;
+  final AiReadinessIssue issue;
 }
 
 /// Validates Built-in AI / BYOK cloud readiness before showing "Online".
@@ -58,12 +67,14 @@ class AiReadinessService {
       if (candidates.isEmpty) {
         return _cache(const AiReadinessResult(
           ready: false,
+          issue: AiReadinessIssue.noProvider,
           detail: 'Add a cloud provider or use Built-in AI in Settings',
         ));
       }
     } catch (_) {
       return _cache(const AiReadinessResult(
         ready: false,
+        issue: AiReadinessIssue.unavailable,
         detail: 'Could not read provider config',
       ));
     }
@@ -73,11 +84,13 @@ class AiReadinessService {
     } on NoInternetException {
       return _cache(const AiReadinessResult(
         ready: false,
+        issue: AiReadinessIssue.noConnection,
         detail: 'No internet connection',
       ));
     } catch (_) {
       return _cache(const AiReadinessResult(
         ready: false,
+        issue: AiReadinessIssue.noConnection,
         detail: 'Network check failed',
       ));
     }
@@ -134,6 +147,7 @@ class AiReadinessService {
     return _cache(AiReadinessResult(
       ready: false,
       providerName: lastProviderName,
+      issue: AiReadinessIssue.unavailable,
       detail: lastDetail ?? 'No provider available',
     ));
   }

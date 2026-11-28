@@ -1,4 +1,5 @@
-import 'package:community_charts_flutter/community_charts_flutter.dart' as charts;
+import 'package:community_charts_flutter/community_charts_flutter.dart'
+    as charts;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -60,38 +61,42 @@ class DashboardWeeklyChart extends StatelessWidget {
     return Semantics(
       label: 'Weekly quiz activity chart. $summary',
       child: charts.BarChart(
-      [
-        charts.Series<_BarDatum, String>(
-          id: 'weekly',
-          data: data,
-          domainFn: (d, _) => d.label,
-          measureFn: (d, _) => d.value,
-          colorFn: (_, __) => charts.ColorUtil.fromDartColor(AppTheme.purpleStart),
+        [
+          charts.Series<_BarDatum, String>(
+            id: 'weekly',
+            data: data,
+            domainFn: (d, _) => d.label,
+            measureFn: (d, _) => d.value,
+            colorFn: (_, _) => charts.ColorUtil.fromDartColor(
+              Theme.of(context).colorScheme.primary,
+            ),
+          ),
+        ],
+        animate: false,
+        defaultInteractions: false,
+        primaryMeasureAxis: charts.NumericAxisSpec(
+          tickProviderSpec: charts.BasicNumericTickProviderSpec(
+            // Clamped (was `maxY + 1`, unbounded — a max of 30 requested 31
+            // ticks, cramming every integer label on top of each other).
+            desiredTickCount: (maxY + 1).clamp(3, 6),
+          ),
+          renderSpec: charts.GridlineRendererSpec(
+            lineStyle: charts.LineStyleSpec(
+              color: charts.ColorUtil.fromDartColor(
+                AppTheme.mutedSlate.withValues(alpha: 0.2),
+              ),
+            ),
+          ),
         ),
-      ],
-      animate: false,
-      defaultInteractions: false,
-      primaryMeasureAxis: charts.NumericAxisSpec(
-        tickProviderSpec: charts.BasicNumericTickProviderSpec(
-          // Clamped (was `maxY + 1`, unbounded — a max of 30 requested 31
-          // ticks, cramming every integer label on top of each other).
-          desiredTickCount: (maxY + 1).clamp(3, 6),
-        ),
-        renderSpec: charts.GridlineRendererSpec(
-          lineStyle: charts.LineStyleSpec(
-            color: charts.ColorUtil.fromDartColor(AppTheme.mutedSlate.withValues(alpha: 0.2)),
+        domainAxis: charts.OrdinalAxisSpec(
+          renderSpec: charts.SmallTickRendererSpec(
+            labelStyle: charts.TextStyleSpec(
+              fontSize: 11,
+              color: charts.ColorUtil.fromDartColor(AppTheme.mutedSlate),
+            ),
           ),
         ),
       ),
-      domainAxis: charts.OrdinalAxisSpec(
-        renderSpec: charts.SmallTickRendererSpec(
-          labelStyle: charts.TextStyleSpec(
-            fontSize: 11,
-            color: charts.ColorUtil.fromDartColor(AppTheme.mutedSlate),
-          ),
-        ),
-      ),
-    ),
     );
   }
 }
@@ -114,15 +119,16 @@ class DashboardTopicPieChart extends StatelessWidget {
     final otherCount = rest.fold<int>(0, (s, e) => s + e.value);
     final entries = <_PieDatum>[
       for (final e in top) _PieDatum(e.key, e.value),
-      if (otherCount > 0) _PieDatum(context.l10n.dashboardTopicOther, otherCount),
+      if (otherCount > 0)
+        _PieDatum(context.l10n.dashboardTopicOther, otherCount),
     ];
     final colors = [
-      AppTheme.purpleStart,
+      Theme.of(context).colorScheme.primary,
       AppTheme.accentGreen,
       AppTheme.accentOrange,
       AppTheme.accentPink,
       AppTheme.accentBlue,
-      AppTheme.accentTeal,
+      Theme.of(context).colorScheme.tertiary,
       AppTheme.mutedSlate,
     ];
     final summary = entries.map((e) => '${e.label}: ${e.value}').join(', ');
@@ -140,8 +146,9 @@ class DashboardTopicPieChart extends StatelessWidget {
                   data: entries,
                   domainFn: (d, _) => d.label,
                   measureFn: (d, _) => d.value,
-                  colorFn: (d, i) =>
-                      charts.ColorUtil.fromDartColor(colors[i! % colors.length]),
+                  colorFn: (d, i) => charts.ColorUtil.fromDartColor(
+                    colors[i! % colors.length],
+                  ),
                   labelAccessorFn: (d, _) {
                     final total = entries.fold<int>(0, (s, e) => s + e.value);
                     if (total == 0) return '';
@@ -187,8 +194,8 @@ class DashboardTopicPieChart extends StatelessWidget {
                   Text(
                     '${d.value}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
@@ -214,7 +221,8 @@ class DashboardDifficultyChart extends StatelessWidget {
 
     final keys = data.keys.toList();
     final chartData = [
-      for (final key in keys) _BarDatum(L10nHelpers.difficultyLabel(l10n, key), data[key]!),
+      for (final key in keys)
+        _BarDatum(L10nHelpers.difficultyLabel(l10n, key), data[key]!),
     ];
     final maxY = chartData.fold<int>(0, (m, d) => d.value > m ? d.value : m);
 
@@ -225,7 +233,8 @@ class DashboardDifficultyChart extends StatelessWidget {
           data: chartData,
           domainFn: (d, _) => d.label,
           measureFn: (d, _) => d.value,
-          colorFn: (_, __) => charts.ColorUtil.fromDartColor(AppTheme.accentBlue),
+          colorFn: (_, _) =>
+              charts.ColorUtil.fromDartColor(AppTheme.accentBlue),
         ),
       ],
       animate: false,
@@ -238,7 +247,9 @@ class DashboardDifficultyChart extends StatelessWidget {
         ),
         renderSpec: charts.GridlineRendererSpec(
           lineStyle: charts.LineStyleSpec(
-            color: charts.ColorUtil.fromDartColor(AppTheme.mutedSlate.withValues(alpha: 0.2)),
+            color: charts.ColorUtil.fromDartColor(
+              AppTheme.mutedSlate.withValues(alpha: 0.2),
+            ),
           ),
         ),
       ),
@@ -271,61 +282,67 @@ class DashboardDailyGoalRing extends StatelessWidget {
     final l10n = context.l10n;
     final todayMinutes = todaySeconds ~/ 60;
     final goalSeconds = goalMinutes * 60;
-    final progress =
-        goalSeconds == 0 ? 0.0 : (todaySeconds / goalSeconds).clamp(0.0, 1.0);
+    final progress = goalSeconds == 0
+        ? 0.0
+        : (todaySeconds / goalSeconds).clamp(0.0, 1.0);
 
     return Semantics(
       label: l10n.dashboardDailyStudyProgress(todayMinutes, goalMinutes),
       value: '${(progress * 100).round()} percent',
       child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (showTitle) ...[
-          Text(
-            l10n.dashboardDailyStudyGoal,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTheme.cardTitle(onColoredCard: false),
-          ),
-          const SizedBox(height: 12),
-        ],
-        Row(
-          children: [
-            SizedBox(
-              width: 72,
-              height: 72,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  CircularProgressIndicator(
-                    value: progress,
-                    strokeWidth: 8,
-                    backgroundColor: AppTheme.purpleStart.withValues(alpha: 0.12),
-                    color: AppTheme.purpleStart,
-                  ),
-                  Center(
-                    child: Text(
-                      '${(progress * 100).round()}%',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-                    ),
-                  ),
-                ],
-              ),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (showTitle) ...[
+            Text(
+              l10n.dashboardDailyStudyGoal,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.cardTitle(onColoredCard: false),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                l10n.dashboardDailyStudyProgress(todayMinutes, goalMinutes),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.cardSubtitle(),
-              ),
-            ),
+            const SizedBox(height: 12),
           ],
-        ),
-      ],
-    ),
+          Row(
+            children: [
+              SizedBox(
+                width: 72,
+                height: 72,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CircularProgressIndicator(
+                      value: progress,
+                      strokeWidth: 8,
+                      backgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.primary.withValues(alpha: 0.12),
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    Center(
+                      child: Text(
+                        '${(progress * 100).round()}%',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  l10n.dashboardDailyStudyProgress(todayMinutes, goalMinutes),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.cardSubtitle(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -342,8 +359,16 @@ class DashboardActivityTrendChart extends StatelessWidget {
       return Center(child: Text(context.l10n.dashboardNoChartData));
     }
 
-    final data = points.asMap().entries
-        .map((e) => _TrendDatum(e.key, _chartShortDateLabel(context, e.value), e.value.count))
+    final data = points
+        .asMap()
+        .entries
+        .map(
+          (e) => _TrendDatum(
+            e.key,
+            _chartShortDateLabel(context, e.value),
+            e.value.count,
+          ),
+        )
         .toList();
     final maxY = data.fold<int>(0, (m, d) => d.value > m ? d.value : m);
     final summary = data.map((d) => '${d.label}: ${d.value}').join(', ');
@@ -359,8 +384,7 @@ class DashboardActivityTrendChart extends StatelessWidget {
     final tickIndices = <int>{
       for (var t = 0; t < tickCount; t++)
         (t * step).round().clamp(0, data.length - 1),
-    }.toList()
-      ..sort();
+    }.toList()..sort();
 
     return Semantics(
       label: 'Activity trend chart. $summary',
@@ -371,7 +395,9 @@ class DashboardActivityTrendChart extends StatelessWidget {
             data: data,
             domainFn: (d, _) => d.index,
             measureFn: (d, _) => d.value,
-            colorFn: (_, __) => charts.ColorUtil.fromDartColor(AppTheme.accentTeal),
+            colorFn: (_, _) => charts.ColorUtil.fromDartColor(
+              Theme.of(context).colorScheme.tertiary,
+            ),
           ),
         ],
         animate: false,
@@ -382,13 +408,16 @@ class DashboardActivityTrendChart extends StatelessWidget {
           ),
           renderSpec: charts.GridlineRendererSpec(
             lineStyle: charts.LineStyleSpec(
-              color: charts.ColorUtil.fromDartColor(AppTheme.mutedSlate.withValues(alpha: 0.2)),
+              color: charts.ColorUtil.fromDartColor(
+                AppTheme.mutedSlate.withValues(alpha: 0.2),
+              ),
             ),
           ),
         ),
         domainAxis: charts.NumericAxisSpec(
           tickProviderSpec: charts.StaticNumericTickProviderSpec([
-            for (final i in tickIndices) charts.TickSpec<num>(i, label: data[i].label),
+            for (final i in tickIndices)
+              charts.TickSpec<num>(i, label: data[i].label),
           ]),
           renderSpec: charts.SmallTickRendererSpec(
             labelRotation: -45,
@@ -415,7 +444,10 @@ class DashboardWeeklySimpleChart extends StatelessWidget {
       return Center(child: Text(context.l10n.dashboardNoQuizzesYet));
     }
 
-    final data = List.generate(values.length, (i) => _BarDatum('$i', values[i]));
+    final data = List.generate(
+      values.length,
+      (i) => _BarDatum('$i', values[i]),
+    );
     return charts.BarChart(
       [
         charts.Series<_BarDatum, String>(
@@ -423,7 +455,9 @@ class DashboardWeeklySimpleChart extends StatelessWidget {
           data: data,
           domainFn: (d, _) => d.label,
           measureFn: (d, _) => d.value,
-          colorFn: (_, __) => charts.ColorUtil.fromDartColor(AppTheme.purpleStart),
+          colorFn: (_, _) => charts.ColorUtil.fromDartColor(
+            Theme.of(context).colorScheme.primary,
+          ),
         ),
       ],
       animate: false,
@@ -431,7 +465,9 @@ class DashboardWeeklySimpleChart extends StatelessWidget {
       primaryMeasureAxis: charts.NumericAxisSpec(
         renderSpec: charts.GridlineRendererSpec(
           lineStyle: charts.LineStyleSpec(
-            color: charts.ColorUtil.fromDartColor(AppTheme.mutedSlate.withValues(alpha: 0.2)),
+            color: charts.ColorUtil.fromDartColor(
+              AppTheme.mutedSlate.withValues(alpha: 0.2),
+            ),
           ),
         ),
       ),

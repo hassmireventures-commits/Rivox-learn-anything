@@ -40,12 +40,14 @@ class RagContextBuilder {
     if (mode == 'exploratory') return RagContext.empty;
     if (!consentGate.canSendChunksToProvider()) return RagContext.empty;
 
-    final tokenBudget = maxTokens ?? defaults.ragMaxTokens;
+    final hasResumeOrJd = sourceTypes?.values.any((t) => t == 'resume' || t == 'jd') ?? false;
+    final tokenBudget = maxTokens ??
+        (hasResumeOrJd ? (defaults.ragMaxTokens * 3 ~/ 2) : defaults.ragMaxTokens);
     final chunks = await vectorStore.retrieve(
       query: query,
       sourceUuids: enabledSourceUuids,
       sourceTypes: sourceTypes,
-      limit: 10,
+      limit: hasResumeOrJd ? 14 : 10,
       maxTokens: tokenBudget,
       // Consent to send library text was checked above, so the semantic
       // (NVIDIA embeddings) stage may run; it falls back locally on failure.

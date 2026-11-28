@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/constants/app_constants.dart';
 import 'core/constants/supported_languages.dart';
 import 'core/providers/app_providers.dart';
+import 'core/providers/theme_palette_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'l10n/app_localizations.dart';
-import 'shared/widgets/chat_entry_fab.dart';
 import 'shared/widgets/generation_ready_banner.dart';
 import 'shared/widgets/generation_top_banner.dart';
 
@@ -17,6 +17,7 @@ class AiQuizApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
+    final palette = ref.watch(themePaletteProvider);
     final locale = ref.watch(localeProvider);
     final langCode = locale.languageCode;
     final shipLocales = SupportedLanguages.all.map((l) => l.locale).toList();
@@ -24,8 +25,8 @@ class AiQuizApp extends ConsumerWidget {
     return MaterialApp.router(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(languageCode: langCode),
-      darkTheme: AppTheme.dark(languageCode: langCode),
+      theme: AppTheme.light(languageCode: langCode, palette: palette),
+      darkTheme: AppTheme.dark(languageCode: langCode, palette: palette),
       themeMode: themeMode,
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -53,7 +54,6 @@ class AiQuizApp extends ConsumerWidget {
           ?child,
           const GenerationTopBanner(),
           const GenerationReadyBanner(),
-          const ChatEntryFab(),
         ],
       ),
     );

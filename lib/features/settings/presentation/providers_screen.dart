@@ -321,6 +321,7 @@ class _ProviderEditorState extends ConsumerState<_ProviderEditor> {
     if (!_formKey.currentState!.validate()) return;
     final l10n = context.l10n;
     final apiKey = await _resolveApiKey();
+    if (!mounted) return;
     if (apiKey == null || apiKey.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.providersApiKeyRequired)),
@@ -410,7 +411,7 @@ class _ProviderEditorState extends ConsumerState<_ProviderEditor> {
           ],
         ),
       );
-      if (proceed != true) return;
+      if (proceed != true || !mounted) return;
     }
     if (baseUrl.isNotEmpty &&
         !baseUrl.startsWith('https://') &&

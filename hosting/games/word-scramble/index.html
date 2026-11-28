@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Word Scramble: vocabulary mini game | Hassmire Games</title>
+  <meta name="description" content="Unscramble learning and exam words. Free word scramble in your browser between Rivox study sessions.">
+  <link rel="canonical" href="https://learn-anything-43970.web.app/games/word-scramble/">
+  <link rel="stylesheet" href="/styles.css?v=20261031">
+  <link rel="stylesheet" href="/theme-future.css?v=20261031">
+  <link rel="stylesheet" href="/games/game-mini.css?v=20261031">
+</head>
+<body class="home theme-future">
+  <div class="page">
+    <header class="topbar">
+      <a class="logo" href="/"><img src="/assets/hassmire_logo.png" width="40" height="40" alt="Hassmire"><span>hassmire</span></a>
+      <nav class="nav"><a href="/games/">Games</a><a href="/rivox">Rivox</a><a href="/learn/">Learn</a></nav>
+    </header>
+    <main class="mini-game-wrap">
+      <h1>Word Scramble</h1>
+      <p class="hero-sub">Unscramble the word. Hint: <span id="hint"></span></p>
+      <p id="scramble" style="font-size:1.75rem;letter-spacing:0.2em;text-align:center;font-weight:700;"></p>
+      <input type="text" id="guess" class="word-scramble-input" autocomplete="off" aria-label="Your guess">
+      <p id="feedback"></p>
+      <div class="mini-game-actions">
+        <button type="button" class="btn-download" id="check">Check</button>
+        <button type="button" class="btn-ghost" id="skip">Skip</button>
+      </div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      var words = [
+        { w: "QUIZ", h: "Short test of knowledge" },
+        { w: "TUTOR", h: "Someone who teaches you" },
+        { w: "EXAM", h: "Formal assessment" },
+        { w: "LEARN", h: "Gain knowledge or skill" },
+        { w: "SYLLABUS", h: "Exam topic outline" },
+        { w: "RECALL", h: "Pulling facts from memory" },
+        { w: "CAREER", h: "Prepare for a new role" },
+        { w: "RIVOX", h: "AI learning app on Play" }
+      ];
+      var cur = words[Math.floor(Math.random() * words.length)];
+      function scramble(s) {
+        var a = s.split("");
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i];
+          a[i] = a[j];
+          a[j] = t;
+        }
+        return a.join("") === s && s.length > 1 ? scramble(s) : a.join("");
+      }
+      function next() {
+        cur = words[Math.floor(Math.random() * words.length)];
+        document.getElementById("scramble").textContent = scramble(cur.w);
+        document.getElementById("hint").textContent = cur.h;
+        document.getElementById("guess").value = "";
+        document.getElementById("feedback").textContent = "";
+      }
+      document.getElementById("check").addEventListener("click", function () {
+        var g = document.getElementById("guess").value.trim().toUpperCase();
+        document.getElementById("feedback").textContent = g === cur.w ? "Correct!" : "Try again";
+        if (g === cur.w) setTimeout(next, 600);
+      });
+      document.getElementById("skip").addEventListener("click", next);
+      document.getElementById("guess").addEventListener("keydown", function (e) {
+        if (e.key === "Enter") document.getElementById("check").click();
+      });
+      next();
+    })();
+  </script>
+</body>
+</html>

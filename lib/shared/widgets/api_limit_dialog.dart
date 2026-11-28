@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/error/app_exception.dart';
+import '../../core/services/built_in_ai_quota.dart';
 import '../../core/locale/app_localizations_ext.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/remote/ai/provider_error_mapper.dart';
@@ -49,7 +52,7 @@ Future<void> showAppErrorDialog(
   Future<void> Function()? onRateLimitDismissed,
   bool hasFallback = false,
   VoidCallback? onUseFallback,
-  VoidCallback? onRetry,
+  FutureOr<void> Function()? onRetry,
 }) async {
   Object mapped = error;
   if (error is DioException) {
@@ -68,7 +71,14 @@ Future<void> showAppErrorDialog(
     return;
   }
   if (mapped is BuiltInQuotaExceededException) {
-    await showBuiltInQuotaDialog(context);
+    final snap = await BuiltInAiQuota.instance.load();
+    if (!context.mounted) return;
+    if (snap.canGenerate) {
+      if (onRetry != null) await onRetry();
+      return;
+    }
+    final unlocked = await showBuiltInQuotaDialog(context);
+    if (unlocked && onRetry != null) await onRetry();
     return;
   }
   if (!context.mounted) return;

@@ -88,15 +88,21 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
         align: ContentAlign.top,
       ),
       TourStepDefinition(
+        targetKey: tourAskTabKey,
+        title: l10n.tourAskTitle,
+        description: l10n.tourAskBody,
+        align: ContentAlign.top,
+      ),
+      TourStepDefinition(
         targetKey: tourLearnTabKey,
         title: l10n.tourLearnTitle,
         description: l10n.tourLearnBody,
         align: ContentAlign.top,
       ),
       TourStepDefinition(
-        targetKey: tourHistoryTabKey,
-        title: l10n.tourHistoryTitle,
-        description: l10n.tourHistoryBody,
+        targetKey: tourYouTabKey,
+        title: l10n.tourYouTitle,
+        description: l10n.tourYouBody,
         align: ContentAlign.top,
       ),
     ];
@@ -144,7 +150,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
         _onShellBack();
       },
       child: Scaffold(
-        body: widget.navigationShell,
+        body: SizedBox.expand(child: widget.navigationShell),
         bottomNavigationBar: MainBottomNav(
           currentBranchIndex: widget.navigationShell.currentIndex,
           onBranchSelected: _onTap,

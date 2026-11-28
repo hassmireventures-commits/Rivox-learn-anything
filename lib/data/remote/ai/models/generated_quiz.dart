@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../fill_blank_stem.dart';
 import 'question_stimulus.dart';
 
 class GeneratedQuiz {
@@ -108,7 +109,7 @@ class GeneratedQuestion {
 
     final rubric = json['rubric'] ?? json['modelAnswer'] ?? json['model_answer'];
     final explanation = json['explanation']?.toString() ??
-        (rubric != null ? rubric.toString() : null);
+        (rubric?.toString());
 
     String? referencesJson;
     final refs = json['references'] ?? json['sources'];
@@ -126,14 +127,21 @@ class GeneratedQuestion {
       }
     }
 
-    final stimulus = QuestionStimulus.fromMap(
-      json['stimulus'] is Map
-          ? Map<String, dynamic>.from(json['stimulus'] as Map)
-          : null,
-    );
+    // A bare string ("stimulus": "Read the text ...") is still material the
+    // question depends on; treat it as a passage rather than dropping it.
+    final stimulus = _stimulusFrom(json);
+
+    final stem = type == 'fill_blank'
+        ? FillBlankStem.place(
+            text,
+            answer: correctIndex >= 0 && correctIndex < options.length
+                ? options[correctIndex]
+                : null,
+          )
+        : text.trim();
 
     return GeneratedQuestion(
-      text: text.trim(),
+      text: stem,
       options: options,
       correctIndex: correctIndex,
       type: isOpen ? (type == 'behavioral' ? 'behavioral' : 'short_answer') : type,
@@ -141,6 +149,27 @@ class GeneratedQuestion {
       referencesJson: referencesJson,
       stimulusJson: stimulus?.toJson(),
     );
+  }
+
+  static QuestionStimulus? _stimulusFrom(Map<String, dynamic> json) {
+    final raw = json['stimulus'] ?? json['passage'] ?? json['context'] ?? json['code'];
+    if (raw is Map) {
+      return QuestionStimulus.fromMap(Map<String, dynamic>.from(raw));
+    }
+    if (raw is List) {
+      final body = raw
+          .map((e) => e.toString().trim())
+          .where((s) => s.isNotEmpty)
+          .join('\n');
+      if (body.length >= 20) {
+        return QuestionStimulus.fromMap({'kind': 'passage', 'body': body});
+      }
+      return null;
+    }
+    if (raw is String && raw.trim().length >= 20) {
+      return QuestionStimulus.fromMap({'kind': 'passage', 'body': raw});
+    }
+    return null;
   }
 
   static String _canonicalType(String raw) {

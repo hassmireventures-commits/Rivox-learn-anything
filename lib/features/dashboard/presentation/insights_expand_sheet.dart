@@ -28,7 +28,8 @@ class InsightsExpandSheet extends ConsumerStatefulWidget {
   const InsightsExpandSheet({super.key});
 
   @override
-  ConsumerState<InsightsExpandSheet> createState() => _InsightsExpandSheetState();
+  ConsumerState<InsightsExpandSheet> createState() =>
+      _InsightsExpandSheetState();
 }
 
 class _InsightsExpandSheetState extends ConsumerState<InsightsExpandSheet> {
@@ -79,8 +80,7 @@ class _InsightsExpandSheetState extends ConsumerState<InsightsExpandSheet> {
     final usageAsync = ref.watch(providerUsageProvider);
     final providersAsync = ref.watch(aiProvidersProvider);
     final providerNames = <String, String>{
-      for (final p in providersAsync.asData?.value ?? const [])
-        p.uuid: p.name,
+      for (final p in providersAsync.asData?.value ?? const []) p.uuid: p.name,
     };
     final dailyGoalMinutes = profileAsync.asData?.value.dailyMinutesGoal ?? 15;
 
@@ -105,7 +105,10 @@ class _InsightsExpandSheetState extends ConsumerState<InsightsExpandSheet> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(l10n.dashboardChartsTitle, style: theme.textTheme.titleLarge),
+                    child: Text(
+                      l10n.dashboardChartsTitle,
+                      style: theme.textTheme.titleLarge,
+                    ),
                   ),
                   IconButton(
                     tooltip: l10n.dashboardRefreshInsights,
@@ -150,7 +153,9 @@ class _InsightsExpandSheetState extends ConsumerState<InsightsExpandSheet> {
               const SizedBox(height: AppTheme.cardGap),
               DashboardChartCard(
                 title: l10n.dashboardDifficultyMix,
-                child: DashboardDifficultyChart(data: stats.difficultyDistribution),
+                child: DashboardDifficultyChart(
+                  data: stats.difficultyDistribution,
+                ),
               ),
               const SizedBox(height: AppTheme.cardGap),
               DashboardChartCard(
@@ -203,13 +208,20 @@ class _AiUsageSection extends StatelessWidget {
         loading: () => AppCard(
           child: Text(
             l10n.settingsAiTokensTodayLabel(totalTokens),
-            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         error: (e, _) => AppCard(child: Text('$e')),
         data: (usage) {
-          final hasUsage = _InsightsExpandSheetState._hasAiUsageToday(totalTokens, usage);
-          final activeUsage = _InsightsExpandSheetState._activeProviderUsage(usage);
+          final hasUsage = _InsightsExpandSheetState._hasAiUsageToday(
+            totalTokens,
+            usage,
+          );
+          final activeUsage = _InsightsExpandSheetState._activeProviderUsage(
+            usage,
+          );
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -217,7 +229,9 @@ class _AiUsageSection extends StatelessWidget {
               AppCard(
                 child: Text(
                   l10n.settingsAiTokensTodayLabel(totalTokens),
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               const SizedBox(height: AppTheme.cardGap),
@@ -237,7 +251,10 @@ class _AiUsageSection extends StatelessWidget {
                     child: AppCard(
                       child: Row(
                         children: [
-                          const Icon(Icons.smart_toy_outlined, color: AppTheme.seedColor),
+                          Icon(
+                            Icons.smart_toy_outlined,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -246,13 +263,17 @@ class _AiUsageSection extends StatelessWidget {
                                 Text(
                                   u.providerKey == 'local-mlc'
                                       ? 'On-device LLM'
-                                      : (providerNames[u.providerKey] ?? u.providerKey),
-                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                      : (providerNames[u.providerKey] ??
+                                            u.providerKey),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                                 Text(
                                   l10n.dashboardProviderUsageDetailed(
                                     u.callCountToday,
-                                    u.promptTokensToday + u.completionTokensToday,
+                                    u.promptTokensToday +
+                                        u.completionTokensToday,
                                     u.lastLatencyMs,
                                   ),
                                 ),

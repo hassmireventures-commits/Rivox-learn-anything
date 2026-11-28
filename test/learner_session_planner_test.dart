@@ -1,6 +1,6 @@
 import 'package:ai_quiz_app/core/services/agentic/learner_session_action.dart';
 import 'package:ai_quiz_app/data/remote/ai/orchestrator_decision.dart';
-import 'package:test/test.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('fromOrchestratorDecision maps openPathModule', () {

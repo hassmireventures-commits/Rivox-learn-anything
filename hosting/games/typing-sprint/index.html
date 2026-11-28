@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Typing Sprint: study phrases mini game | Hassmire Games</title>
+  <meta name="description" content="Type learning and exam prep phrases against the clock. Free typing sprint for students between Rivox quiz sessions.">
+  <link rel="canonical" href="https://learn-anything-43970.web.app/games/typing-sprint/">
+  <link rel="stylesheet" href="/styles.css?v=20261031b">
+  <link rel="stylesheet" href="/theme-future.css?v=20261031b">
+  <link rel="stylesheet" href="/games/game-mini.css?v=20261031b">
+</head>
+<body class="home theme-future">
+  <div class="page">
+    <header class="topbar">
+      <a class="logo" href="/"><img src="/assets/hassmire_logo.png" width="40" height="40" alt="Hassmire"><span>hassmire</span></a>
+      <nav class="nav"><a href="/learn/">Learn</a><a href="/games/">Games</a><a href="/rivox">Rivox</a></nav>
+    </header>
+    <main class="mini-game-wrap">
+      <h1>Typing Sprint</h1>
+      <p class="hero-sub">Type the phrase exactly. <span id="stat">Ready</span></p>
+      <p id="phrase" style="font-size:1.1rem;line-height:1.5;margin:1rem 0;padding:1rem;border-radius:10px;border:1px solid rgba(255,255,255,0.1);"></p>
+      <input type="text" id="typed" class="word-scramble-input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type the phrase">
+      <div class="mini-game-actions">
+        <button type="button" class="btn-download" id="nextBtn">Next phrase</button>
+        <a class="btn-ghost" href="/games/">All games</a>
+      </div>
+    </main>
+  </div>
+  <script>
+    (function () {
+      var phrases = [
+        "Active recall beats rereading.",
+        "Mock exams reveal weak topics early.",
+        "Spaced repetition saves long-term memory.",
+        "Learn anything new one session at a time.",
+        "Prepare for a new role with deliberate practice.",
+        "AI education works when the tutor tests you.",
+        "Quick quizzes build exam confidence."
+      ];
+      var phraseEl = document.getElementById("phrase");
+      var typed = document.getElementById("typed");
+      var stat = document.getElementById("stat");
+      var cur = "";
+      var start = 0;
+      var done = 0;
+      function pick() {
+        cur = phrases[Math.floor(Math.random() * phrases.length)];
+        phraseEl.textContent = cur;
+        typed.value = "";
+        start = Date.now();
+        typed.focus();
+      }
+      typed.addEventListener("input", function () {
+        if (typed.value === cur) {
+          done++;
+          var sec = ((Date.now() - start) / 1000).toFixed(1);
+          stat.textContent = "Done in " + sec + "s · " + done + " phrases";
+          setTimeout(pick, 400);
+        }
+      });
+      document.getElementById("nextBtn").addEventListener("click", pick);
+      pick();
+    })();
+  </script>
+</body>
+</html>

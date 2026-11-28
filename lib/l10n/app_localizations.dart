@@ -61,9 +61,16 @@ abstract class AppLocalizations {
   String get organizationTagline;
   String splashByOrganization(String organizationName);
   String get navHome;
+  String get navAsk;
   String get navLearn;
   String get navPlay;
+  String get navYou;
   String get navHistory;
+  String get youScreenSubtitle;
+  String get youSettingsSubtitle;
+  String get youHistorySubtitle;
+  String get youSupportSubtitle;
+  String get settingsSupportNoInterstitialHint;
   String get settingsTooltip;
   String get settingsTitle;
   String get commonCancel;
@@ -177,6 +184,22 @@ abstract class AppLocalizations {
   String get dashboardRefreshInsights;
   String get dashboardNewQuiz;
   String get dashboardAchievementsTitle;
+  String get dashboardProgressHubTitle;
+  String get dashboardProgressHubNoStreak;
+  String dashboardProgressHubSubtitle(int streak, int xp);
+  String get dashboardAskShortcutsTitle;
+  String get dashboardAskShortcutsSubtitle;
+  String get dashboardAskShortcutToday;
+  String get dashboardAskShortcutQuiz;
+  String get dashboardAskShortcutPath;
+  String get settingsHubStudyTitle;
+  String get settingsHubStudySubtitle;
+  String get settingsHubAccountTitle;
+  String get settingsHubAccountSubtitle;
+  String get settingsHubAiTitle;
+  String get settingsHubAiSubtitle;
+  String get settingsHubAllSettings;
+  String get nextSessionAskInstead;
   String get statQuizzes;
   String get statAccuracy;
   String get statStreak;
@@ -811,6 +834,8 @@ abstract class AppLocalizations {
   String get aiStatusConnecting;
   String get aiStatusOnline;
   String get aiStatusOffline;
+  String get aiStatusUnavailable;
+  String get aiStatusNoConnection;
   String get aiStudyPulseTitle;
   String get aiStudyPulseLoading;
   String get aiStudyPulseTapRetry;
@@ -872,6 +897,10 @@ abstract class AppLocalizations {
   String get tourPlayBody;
   String get tourHistoryTitle;
   String get tourHistoryBody;
+  String get tourAskTitle;
+  String get tourAskBody;
+  String get tourYouTitle;
+  String get tourYouBody;
   String get tourSettingsTitle;
   String get tourSettingsBody;
   String get dynamicAppTitle;
@@ -1003,6 +1032,34 @@ abstract class AppLocalizations {
   String resultsReviewMistakesAsFlashcards(int count);
   String flashcardsCreatedSnackbar(int count);
   String get libraryGenerateFlashcards;
+  String get settingsPaletteTitle;
+  String get settingsPaletteHint;
+  String get paletteIndigo;
+  String get paletteBlue;
+  String get paletteSky;
+  String get paletteViolet;
+  String get paletteFuchsia;
+  String get paletteTeal;
+
+  /// No description provided for @paletteGraphite.
+  /// In en, this message translates to:
+  /// **'Graphite'**
+  String get paletteGraphite;
+
+  /// No description provided for @homeNotifications.
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get homeNotifications;
+
+  /// No description provided for @homeOpenPath.
+  /// In en, this message translates to:
+  /// **'Open your learning path'**
+  String get homeOpenPath;
+
+  /// No description provided for @homeViewAll.
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get homeViewAll;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

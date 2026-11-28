@@ -6,7 +6,29 @@ import 'package:go_router/go_router.dart';
 
 import '../constants/app_constants.dart';
 
-/// Handles `learnanything://…` cold starts and warm links.
+/// Turns a `learnanything://<route>` link into an in-app location, or returns
+/// null when [uri] is not a custom-scheme link (a plain in-app location).
+///
+/// Android hands the whole link to the router, which reads the first segment
+/// as the URI host: `learnanything://quiz/create` has host `quiz` and path
+/// `/create`. Without this fold the router finds no route and shows
+/// "Page not found". Both forms resolve to the same location:
+/// - `learnanything://quiz/create?topic=x`  -> `/quiz/create?topic=x`
+/// - `learnanything:///quiz/create?topic=x` -> `/quiz/create?topic=x`
+String? customSchemeLocation(Uri uri) {
+  if (uri.scheme != AppConstants.deepLinkScheme) return null;
+  final raw = uri.host.isNotEmpty
+      ? '/${uri.host}${uri.path}'
+      : (uri.path.startsWith('/') ? uri.path : '/${uri.path}');
+  var path = raw.replaceAll(RegExp(r'/+'), '/');
+  if (path.length > 1 && path.endsWith('/')) {
+    path = path.substring(0, path.length - 1);
+  }
+  if (path.isEmpty || path == '/') path = '/dashboard';
+  return uri.hasQuery ? '$path?${uri.query}' : path;
+}
+
+/// Handles `learnanything://...` cold starts and warm links.
 class DeepLinkHandler {
   DeepLinkHandler._();
   static final instance = DeepLinkHandler._();
@@ -40,15 +62,9 @@ class DeepLinkHandler {
   void _open(Uri uri) {
     final router = _router;
     if (router == null) return;
-    if (uri.scheme != AppConstants.deepLinkScheme) return;
-
-    // learnanything://quiz/create?topic=...&difficulty=...&count=...
-    final path = uri.host.isNotEmpty
-        ? '/${uri.host}${uri.path}'
-        : (uri.path.startsWith('/') ? uri.path : '/${uri.path}');
-    final normalized = path.replaceAll(RegExp(r'/+'), '/');
-    final location = uri.hasQuery ? '$normalized?${uri.query}' : normalized;
-    router.go(location.isEmpty ? '/dashboard' : location);
+    final location = customSchemeLocation(uri);
+    if (location == null) return;
+    router.go(location);
   }
 
   Future<void> dispose() async {

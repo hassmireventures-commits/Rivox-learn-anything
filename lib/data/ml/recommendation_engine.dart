@@ -93,7 +93,7 @@ class RecommendationEngine {
         score: mockScore,
         actionPayload: {
           'route': '/exam/mock/create',
-          if (daysLeft != null) 'daysLeft': daysLeft,
+          'daysLeft': ?daysLeft,
         },
       );
     }

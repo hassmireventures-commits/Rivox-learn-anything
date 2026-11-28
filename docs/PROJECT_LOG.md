@@ -10,12 +10,66 @@ Master index for all changes. **Agents must read this file and the relevant sect
 | [ENHANCEMENTS_LOG.md](logs/ENHANCEMENTS_LOG.md) | UX and quality improvements |
 | [BUGFIX_LOG.md](logs/BUGFIX_LOG.md) | Bug fixes and regression notes |
 | [BACKLOG.md](BACKLOG.md) | Open / Coming soon / partial work (not shipped) |
+| [ENGINEERING_CONTRACTS.md](ENGINEERING_CONTRACTS.md) | Non-regression product/engineering contracts |
 | [RETRO_2026-08-23.md](logs/RETRO_2026-08-23.md) | 27-bug + hosting + ads workstream retro |
 
 ## Chronological index
 
 | Date | Type | Title | Log |
 |------|------|-------|-----|
+| 2026-11-08 | enhancement | Design system (tokens, status colours, 9 components, lint ratchet), inspired by shadcn/ui | [DESIGN_SYSTEM](DESIGN_SYSTEM.md) · [ADR 0007](adr/0007-design-system-from-shadcn-principles.md) |
+| 2026-11-08 | refactor | M3 redesign Phase 0: removed 4 permanent home/shell flags and their dead branches (ADR 0006); UI invariant harness; visual baseline; deep-link bug F27 found | [rivox_m3_implementation_plan](designs/rivox_m3_implementation_plan.md) · [BACKLOG B81, B91](BACKLOG.md) |
+| 2026-10-31 | release | Rivox 1.1.2 (build 25) AAB + release notes | [RELEASE_NOTES_1.1.2_build25](RELEASE_NOTES_1.1.2_build25.md) |
+| 2026-10-31 | bugfix | Remove onboarding demo quiz; blank tabs after reset + goal switch | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | enhancement | Learn hub search, blog theme, typing and flashcard games | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-31 | enhancement | Futuristic hosting, /learn SEO hub, four mini games | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-31 | bugfix | Voice interview hub routing; goal practice on Today | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | bugfix | Skip repeat onboarding demo quiz; Quick Quiz all goals | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | bugfix | Blank shell tabs after career goal switch | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | bugfix | Ask Home prompts; QOTD notification + Today card | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | bugfix | Results scroll ad, progress insights ad, History back, Quick Quiz | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | enhancement | REA agentic UX: minimal Today, Ask-first, settings hubs, Path tab | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) · [PREMIUM_AGENTIC_UPGRADE](PREMIUM_AGENTIC_UPGRADE.md) |
+| 2026-10-31 | enhancement | Gamification tone pass (REA, human copy, daily goal on Home) | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-31 | enhancement | Gamification: unlock celebrations, weekly XP chart, results XP | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-31 | feature | Learner Knowledge Graph (local v1) | [FEATURES_LOG](logs/FEATURES_LOG.md) · [ENGINEERING_CONTRACTS](ENGINEERING_CONTRACTS.md) |
+| 2026-10-31 | enhancement | Play R8 optimization: mapping upload, full mode, build 24 | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) · [R8_PLAY_OPTIMIZATION](R8_PLAY_OPTIMIZATION.md) |
+| 2026-10-31 | enhancement | Five engineering contracts (ads, notifications, library AI, voice) | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) · [ENGINEERING_CONTRACTS](ENGINEERING_CONTRACTS.md) |
+| 2026-10-31 | bugfix | Quiz ad grey bar, quick notification, library grounding | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | bugfix | Daily pack: no empty wiki articles, rotating unique YouTube picks | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-31 | enhancement | Today shell: no FAB/settings dupes, cloud AI badge, UI tokens | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-25 | release | Rivox 1.1.2 (build 23): agentic shell AAB + ASO release notes | [RELEASE_NOTES_1.1.2](RELEASE_NOTES_1.1.2.md) · [REA gate](REA_RELEASE_GATE_2026-10-25.md) |
+| 2026-10-25 | enhancement | Bottom banner ads on daily/standard quiz play and results | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-25 | enhancement | Premium agentic shell + Home session director (NVIDIA keys unchanged) | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) · [PREMIUM_AGENTIC_UPGRADE](PREMIUM_AGENTIC_UPGRADE.md) |
+| 2026-10-16 | release | Rivox 1.1.1 (build 22): quiz, video, voice, and notification fixes | [RELEASE_NOTES_1.1.0](RELEASE_NOTES_1.1.0.md) |
+| 2026-10-16 | bugfix | Notification back closed the app | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-16 | bugfix | Streak reminder after quizzes already done, and it opened chat | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-16 | enhancement | Quiz answers in color, and rounded navigation icons | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-16 | bugfix | YouTube error 153, and a voice interview that never spoke | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-16 | feature | Several quiz types, past learning by goal, and one ad reminder | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-16 | bugfix | Fill-in gaps, a generic Practice card, a spent ad, and a video inside the list | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-13 | release | Rivox 1.1.0 (build 21): version code 20 was already used | [RELEASE_NOTES_1.1.0](RELEASE_NOTES_1.1.0.md) |
+| 2026-10-13 | enhancement | Site copy matches the spoken interview and the flashcard schedule | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-13 | enhancement | Flashcard schedule line and notification wording that sticks | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
+| 2026-10-13 | feature | Spoken practice call, a locked written test, and a quieter chat bar | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-13 | bugfix | Quiz JSON, silent transcription, a 3% readiness score, and a quiet quiz generation | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-13 | feature | Chat is the front door, with a live spoken turn | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-13 | bugfix | Unrelated starter paths, a video that would not play, and a hidden voice interview | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | release | Rivox 1.1.0 (build 20): tutor follow-through AAB | [RELEASE_NOTES_1.1.0](RELEASE_NOTES_1.1.0.md) |
+| 2026-10-12 | bugfix | Chat camera and file buttons were hidden | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | bugfix | IELTS looked like a fourth goal, and quiz feedback was only an icon | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | bugfix | Semantic cache survived source delete and Reset app | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | bugfix | Module notes and videos used the title alone | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | feature | Chat can edit the career skill matrix | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-12 | feature | Chat can edit the exam syllabus | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-12 | feature | Weekly XP against your own last four weeks | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-12 | bugfix | Path undo after restart, and a monthly streak repair | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | feature | Path completion card and four starter paths | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-12 | review | Competitor analysis and the rest-of-day plan | [COMPETITOR_ANALYSIS_2026-10-12](reviews/COMPETITOR_ANALYSIS_2026-10-12.md) |
+| 2026-10-12 | bugfix | Chat could not fix a quiz | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | feature | Report a problem, in-app path video, quiz from that video | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-10-12 | bugfix | Could not summarize this module | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | bugfix | Reading box missing, fill-in gap sat on the last line | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-10-12 | bugfix | IELTS plus Advanced English quizzed the automobile | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
 | 2026-10-02 | feature | Agentic pivot Must-haves M1–M5 (next session, action bus, preflight) | [FEATURES_LOG](logs/FEATURES_LOG.md) |
 | 2026-10-02 | release | Rivox 1.1.0 (build 16): chat files and Google sign-in AAB — see [RELEASE_NOTES_1.1.0.md](RELEASE_NOTES_1.1.0.md) | (n/a) |
 | 2026-10-02 | enhancement | Cleaner chat composer and sign-in error | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
@@ -274,3 +328,51 @@ Master index for all changes. **Agents must read this file and the relevant sect
 2. Check **Regression risks** for the area you are editing.
 3. Implement the change.
 4. Append a dated entry to the correct section log and add a row here.
+
+## 2026-11-08, colour palette picker
+Settings now has a Colour palette control under the System, Light, Dark control: seven palettes (Indigo default, Blue, Sky, Violet, Fuchsia, Teal, Graphite) from the design system, recolouring the brand roles app wide in light and dark, saved in `theme_palette.json`. The fixed brand constants were removed in favour of scheme roles. Spec and EGM review (stages 5 to 9, approved with documentation conditions now closed): `docs/designs/rivox_palette_picker.md`, `docs/designs/rivox_palette_review/`. Tests: 262 palette tests, full suite 711 passing. Not covered: backup round trip, per-screen recolour sweep, physical devices.
+
+## 2026-11-09, notifications, quick question and banner ads (build 27)
+New "Did you know" one-line fact notification (queue in `learning_fact_store.dart`, AI refill in `learning_fact_service.dart`, scheduled in `NotificationService.scheduleLearningFacts`), opt-out switches for it and for "Daily quiz ready", option text on the quick-question buttons, notification permission asked once on Home and on each switch, cold-start notification tap handled (`getNotificationAppLaunchDetails`), `res/raw/keep.xml`, compact 320x50 banner with blank-slot watchdog. Tests: `test/learning_fact_test.dart`. Not verified: quick question answered with the app fully closed on a release build on a real phone.
+
+## 2026-11-21, Rivox Future Home redesign
+Home, tab headers and bottom navigation restyled after the design reference (gradient hero header, glass Next session card with gradient Start, three-column progress card, Quiz of the day with learning-pick card, floating navigation), palette-aware and with a matching dark theme. Components in `lib/shared/design_system/future/`. Record and review: `docs/designs/rivox_future_home.md`, `docs/designs/rivox_future_home_review.md`. Tests: `test/ui_invariants/screens/home_redesign_test.dart` (49), full suite 778 passing. Not verified on a device.
+
+## 2026-11-21, Home follow-up: every control navigates
+Round path button beside Start, bell to the notification list with unread badge, View all to quiz history, progress columns to the progress sheet and daily goal settings, AI status pill to AI settings, hero header scrolls with the page, localisable strings, depth on the illustration tiles. Tests: `home controls navigate` group in `home_redesign_test.dart` (53 tests there), full suite 782 passing.
+
+## 2026-11-21, ads fix, daily quiz pool, news, bell list, brand mark
+- **Ads:** the "learning facts" step added to app start ran before the ads SDK and could hold it for up to 25 seconds; it now runs last and unawaited. The quiz banner's blank-slot watchdog waits 10 seconds and ignores covered screens.
+- **Daily quizzes:** `daily_quiz_pool.dart` keeps three quizzes written ahead (kind `daily_ready`, hidden until claimed), topics from the knowledge graph with a 14-day cooldown, recent questions passed to the model as "already asked"; the background task tops it up, claiming one starts the next. Not done: sharing quizzes between users (needs a server and moderation).
+- **News:** `learning_news.dart` and `learning_news_refresh.dart`: one real headline a day about the learner's topics from the public Google News RSS search, two lines (headline, source and age), no repeats, nothing when there is no fresh story; checked at app start and every 3 hours by a background task; switch and hour in Set reminder.
+- **Bell list:** quick-question quizzes (answerable in the app), facts and news are saved in the notification history, hidden until delivered, with the unread count on the bell.
+- **Top bar:** one brand mark (`RivoxMark`) instead of the bank illustration and the opaque logo.
+- Tests: `daily_quiz_pool_test.dart`, `learning_news_test.dart`; full suite 807 passing. Not verified on a device or with live ads, live news or live AI.
+
+## 2026-11-21, Home fixes after testing (build 29)
+- **Header:** the Home header is locked again (outside the scroll view); the big R watermarks are gone and the small mark is the real logo image.
+- **Next session card:** the line above Start is now the AI note about the learner's current topics (the old planner reason only while it loads). Topics that do not match the current goal (old subjects from past quizzes, or the generic "Quick practice") are replaced by the goal (`SessionDirector.keepOnGoal`), and the AI note only sees on-goal topics (cache key now includes them). Start on a quiz suggestion opens the quiz maker on that topic instead of generating in the background, which failed the goal check with "topic irrelevant".
+- **Ads:** Support no longer shows Donate / Buy me a coffee; it has a working "Watch a sponsored video" (the old tile did nothing). `AdService.showRewarded` now makes sure the SDK and consent are ready first and keeps the SDK error code, shown in the quota dialogs and the Support message. Release build on an emulator: the ads SDK starts and loads its core script, so R8 is not stripping it. Not verified: a rewarded ad actually filling on a real phone (the emulator has no Play Store).
+- Tests: `session_director_goal_test.dart`.
+
+## 2026-11-21, news in the app, ad check, settings, glass cards (build 30)
+- **News:** a news story opens inside the app (`/news`, `news_reader_screen.dart`) from the notification and from the bell list; the browser is offered only if the page fails to load.
+- **Ads:** Support has an Ad check (`/support/ad-check`) that requests each format with the production unit and with Google's test unit as a control and shows the exact error. The Support sponsored ad tries the standard interstitial first (as designed in the 2026-08 docs), then the rewarded unit. The blanket ads keep rules were removed on 2026-09-08 and no live ads smoke test was ever recorded after that; the Ad check is the first step to settle it.
+- **Settings:** removed the "All settings" card on You and the "All settings" link at the bottom of each hub. Checked first: the Study, Account and AI hubs together show all seven sections and the profile header. The `/settings` route stays (Help center and the goal dialog link to it).
+- **Design:** `AppCard` is glass by default (phase 1 of the rollout); coloured cards stay tonal.
+
+## 2026-11-21, ad account finding, banner moved, next session card (build 32)
+- **Ads root cause:** the Ad check on a phone shows Google answering code 3 "Account not approved yet" for every production unit while Google's test units load. The app and R8 are fine; the AdMob account (payment verification) was still pending. Ad unit IDs match the AdMob share email exactly. After approval, ads should fill with no new build.
+- **Banner:** removed from the quiz screen; it now sits under the native ad on Home and on the results screen (\`ScrollableNativeAdSlot(withBanner: true)\`). The Ad check, the quota dialogs and Support say plainly when the account is not approved.
+- **Next session card:** the goal illustration is now a faint background so the text uses the full width.
+- Release notes: \`docs/RELEASE_NOTES_1.2.1.md\` (version 1.2.1+32).
+
+## 2026-11-28, ten fixes and the resume screener
+- **Ads:** Ad check removed (screen, route, tile). Banner ads removed everywhere (widget, cache, AdService code); native ads stay, now also on You and near the top of each settings page. `quizKindShowsAds` replaces `quizKindShowsBottomBanner`.
+- **Repeated daily quizzes:** generated questions are now checked against recent ones (`QuestionDedupe`, word overlap) and the missing ones are asked for again once; the prompt hint alone did not stop repeats on a narrow goal.
+- **Chat and paths:** an explicit request ("create a learning path for X") always gets a path button (`PathRequest`). A topic outside the goal now asks "Create anyway?" instead of a dead end (org or domain goals keep the hard stop). A generation job that never reports back no longer blocks later ones (10 minute watchdog). Not reproduced on a device, so the cause is the goal check and the stuck job, by reading the code.
+- **Daily pack:** it went empty after about a week because the last 14 articles and videos are excluded and a narrow goal has a small pool. Now: sources take turns by day (`OpenArticleFinder`: Wikipedia, Simple Wikipedia, Wikibooks, Wikiversity, plus arXiv, Europe PMC and Gutenberg when the topic fits), and if everything is excluded it retries without the exclusions, then on the goal. New allow-listed hosts: wikibooks.org, wikiversity.org, arxiv.org, europepmc.org, gutenberg.org.
+- **Knowledge graph:** reads the themes of the daily article (page text, best effort), video title and news headline (`ContentThemeStore`, on device) and uses them as ranked topics and as a line in every quiz and path prompt, so daily and module quizzes follow what the learner reads. Also: label normalisation, fading topics rank up, cache key now includes quiz results, wrong answers map to their quiz topic.
+- **Notification quiz:** reopening an answered one shows the earlier answer and result and cannot be answered twice (`QuickQuestionLog.earlierAnswer`).
+- **Resume screener** (`/career/resume`, career card button, chat target "Resume Screener"): free; rates out of 10 on six weighted parts with caps (a 10 needs every part at 9.5 and nothing to fix), measured ATS check, conclusion, improved resume from the review (never invents facts, [add number] placeholders), common ATS template. Works offline on the measured checks when the AI is unavailable.
+- **Release:** version 1.2.2+33, AAB built and signed (102.4 MB), release notes `docs/RELEASE_NOTES_1.2.2.md`. Built only with the Gradle heap lowered to 2816m; at 4096m with the local model server running the daemon ran out of memory twice (`android/gradle.properties` restored). Not installed on a device.

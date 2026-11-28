@@ -59,14 +59,39 @@ class LearnerMemoryScheduler {
         quizRepository: _ref.read(quizRepositoryProvider),
         knowledgeRepository: _ref.read(knowledgeRepositoryProvider),
       );
+      final previous = await readCached();
       final snapshot = await service.compute();
-      await _persist(snapshot);
+      final kept = previous == null || previous.practiceNote.isEmpty
+          ? snapshot
+          : snapshot.withPracticeNote(previous.practiceNote);
+      await _persist(kept);
       await _saveLastRefreshed(today);
     } catch (_) {
       // Best-effort — retried next opportunity, never surfaced to the user.
     } finally {
       _running = false;
     }
+  }
+
+  Future<void> savePracticeNote(String note) async {
+    final trimmed = note.trim();
+    if (trimmed.isEmpty) return;
+    final existing = await readCached();
+    final snapshot = existing?.withPracticeNote(trimmed) ??
+        LearnerMemorySnapshot(
+          goalMode: 'career',
+          goalContextLabel: '',
+          primaryTopics: const [],
+          librarySources: const [],
+          topicAccuracy: const {},
+          frequentlyMissed: const [],
+          currentStreak: 0,
+          longestStreak: 0,
+          recentDailyTopics: const [],
+          computedAt: DateTime.now(),
+          practiceNote: trimmed,
+        );
+    await _persist(snapshot);
   }
 
   Future<LearnerMemorySnapshot?> readCached() async {

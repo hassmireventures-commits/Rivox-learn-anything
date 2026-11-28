@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../constants/notification_channels.dart';
+import 'notification_history_store.dart';
 import '../../data/local/models/question.dart';
 
 /// One multiple-choice question small enough to answer from a notification:
@@ -39,18 +41,30 @@ class QuickQuestion {
   /// distractors, shuffled with [random].
   static QuickQuestion? fromQuestion(Question q, {Random? random}) {
     final type = q.type.toLowerCase();
-    if (type == 'short_answer' || type == 'behavioral' || type == 'open') return null;
+    if (type == 'short_answer' || type == 'behavioral' || type == 'open') {
+      return null;
+    }
     if ((q.stimulusJson ?? '').trim().isNotEmpty) return null;
     final text = q.text.trim();
     if (text.isEmpty || text.length > maxQuestionLength) return null;
     List<String> options;
     try {
-      options = (jsonDecode(q.optionsJson) as List).map((o) => o.toString().trim()).toList();
+      options = (jsonDecode(q.optionsJson) as List)
+          .map((o) => o.toString().trim())
+          .toList();
     } catch (_) {
       return null;
     }
-    if (options.length < 2 || q.correctIndex < 0 || q.correctIndex >= options.length) return null;
-    if (options.any((o) => o.isEmpty || o.length > maxOptionLength || o == '__open__')) return null;
+    if (options.length < 2 ||
+        q.correctIndex < 0 ||
+        q.correctIndex >= options.length) {
+      return null;
+    }
+    if (options.any(
+      (o) => o.isEmpty || o.length > maxOptionLength || o == '__open__',
+    )) {
+      return null;
+    }
 
     final rng = random ?? Random();
     final correct = options[q.correctIndex];
@@ -68,6 +82,16 @@ class QuickQuestion {
     );
   }
 
+  /// The options on one line, for the collapsed notification.
+  String get optionsLine => [
+    for (var i = 0; i < options.length; i++) '${letters[i]}) ${options[i]}',
+  ].join('   ');
+
+  /// The options one per line, for the expanded notification.
+  String get optionsLines => [
+    for (var i = 0; i < options.length; i++) '${letters[i]}) ${options[i]}',
+  ].join('\n');
+
   /// "A) ...\nB) ..." body under the question.
   String get body {
     final lines = [
@@ -77,7 +101,8 @@ class QuickQuestion {
     return lines.join('\n');
   }
 
-  String toPayload() => payloadPrefix +
+  String toPayload() =>
+      payloadPrefix +
       jsonEncode({
         'q': text,
         'o': options,
@@ -106,6 +131,28 @@ class QuickQuestion {
   }
 
   static String actionIdFor(int option) => 'qa_$option';
+
+  /// Button text that shows the choice itself, not just its letter: "A) Oxygen".
+  /// Android cuts long button text to the button width, so very long options are
+  /// shortened here with an ellipsis; the full option is in the expanded text.
+  static String actionLabel(int option, String text, {int maxLength = 12}) {
+    final t = text.replaceAll(RegExp(r's+'), ' ').trim();
+    final short = t.length > maxLength
+        ? '${t.substring(0, maxLength - 1).trimRight()}…'
+        : t;
+    return '${letters[option]}) $short';
+  }
+
+  /// The answer buttons for this question, labelled with the options.
+  List<AndroidNotificationAction> androidActions() => [
+    for (var i = 0; i < options.length; i++)
+      AndroidNotificationAction(
+        actionIdFor(i),
+        actionLabel(i, options[i]),
+        showsUserInterface: false,
+        cancelNotification: false,
+      ),
+  ];
 
   /// Option index from a tapped action id, or null for anything else.
   static int? optionFromActionId(String? actionId) {
@@ -136,7 +183,10 @@ class QuickQuestionIds {
   static const int result = 6199;
 }
 
-const String kQuickQuestionChannelId = 'quick_question';
+/// Bumped when Android channel importance / behavior changes (channels are immutable).
+const String kQuickQuestionChannelId = NotificationChannels.quickQuestion;
+
+const String kStreakSaverChannelId = NotificationChannels.streakSaver;
 
 /// Grades a tapped answer and replaces the question with the result. Shared
 /// by the foreground handler and [quickQuestionBackgroundHandler]. Returns
@@ -162,21 +212,36 @@ Future<bool> handleQuickQuestionResponse(
       android: AndroidNotificationDetails(
         kQuickQuestionChannelId,
         'Quick question',
-        channelDescription: 'One question a day you can answer from the notification',
-        importance: Importance.defaultImportance,
+        channelDescription:
+            'One question a day you can answer from the notification',
+        importance: Importance.max,
+        priority: Priority.max,
+        autoCancel: false,
         styleInformation: BigTextStyleInformation(result.body),
       ),
     ),
     payload: '/dashboard',
   );
-  await QuickQuestionLog.append(question: question, option: option, correct: result.correct);
+  await QuickQuestionLog.append(
+    question: question,
+    option: option,
+    correct: result.correct,
+  );
+  // Answered here, so the copy saved in the bell list no longer counts as new.
+  try {
+    await NotificationHistoryStore.instance.markReadByPayload(
+      response.payload ?? '',
+    );
+  } catch (_) {}
   return true;
 }
 
 /// Runs in a background isolate when the app is closed and the learner taps
 /// an answer button. Must stay a top-level, entry-point function.
 @pragma('vm:entry-point')
-Future<void> quickQuestionBackgroundHandler(NotificationResponse response) async {
+Future<void> quickQuestionBackgroundHandler(
+  NotificationResponse response,
+) async {
   WidgetsFlutterBinding.ensureInitialized();
   final plugin = FlutterLocalNotificationsPlugin();
   await plugin.initialize(
@@ -195,8 +260,12 @@ class QuickQuestionLog {
 
   static const int maxEntries = 200;
 
+  /// Tests point the log at a temporary folder.
+  @visibleForTesting
+  static Directory? directoryOverride;
+
   static Future<File> _file() async {
-    final dir = await getApplicationDocumentsDirectory();
+    final dir = directoryOverride ?? await getApplicationDocumentsDirectory();
     return File('${dir.path}/quick_question_log.json');
   }
 
@@ -206,7 +275,10 @@ class QuickQuestionLog {
       if (!file.existsSync()) return [];
       final decoded = jsonDecode(await file.readAsString());
       if (decoded is! List) return [];
-      return decoded.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList();
+      return decoded
+          .whereType<Map>()
+          .map((m) => Map<String, dynamic>.from(m))
+          .toList();
     } catch (_) {
       return [];
     }
@@ -226,9 +298,34 @@ class QuickQuestionLog {
         'picked': question.options[option],
         if (question.sourceId.isNotEmpty) 's': question.sourceId,
       });
-      final trimmed = entries.length > maxEntries ? entries.sublist(entries.length - maxEntries) : entries;
+      final trimmed = entries.length > maxEntries
+          ? entries.sublist(entries.length - maxEntries)
+          : entries;
       await (await _file()).writeAsString(jsonEncode(trimmed));
     } catch (_) {}
+  }
+
+  /// The option the learner already picked for [q], or null when it has not
+  /// been answered. [since] limits the search to answers given at or after
+  /// that moment (the time the notification was created), so the same
+  /// question asked again on a later day starts fresh.
+  static Future<int?> earlierAnswer(QuickQuestion q, {DateTime? since}) async {
+    final entries = await read();
+    for (var i = entries.length - 1; i >= 0; i--) {
+      final e = entries[i];
+      if (e['q']?.toString() != q.text) continue;
+      final source = e['s']?.toString() ?? '';
+      if (q.sourceId.isNotEmpty && source.isNotEmpty && source != q.sourceId) {
+        continue;
+      }
+      if (since != null) {
+        final at = DateTime.tryParse(e['at']?.toString() ?? '');
+        if (at == null || at.isBefore(since)) continue;
+      }
+      final index = q.options.indexOf(e['picked']?.toString() ?? '');
+      if (index >= 0) return index;
+    }
+    return null;
   }
 
   /// Answered at least one quick question on the calendar day of [now].
@@ -236,7 +333,10 @@ class QuickQuestionLog {
     final entries = await read();
     return entries.any((e) {
       final at = DateTime.tryParse(e['at']?.toString() ?? '');
-      return at != null && at.year == now.year && at.month == now.month && at.day == now.day;
+      return at != null &&
+          at.year == now.year &&
+          at.month == now.month &&
+          at.day == now.day;
     });
   }
 }

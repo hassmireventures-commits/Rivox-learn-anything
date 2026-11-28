@@ -33,7 +33,7 @@ class LocalLlmChannel {
     try {
       final ready = await _channel.invokeMethod<bool>(
         'isModelReady',
-        {if (modelId != null) 'modelId': modelId},
+        {'modelId': ?modelId},
       );
       return ready ?? false;
     } on MissingPluginException {
@@ -53,8 +53,8 @@ class LocalLlmChannel {
     final raw = await _channel.invokeMapMethod<String, dynamic>(
       'startModelDownload',
       {
-        if (url != null) 'url': url,
-        if (modelId != null) 'modelId': modelId,
+        'url': ?url,
+        'modelId': ?modelId,
       },
     );
     return (raw?['downloadId'] as num?)?.toInt() ?? -1;
@@ -64,7 +64,7 @@ class LocalLlmChannel {
     try {
       final raw = await _channel.invokeMapMethod<String, dynamic>(
         'getDownloadStatus',
-        {if (downloadId != null) 'downloadId': downloadId},
+        {'downloadId': ?downloadId},
       );
       if (raw == null) return const DownloadStatus(status: 'unknown');
       return DownloadStatus(
@@ -82,7 +82,7 @@ class LocalLlmChannel {
     try {
       return await _channel.invokeMethod<String>(
         'modelPath',
-        {if (modelId != null) 'modelId': modelId},
+        {'modelId': ?modelId},
       );
     } on MissingPluginException {
       return null;
@@ -93,7 +93,7 @@ class LocalLlmChannel {
     try {
       final ok = await _channel.invokeMethod<bool>(
         'deleteModel',
-        {if (modelId != null) 'modelId': modelId},
+        {'modelId': ?modelId},
       );
       return ok ?? false;
     } on MissingPluginException {

@@ -15,6 +15,7 @@ import '../../../core/services/built_in_ai_config.dart';
 import '../../../core/services/built_in_ai_quota.dart';
 import '../../../core/services/generation_job_service.dart';
 import '../../../core/services/generation_sizing.dart';
+import '../../../core/personalization/starter_paths.dart';
 import '../../../core/services/learner_goal_guard.dart';
 import '../../../core/services/rivox_pack_service.dart';
 import '../../../core/theme/app_theme.dart';
@@ -28,6 +29,7 @@ import '../../../shared/widgets/built_in_quota_dialog.dart';
 import '../../../shared/widgets/guidance/adaptive_ui_banner.dart';
 import '../../../shared/widgets/guidance/empty_state_guide.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/tonal_icon.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
 import '../../../shared/widgets/dashboard/dashboard_page_scaffold.dart';
 import '../../../shared/widgets/dashboard/dashboard_section_header.dart';
@@ -53,21 +55,48 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
   int _pathModuleCount = 6;
   late Future<List<LearningPath>> _pathsFuture;
   late Future<List<LearningPath>> _completedPathsFuture;
+  late Future<List<LearningPath>> _pastPathsFuture;
 
   @override
   void initState() {
     super.initState();
     _pathsFuture = ref.read(learnerRepositoryProvider).activePaths();
     _completedPathsFuture = ref.read(learnerRepositoryProvider).completedPaths();
+    _pastPathsFuture = ref.read(learnerRepositoryProvider).pastPaths();
+  }
+
+  /// The query request this screen has already acted on (`generatePath` or
+  /// `fromContent`); reset once the query is cleared so the same request can
+  /// be made again.
+  String? _handledLearnQuery;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The Learn tab stays alive inside the shell, so initState runs only once.
+    // A later context.go('/learn?generatePath=1') changes only the route, so
+    // the query is read here (first build and every route change).
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleLearnQuery());
   }
 
   Future<void> _handleLearnQuery() async {
     if (!mounted) return;
     final qp = GoRouterState.of(context).uri.queryParameters;
-    if (qp['generatePath'] == '1') {
+    final request = qp['generatePath'] == '1'
+        ? 'generatePath'
+        : (qp['fromContent'] == '1' ? 'fromContent' : null);
+    if (request == null) {
+      _handledLearnQuery = null;
+      return;
+    }
+    if (request == _handledLearnQuery) return;
+    _handledLearnQuery = request;
+    // Consume the request: drop the query so tapping the same entry point again
+    // is a route change and runs again.
+    context.go('/learn');
+    if (request == 'generatePath') {
       await _generatePath();
-    } else if (qp['fromContent'] == '1') {
+    } else {
       await _generatePathFromContent();
     }
   }
@@ -78,6 +107,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
     setState(() {
       _pathsFuture = ref.read(learnerRepositoryProvider).activePaths();
       _completedPathsFuture = ref.read(learnerRepositoryProvider).completedPaths();
+      _pastPathsFuture = ref.read(learnerRepositoryProvider).pastPaths();
     });
   }
 
@@ -211,9 +241,35 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
       _pathsFuture = ref.read(learnerRepositoryProvider).activePaths();
       _completedPathsFuture =
           ref.read(learnerRepositoryProvider).completedPaths();
+      _pastPathsFuture = ref.read(learnerRepositoryProvider).pastPaths();
     });
     ref.invalidate(personalizationProvider);
     ref.invalidate(nextDecisionProvider);
+  }
+
+  Future<void> _startStarter(StarterPath pack) async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      final path = await ref.read(learnerRepositoryProvider).savePath(
+            title: pack.title,
+            topics: pack.topics,
+            source: 'starter',
+            steps: pack.steps,
+          );
+      if (!mounted) return;
+      setState(() => _loading = false);
+      await _pushPath('/paths/${path.uuid}');
+    } on ActivePathExistsException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You already have a path. Finish or archive it first.')),
+      );
+    } catch (e) {
+      if (mounted) await showAppErrorDialog(context, e);
+    } finally {
+      _clearLoading();
+    }
   }
 
   Future<void> _pushPath(String location) {
@@ -357,6 +413,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
           _pathsFuture = ref.read(learnerRepositoryProvider).activePaths();
           _completedPathsFuture =
               ref.read(learnerRepositoryProvider).completedPaths();
+          _pastPathsFuture = ref.read(learnerRepositoryProvider).pastPaths();
         });
       }
     }
@@ -501,7 +558,8 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
       _pushPath(route);
     });
 
-    return PopScope(
+    return SizedBox.expand(
+      child: PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop && pathJobBlocking) _onLeaveWhileGenerating();
@@ -514,13 +572,13 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
           loading: () => DashboardPageScaffold(
             title: l10n.navLearn,
             subtitle: subtitle,
-            actions: [const AiStatusBadge(), dashboardHeaderSettingsAction(context)],
+            actions: const [AiStatusBadge(onColoredBar: true)],
             embedInShell: true,
             onRefresh: _refresh,
             slivers: const [
               SliverFillRemaining(
                 child: Center(
-                  child: CircularProgressIndicator(color: AppTheme.seedColor),
+                  child: CircularProgressIndicator(),
                 ),
               ),
             ],
@@ -528,7 +586,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
           error: (e, _) => DashboardPageScaffold(
             title: l10n.navLearn,
             subtitle: subtitle,
-            actions: [const AiStatusBadge(), dashboardHeaderSettingsAction(context)],
+            actions: const [AiStatusBadge(onColoredBar: true)],
             embedInShell: true,
             onRefresh: _refresh,
             slivers: [
@@ -538,7 +596,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
           data: (state) => DashboardPageScaffold(
             title: l10n.navLearn,
             subtitle: subtitle,
-            actions: [const AiStatusBadge(), dashboardHeaderSettingsAction(context)],
+            actions: const [AiStatusBadge(onColoredBar: true)],
             embedInShell: true,
             onRefresh: _refresh,
             slivers: [
@@ -552,7 +610,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                       onTap: () => context.push('/library?goal=$goalMode'),
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.folder_open_rounded),
+                        leading: const TonalIcon(Icons.folder_open_rounded),
                         title: Text(l10n.libraryOpenHub),
                         subtitle: Text(l10n.librarySubtitle),
                         trailing: const Icon(Icons.chevron_right_rounded),
@@ -562,10 +620,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                     AppCard(
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          Icons.style_rounded,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
+                        leading: const TonalIcon(Icons.style_rounded, tone: TonalTone.secondary),
                         title: Text(l10n.flashcardsTitle),
                         subtitle: Text(l10n.flashcardsDueCount(dueFlashcards)),
                         trailing: const Icon(Icons.chevron_right_rounded),
@@ -579,7 +634,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                       onTap: _importSharedPack,
                       child: ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.move_to_inbox_rounded),
+                        leading: const TonalIcon(Icons.move_to_inbox_rounded, tone: TonalTone.info),
                         title: Text(l10n.rivoxImportButton),
                         trailing: const Icon(Icons.chevron_right_rounded),
                       ),
@@ -613,10 +668,10 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                                     Container(
                                       padding: const EdgeInsets.all(12),
                                       decoration: BoxDecoration(
-                                        color: AppTheme.seedColor.withValues(alpha: 0.12),
+                                        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
                                         borderRadius: BorderRadius.circular(14),
                                       ),
-                                      child: const Icon(Icons.route_rounded, color: AppTheme.seedColor),
+                                      child: Icon(Icons.route_rounded, color: Theme.of(context).colorScheme.primary),
                                     ),
                                     const SizedBox(width: 14),
                                     Expanded(
@@ -636,6 +691,12 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                                 ),
                               ),
                             ] else ...[
+                              _StarterOffer(
+                                goalLabel: goalLabel,
+                                busy: _loading || pathJobBlocking,
+                                onStart: _startStarter,
+                              ),
+                              const SizedBox(height: 16),
                               Text(l10n.pathDepthTitle, style: Theme.of(context).textTheme.titleSmall),
                               const SizedBox(height: 8),
                               SegmentedButton<int>(
@@ -722,10 +783,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                                     : _generatePathFromContent,
                                 child: ListTile(
                                   contentPadding: EdgeInsets.zero,
-                                  leading: Icon(
-                                    Icons.auto_stories_rounded,
-                                    color: AppTheme.seedColor.withValues(alpha: 0.9),
-                                  ),
+                                  leading: const TonalIcon(Icons.auto_stories_rounded),
                                   title: Text(
                                     l10n.learnFromMyContentTitle,
                                     style: const TextStyle(fontWeight: FontWeight.w700),
@@ -747,7 +805,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                             );
                         return AppCard(
-                          color: AppTheme.seedColor.withValues(alpha: 0.08),
+                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -769,11 +827,14 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                       },
                       loading: () => AppCard(
                         child: LinearProgressIndicator(
-                          valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.seedColor),
                         ),
                       ),
                       error: (e, _) => AppCard(child: Text('$e')),
                     ),
+                    if (goalMode == 'career') ...[
+                      SizedBox(height: layout.sectionGap * 0.5),
+                      _CareerPracticeCard(role: goalLabel),
+                    ],
                     SizedBox(height: layout.sectionGap),
                     DashboardSectionHeader(title: l10n.learnQuickPracticeSection),
                     const SizedBox(height: 4),
@@ -883,6 +944,48 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                         );
                       },
                     ),
+                    FutureBuilder<List<LearningPath>>(
+                      future: _pastPathsFuture,
+                      builder: (context, snapshot) {
+                        final paths = snapshot.data ?? const <LearningPath>[];
+                        if (paths.isEmpty) return const SizedBox.shrink();
+                        final groups = <String, List<LearningPath>>{};
+                        for (final path in paths) {
+                          final title = (path.archivedGoalTitle ?? '').trim();
+                          if (title.isEmpty) continue;
+                          groups.putIfAbsent(title, () => []).add(path);
+                        }
+                        if (groups.isEmpty) return const SizedBox.shrink();
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 8),
+                            Text(
+                              'Past learning',
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                            ),
+                            const SizedBox(height: 8),
+                            for (final entry in groups.entries) ...[
+                              Text(
+                                entry.key,
+                                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
+                              for (final path in entry.value)
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(path.title),
+                                  trailing: const Icon(Icons.chevron_right_rounded),
+                                  onTap: () => _pushPath('/paths/${path.uuid}'),
+                                ),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
                     if (_summary != null) ...[
                       SizedBox(height: layout.sectionGap),
                       AppCard(child: Text(_summary!)),
@@ -910,6 +1013,99 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
         ),
       ],
     ),
+    ),
+    );
+  }
+}
+
+class _StarterOffer extends StatelessWidget {
+  const _StarterOffer({
+    required this.goalLabel,
+    required this.busy,
+    required this.onStart,
+  });
+
+  final String goalLabel;
+  final bool busy;
+  final Future<void> Function(StarterPath pack) onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final packs = StarterPaths.offer(goalLabel);
+    if (packs.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Start this path now',
+            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Saved on this device. No wait for a new plan.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (final pack in packs) ...[
+            Text(pack.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text(
+              pack.blurb,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: busy ? null : () => onStart(pack),
+                child: Text('Start ${pack.title}'),
+              ),
+            ),
+            if (pack != packs.last) const SizedBox(height: 12),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CareerPracticeCard extends StatelessWidget {
+  const _CareerPracticeCard({required this.role});
+
+  final String role;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final named = role.trim().isEmpty ? 'this role' : role.trim();
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Practice $named', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(
+            'Speak with an interviewer. This is separate from a learning path.',
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () => context.push('/career/voice-interview'),
+              icon: const Icon(Icons.mic_rounded),
+              label: Text(l10n.interviewVoiceStart),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

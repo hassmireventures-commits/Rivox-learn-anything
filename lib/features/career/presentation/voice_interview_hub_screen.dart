@@ -49,7 +49,11 @@ class _VoiceInterviewHubScreenState extends ConsumerState<VoiceInterviewHubScree
       vsync: this,
       duration: const Duration(milliseconds: 2200),
     )..repeat();
-    _bootstrap();
+    // Deferred one frame: _bootstrap reads inherited widgets (context.l10n),
+    // which is not allowed before initState completes (asserts in debug builds).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _bootstrap();
+    });
   }
 
   @override
@@ -123,6 +127,7 @@ class _VoiceInterviewHubScreenState extends ConsumerState<VoiceInterviewHubScree
       await _showError(e);
       return;
     } catch (_) {}
+    if (!mounted) return;
 
     try {
       final l10n = context.l10n;
@@ -145,6 +150,9 @@ class _VoiceInterviewHubScreenState extends ConsumerState<VoiceInterviewHubScree
       final hasResume = await knowledge.hasIndexedType(profile.goalMode, 'resume');
       final hasJd = await knowledge.hasIndexedType(profile.goalMode, 'jd');
       final generationMode = (hasResume || hasJd) ? 'grounded' : null;
+      final groundingText = (hasResume || hasJd)
+          ? await knowledge.interviewGroundingExcerpt(profile.goalMode)
+          : '';
 
       final quizId = await ref.read(learningOrchestratorProvider).runQuizGeneration(
             topic: topic,
@@ -156,6 +164,7 @@ class _VoiceInterviewHubScreenState extends ConsumerState<VoiceInterviewHubScree
             quizKind: QuizKind.interview,
             passPercent: 60,
             generationMode: generationMode,
+            groundingText: groundingText.isEmpty ? null : groundingText,
             interviewPersona: _persona.id,
             voiceInterviewOnly: true,
           );
@@ -173,7 +182,9 @@ class _VoiceInterviewHubScreenState extends ConsumerState<VoiceInterviewHubScree
     } on AppException catch (e) {
       await _showError(e);
     } catch (_) {
-      await _showError(UnknownException(context.l10n.createQuizGenerateFailed));
+      if (mounted) {
+        await _showError(UnknownException(context.l10n.createQuizGenerateFailed));
+      }
     } finally {
       if (mounted) setState(() => _generating = false);
     }

@@ -157,6 +157,39 @@ class SemanticIndex {
     return {for (final e in vectors.entries) e.key: cosine(q, e.value)};
   }
 
+  /// Drops cached vectors for these chunks. Used when a library source is
+  /// deleted or re-indexed, so its embeddings do not stay on disk.
+  Future<void> forget(List<SemanticCandidate> candidates) async {
+    if (candidates.isEmpty) return;
+    Directory? dir;
+    try {
+      dir = await _cacheDir();
+    } catch (_) {}
+    for (final candidate in candidates) {
+      final key = cacheKey(candidate.chunkId, candidate.text);
+      _memory.remove(key);
+      if (dir == null) continue;
+      try {
+        final file = File('${dir.path}/$key.f32');
+        if (file.existsSync()) await file.delete();
+      } catch (_) {}
+    }
+  }
+
+  /// Drops every cached embedding, including ones already loaded in memory.
+  Future<void> clear() async {
+    _memory.clear();
+    try {
+      final dir = await _cacheDir();
+      if (!dir.existsSync()) return;
+      await for (final entity in dir.list()) {
+        if (entity is File && entity.path.endsWith('.f32')) {
+          await entity.delete();
+        }
+      }
+    } catch (_) {}
+  }
+
   /// Background indexing after a library upload, so the first question
   /// about it is already semantic. Best effort, never throws.
   Future<void> warmUp(List<SemanticCandidate> candidates) async {

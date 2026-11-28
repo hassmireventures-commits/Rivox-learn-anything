@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import '../../../core/constants/official_learning_domains.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/services/daily_content_fallbacks.dart';
+import '../../../core/services/learning_context.dart';
 import '../../../core/services/youtube_reject_store.dart';
 
 class ResourceLink {
@@ -397,7 +398,13 @@ class ResourceLinkValidator {
     final steps = <PathStep>[];
     final usedArticleUrls = <String>{};
     for (final step in path.steps) {
-      String? youtubeId = await _acceptYouTubeId(step.youtubeVideoId, step.title);
+      final lookup = LearningContext.compose(
+        topic: step.title,
+        goal: goalContext,
+        pathTitle: path.title,
+        isModule: true,
+      ).generationTopic;
+      String? youtubeId = await _acceptYouTubeId(step.youtubeVideoId, lookup);
 
       final resources = <ResourceLink>[];
       for (final link in step.resources) {
@@ -405,7 +412,7 @@ class ResourceLinkValidator {
           final id = extractYouTubeId(link.url);
           if (id == null) continue;
           if (youtubeId == null) {
-            youtubeId = await _acceptYouTubeId(id, step.title);
+            youtubeId = await _acceptYouTubeId(id, lookup);
             if (youtubeId == null) continue;
           } else if (await YoutubeRejectStore.isRejected(id)) {
             continue;
@@ -420,14 +427,13 @@ class ResourceLinkValidator {
       resources.sort((a, b) {
         final byType = (a.type == 'video' ? 0 : 1).compareTo(b.type == 'video' ? 0 : 1);
         if (byType != 0) return byType;
-        return _articleRelevanceScore(step.title, b)
-            .compareTo(_articleRelevanceScore(step.title, a));
+        return _articleRelevanceScore(lookup, b).compareTo(_articleRelevanceScore(lookup, a));
       });
 
       final hasDoc = resources.any((r) => r.type != 'video');
       if (!hasDoc) {
         final fallbackDocs = await _fallbackDocsForModule(
-          step.title,
+          lookup,
           excludeUrls: usedArticleUrls,
           pathContext: goalContext,
           pathTitle: path.title,
@@ -435,7 +441,7 @@ class ResourceLinkValidator {
         );
         resources.addAll(fallbackDocs);
       }
-      youtubeId ??= await _fallbackYouTubeForModule(step.title);
+      youtubeId ??= await _fallbackYouTubeForModule(lookup);
 
       for (final r in resources) {
         if (r.type != 'video') usedArticleUrls.add(r.url);

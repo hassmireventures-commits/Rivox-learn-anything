@@ -22,6 +22,10 @@ val allowDebugSigning =
     (project.findProperty("ALLOW_DEBUG_SIGNING") as String?) == "true" ||
         System.getenv("ALLOW_DEBUG_SIGNING") == "true"
 
+val uploadCrashlyticsMapping =
+    (project.findProperty("uploadCrashlyticsMapping") as String?) != "false" &&
+        System.getenv("UPLOAD_CRASHLYTICS_MAPPING") != "false"
+
 android {
     namespace = "com.aiquiz.ai_quiz_app"
     compileSdk = flutter.compileSdkVersion
@@ -104,19 +108,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Skip mapping upload for local release APKs (can hang without Crashlytics DNS).
-            // Re-enable for Play Store CI if you need deobfuscated crash stacks.
+            // Upload ProGuard/R8 mapping for Crashlytics + Play DEX optimization insights.
+            // Disable with uploadCrashlyticsMapping=false in gradle.properties for offline builds.
             firebaseCrashlytics {
-                mappingFileUploadEnabled = false
+                mappingFileUploadEnabled =
+                    keyPropertiesFile.exists() && uploadCrashlyticsMapping && !allowDebugSigning
             }
         }
-    }
-}
-
-// Hard-disable Crashlytics mapping upload tasks (plugin may still schedule them).
-tasks.configureEach {
-    if (name.startsWith("uploadCrashlyticsMappingFile")) {
-        enabled = false
     }
 }
 

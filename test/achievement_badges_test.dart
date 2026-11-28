@@ -31,8 +31,8 @@ AchievementDef _byId(String id) => kAchievements.firstWhere((a) => a.id == id);
 
 void main() {
   group('kAchievements', () {
-    test('has 8 fixed milestones with unique ids', () {
-      expect(kAchievements.length, 8);
+    test('has 11 fixed milestones with unique ids', () {
+      expect(kAchievements.length, 11);
       final ids = kAchievements.map((a) => a.id).toSet();
       expect(ids.length, kAchievements.length);
     });

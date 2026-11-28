@@ -19,7 +19,8 @@ class GenerationTopBanner extends ConsumerStatefulWidget {
   const GenerationTopBanner({super.key});
 
   @override
-  ConsumerState<GenerationTopBanner> createState() => _GenerationTopBannerState();
+  ConsumerState<GenerationTopBanner> createState() =>
+      _GenerationTopBannerState();
 }
 
 class _GenerationTopBannerState extends ConsumerState<GenerationTopBanner>
@@ -58,11 +59,16 @@ class _GenerationTopBannerState extends ConsumerState<GenerationTopBanner>
                 child: Material(
                   color: Colors.transparent,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
-                      gradient: const LinearGradient(
-                        colors: [AppTheme.purpleStart, AppTheme.purpleEnd],
+                      gradient: LinearGradient(
+                        colors: AppTheme.brandGradient(
+                          Theme.of(context).colorScheme,
+                        ).colors,
                       ),
                       boxShadow: [
                         BoxShadow(

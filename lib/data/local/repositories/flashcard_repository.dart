@@ -42,6 +42,32 @@ class SpacedRepetition {
       repetitions: newRepetitions,
     );
   }
+
+  /// Coarse label for the review screen. Bands sit on the SM-2 ease factor
+  /// (1.3 is the floor, 2.5 is a new card).
+  static String difficultyLabel(double easeFactor) {
+    if (easeFactor < 1.8) return 'Hard';
+    if (easeFactor < 2.3) return 'Medium';
+    return 'Easy';
+  }
+
+  /// Shown after the answer is revealed. The day count is a Good rating,
+  /// so the line matches the button that keeps the current pace.
+  static String scheduleCaption({
+    required double easeFactor,
+    required int intervalDays,
+    required int repetitions,
+  }) {
+    final next = review(
+      easeFactor: easeFactor,
+      intervalDays: intervalDays,
+      repetitions: repetitions,
+      quality: 4,
+    );
+    final days = next.intervalDays;
+    final when = days == 1 ? '1 day' : '$days days';
+    return '${difficultyLabel(easeFactor)}. A Good rating brings this back in $when.';
+  }
 }
 
 class FlashcardRepository {

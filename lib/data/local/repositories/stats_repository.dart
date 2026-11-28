@@ -2,6 +2,7 @@ import 'package:isar_community/isar.dart';
 
 import '../../../core/services/notification_quick_question.dart';
 import '../../../core/services/progression.dart';
+import '../../../core/services/streak_repair.dart';
 import '../isar_service.dart';
 import '../models/daily_stat.dart';
 import '../models/quiz_session.dart';
@@ -23,6 +24,10 @@ class DashboardStats {
     this.freezesBanked = 0,
     this.activeToday = false,
     this.xp = 0,
+    this.streakRepairAvailable = false,
+    this.thisWeekXp = 0,
+    this.weekPlace = 0,
+    this.previousWeekXp = const [],
   });
 
   final int quizzesAttempted;
@@ -46,6 +51,18 @@ class DashboardStats {
 
   /// Total XP from quizzes and quick questions.
   final int xp;
+
+  /// Yesterday can be restored by one question, and this month's repair is unused.
+  final bool streakRepairAvailable;
+
+  /// XP earned since Monday. Zero when there is no recent week to compare.
+  final int thisWeekXp;
+
+  /// 1 to 5 among this week and the previous four. Zero hides the line.
+  final int weekPlace;
+
+  /// XP for the four weeks before this one (index 0 = most recent past week).
+  final List<int> previousWeekXp;
 
   bool get streakAtRisk => currentStreak > 0 && !activeToday;
   LevelState get level => Progression.level(xp);
@@ -105,7 +122,44 @@ class StatsRepository {
     final quickDays = quickLog
         .map((e) => DateTime.tryParse(e['at']?.toString() ?? ''))
         .whereType<DateTime>();
-    final streak = Progression.streak([...completed.map((q) => q.completedAt!), ...quickDays]);
+    final activity = <DateTime>[
+      ...completed.map((q) => q.completedAt!),
+      ...quickDays,
+    ];
+    final repair = await StreakRepairLog.read();
+    final streak = Progression.streak([
+      ...activity,
+      if (repair != null) repair.day,
+    ]);
+    final streakRepairAvailable = StreakRepair.eligible(
+      activity: activity,
+      today: DateTime.now(),
+      lastUsed: repair?.usedAt,
+    );
+    final league = SelfLeague.fromDatedXp([
+      for (final quiz in completed)
+        if (quiz.completedAt != null)
+          (
+            at: quiz.completedAt!,
+            xp: Progression.xp(
+              quizzesCompleted: 1,
+              correctAnswers: quiz.correctCount ?? 0,
+              quickAnswers: 0,
+              quickCorrect: 0,
+            ),
+          ),
+      for (final entry in quickLog)
+        if (DateTime.tryParse(entry['at']?.toString() ?? '') != null)
+          (
+            at: DateTime.parse(entry['at'].toString()),
+            xp: Progression.xp(
+              quizzesCompleted: 0,
+              correctAnswers: 0,
+              quickAnswers: 1,
+              quickCorrect: entry['correct'] == true ? 1 : 0,
+            ),
+          ),
+    ]);
     final xp = Progression.xp(
       quizzesCompleted: completed.length,
       correctAnswers: completed.fold<int>(0, (s, q) => s + (q.correctCount ?? 0)),
@@ -130,6 +184,10 @@ class StatsRepository {
         difficultyDistribution: const {},
         topicBreakdown: const {},
         recentQuizzes: const [],
+        streakRepairAvailable: streakRepairAvailable,
+        thisWeekXp: league.visible ? league.thisWeek : 0,
+        weekPlace: league.visible ? league.place : 0,
+        previousWeekXp: league.visible ? league.previous : const [],
       );
     }
 
@@ -167,6 +225,10 @@ class StatsRepository {
       activityTrend: trend,
       difficultyDistribution: difficultyDistribution,
       topicBreakdown: topicBreakdown,
+      streakRepairAvailable: streakRepairAvailable,
+      thisWeekXp: league.visible ? league.thisWeek : 0,
+      weekPlace: league.visible ? league.place : 0,
+      previousWeekXp: league.visible ? league.previous : const [],
       recentQuizzes: recent,
     );
   }

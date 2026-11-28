@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/locale/app_localizations_ext.dart';
-import '../../../core/theme/app_theme.dart';
 import 'dynamic_app_explainer_sheet.dart';
 
 class DynamicAppPreviewCard extends StatelessWidget {
@@ -24,11 +23,11 @@ class DynamicAppPreviewCard extends StatelessWidget {
         border: Border.all(
           color: isDark
               ? theme.colorScheme.outlineVariant
-              : AppTheme.purpleStart.withValues(alpha: 0.25),
+              : Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
         ),
         color: isDark
             ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.65)
-            : AppTheme.purpleStart.withValues(alpha: 0.06),
+            : Theme.of(context).colorScheme.primary.withValues(alpha: 0.06),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,7 +66,8 @@ class DynamicAppPreviewCard extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: () => showDynamicAppExplainerSheet(context, goalMode: goalMode),
+              onPressed: () =>
+                  showDynamicAppExplainerSheet(context, goalMode: goalMode),
               child: Text(l10n.dynamicAppSeeHow),
             ),
           ),
@@ -77,16 +77,16 @@ class DynamicAppPreviewCard extends StatelessWidget {
   }
 
   String _modeLabel(dynamic l10n, String mode) => switch (mode) {
-        'exam_prep' => l10n.goalModeShortExam,
-        'career' => l10n.goalModeShortCareer,
-        _ => l10n.goalModeShortLearning,
-      };
+    'exam_prep' => l10n.goalModeShortExam,
+    'career' => l10n.goalModeShortCareer,
+    _ => l10n.goalModeShortLearning,
+  };
 
   IconData _modeIcon(String mode) => switch (mode) {
-        'exam_prep' => Icons.emoji_events_outlined,
-        'career' => Icons.work_outline,
-        _ => Icons.auto_stories_outlined,
-      };
+    'exam_prep' => Icons.emoji_events_outlined,
+    'career' => Icons.work_outline_rounded,
+    _ => Icons.auto_stories_outlined,
+  };
 }
 
 class _MiniLayoutPreview extends StatelessWidget {
@@ -103,7 +103,9 @@ class _MiniLayoutPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = highlighted ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant;
+    final color = highlighted
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurfaceVariant;
     return Column(
       children: [
         Container(
@@ -111,7 +113,9 @@ class _MiniLayoutPreview extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: highlighted ? theme.colorScheme.primary : theme.colorScheme.outlineVariant,
+              color: highlighted
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.outlineVariant,
               width: highlighted ? 2 : 1,
             ),
             color: highlighted
@@ -126,7 +130,10 @@ class _MiniLayoutPreview extends StatelessWidget {
               ...List.generate(
                 2,
                 (_) => Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   height: 4,
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.35),
@@ -146,7 +153,9 @@ class _MiniLayoutPreview extends StatelessWidget {
           textAlign: TextAlign.center,
           style: theme.textTheme.labelSmall?.copyWith(
             fontWeight: highlighted ? FontWeight.w700 : FontWeight.w500,
-            color: theme.colorScheme.onSurface.withValues(alpha: highlighted ? 1 : 0.75),
+            color: theme.colorScheme.onSurface.withValues(
+              alpha: highlighted ? 1 : 0.75,
+            ),
           ),
         ),
       ],

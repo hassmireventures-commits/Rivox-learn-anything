@@ -6,12 +6,15 @@ import 'package:go_router/go_router.dart';
 import 'route_path_observer.dart';
 import '../locale/app_localizations_ext.dart';
 import '../services/daily_content_service.dart';
+import '../services/deep_link_handler.dart';
 
 import '../../features/career/presentation/drill_create_screen.dart';
+import '../../features/career/presentation/resume_screener_screen.dart';
+import '../../features/career/presentation/skill_matrix_screen.dart';
+import '../../features/career/presentation/spoken_practice_screen.dart';
+import '../../features/career/presentation/voice_interview_hub_screen.dart';
 import '../../features/settings/presentation/backup_settings_screen.dart';
 import '../../features/chat/presentation/chat_screen.dart';
-import '../../features/career/presentation/voice_interview_hub_screen.dart';
-import '../../features/career/presentation/skill_matrix_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/exam/presentation/mock_create_screen.dart';
 import '../../features/exam/presentation/study_plan_screen.dart';
@@ -30,18 +33,23 @@ import '../../features/quiz/presentation/create_quiz_screen.dart';
 import '../../features/quiz/presentation/quiz_play_screen.dart';
 import '../../features/quiz/presentation/results_screen.dart';
 import '../../features/settings/presentation/providers_screen.dart';
+import '../../features/settings/presentation/settings_hub.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/shell/presentation/app_shell.dart';
+import '../../features/shell/presentation/you_screen.dart';
 import '../../features/legal/presentation/legal_document_screen.dart';
 import '../../features/guidance/presentation/help_center_screen.dart';
 import '../../features/library/presentation/camera_scan_screen.dart';
 import '../../features/library/presentation/my_library_screen.dart';
+import '../../features/notifications/presentation/news_reader_screen.dart';
+import '../../features/notifications/presentation/quick_question_screen.dart';
 import '../../features/support/presentation/support_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorHomeKey = GlobalKey<NavigatorState>(debugLabel: 'home');
+final _shellNavigatorAskKey = GlobalKey<NavigatorState>(debugLabel: 'ask');
 final _shellNavigatorLearnKey = GlobalKey<NavigatorState>(debugLabel: 'learn');
-final _shellNavigatorHistoryKey = GlobalKey<NavigatorState>(debugLabel: 'history');
+final _shellNavigatorYouKey = GlobalKey<NavigatorState>(debugLabel: 'you');
 
 /// Zero-duration cut - used only for /splash and /welcome (no spatial context).
 ///
@@ -49,20 +57,29 @@ final _shellNavigatorHistoryKey = GlobalKey<NavigatorState>(debugLabel: 'history
 /// path) — this is what makes [RoutePathObserver] a reliable, general
 /// "what screen is on top" signal for imperative pushes, which go_router's
 /// own `currentConfiguration.uri` does not reliably update for.
-Page<void> _instantPage({required Widget child, required GoRouterState state, LocalKey? key}) {
+Page<void> _instantPage({
+  required Widget child,
+  required GoRouterState state,
+  LocalKey? key,
+}) {
   return CustomTransitionPage<void>(
     key: key,
     name: state.uri.toString(),
     child: child,
     transitionDuration: Duration.zero,
     reverseTransitionDuration: Duration.zero,
-    transitionsBuilder: (context, animation, secondaryAnimation, child) => child,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+        child,
   );
 }
 
 /// Standard push - delegates to the platform transition defined in AppTheme.
 /// All content routes (quiz, settings, paths, results, …) use this.
-Page<void> _pushPage({required Widget child, required GoRouterState state, LocalKey? key}) {
+Page<void> _pushPage({
+  required Widget child,
+  required GoRouterState state,
+  LocalKey? key,
+}) {
   return MaterialPage<void>(key: key, name: state.uri.toString(), child: child);
 }
 
@@ -80,7 +97,9 @@ class _DeferredAnalyticsObserver extends NavigatorObserver {
   FirebaseAnalyticsObserver? get _observer {
     if (_delegate != null) return _delegate;
     if (Firebase.apps.isEmpty) return null;
-    return _delegate = FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance);
+    return _delegate = FirebaseAnalyticsObserver(
+      analytics: FirebaseAnalytics.instance,
+    );
   }
 
   @override
@@ -103,6 +122,9 @@ class _DeferredAnalyticsObserver extends NavigatorObserver {
 final appRouter = GoRouter(
   initialLocation: '/splash',
   navigatorKey: _rootNavigatorKey,
+  // Fold `learnanything://<route>` (host = first segment) into a plain location,
+  // otherwise the router finds no route and shows "Page not found" (F27).
+  redirect: (context, state) => customSchemeLocation(state.uri),
   observers: [
     // No-op network-wise while Firebase Analytics collection is disabled
     // (default, until the learner opts in via Settings — see
@@ -114,14 +136,19 @@ final appRouter = GoRouter(
   routes: [
     GoRoute(
       path: '/splash',
-      pageBuilder: (context, state) => _instantPage(child: const SplashScreen(), state: state),
+      pageBuilder: (context, state) =>
+          _instantPage(child: const SplashScreen(), state: state),
     ),
     GoRoute(
       path: '/welcome',
-      pageBuilder: (context, state) => _instantPage(child: const WelcomeScreen(), state: state),
+      pageBuilder: (context, state) =>
+          _instantPage(child: const WelcomeScreen(), state: state),
     ),
+    GoRoute(path: '/history', redirect: (context, state) => '/you'),
+    GoRoute(path: '/chat', redirect: (context, state) => '/ask'),
     StatefulShellRoute.indexedStack(
-      builder: (context, state, navigationShell) => AppShell(navigationShell: navigationShell),
+      builder: (context, state, navigationShell) =>
+          AppShell(navigationShell: navigationShell),
       branches: [
         StatefulShellBranch(
           navigatorKey: _shellNavigatorHomeKey,
@@ -133,7 +160,22 @@ final appRouter = GoRouter(
               // stay unnamed so `currentRoutePath` reliably means "nothing
               // pushed on top of a shell tab" regardless of which tab is
               // active or how tabs were switched.
-              pageBuilder: (context, state) => const NoTransitionPage(child: DashboardScreen()),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: DashboardScreen()),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          navigatorKey: _shellNavigatorAskKey,
+          routes: [
+            GoRoute(
+              path: '/ask',
+              pageBuilder: (context, state) {
+                final prompt = state.uri.queryParameters['prompt'];
+                return NoTransitionPage(
+                  child: ChatScreen(initialPrompt: prompt),
+                );
+              },
             ),
           ],
         ),
@@ -142,16 +184,18 @@ final appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/learn',
-              pageBuilder: (context, state) => const NoTransitionPage(child: LearnScreen()),
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: LearnScreen()),
             ),
           ],
         ),
         StatefulShellBranch(
-          navigatorKey: _shellNavigatorHistoryKey,
+          navigatorKey: _shellNavigatorYouKey,
           routes: [
             GoRoute(
-              path: '/history',
-              pageBuilder: (context, state) => const NoTransitionPage(child: HistoryScreen()),
+              path: '/you',
+              pageBuilder: (context, state) =>
+                  const NoTransitionPage(child: YouScreen()),
             ),
           ],
         ),
@@ -159,16 +203,17 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/saved-articles',
-      pageBuilder: (context, state) => _pushPage(
-        child: const SavedArticlesScreen(),
-        state: state,
-      ),
+      pageBuilder: (context, state) =>
+          _pushPage(child: const SavedArticlesScreen(), state: state),
     ),
     GoRoute(
       path: '/flashcards',
       pageBuilder: (context, state) {
         final goal = state.uri.queryParameters['goal'];
-        return _pushPage(child: FlashcardReviewScreen(goalMode: goal), state: state);
+        return _pushPage(
+          child: FlashcardReviewScreen(goalMode: goal),
+          state: state,
+        );
       },
     ),
     GoRoute(
@@ -198,6 +243,16 @@ final appRouter = GoRouter(
       },
     ),
     GoRoute(
+      path: '/news',
+      pageBuilder: (context, state) => _pushPage(
+        child: NewsReaderScreen(
+          url: (state.uri.queryParameters['u'] ?? '').trim(),
+          title: (state.uri.queryParameters['t'] ?? '').trim(),
+        ),
+        state: state,
+      ),
+    ),
+    GoRoute(
       path: '/daily-content',
       pageBuilder: (context, state) {
         final extra = state.extra;
@@ -209,13 +264,17 @@ final appRouter = GoRouter(
           item = extra;
         }
         return _pushPage(
-          child: DailyContentDetailScreen(
-            initialPack: pack,
-            initialItem: item,
-          ),
+          child: DailyContentDetailScreen(initialPack: pack, initialItem: item),
           state: state,
         );
       },
+    ),
+    GoRoute(
+      path: '/quick-question',
+      pageBuilder: (context, state) => _pushPage(
+        child: QuickQuestionScreen(payload: state.uri.queryParameters['p'] ?? ''),
+        state: state,
+      ),
     ),
     GoRoute(
       path: '/paths/:id',
@@ -259,19 +318,49 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/settings',
-      pageBuilder: (context, state) => _pushPage(child: const SettingsScreen(), state: state),
+      pageBuilder: (context, state) =>
+          _pushPage(child: const SettingsScreen(), state: state),
+    ),
+    GoRoute(
+      path: '/settings/study',
+      pageBuilder: (context, state) => _pushPage(
+        child: const SettingsScreen(hub: SettingsHub.study),
+        state: state,
+      ),
+    ),
+    GoRoute(
+      path: '/settings/account',
+      pageBuilder: (context, state) => _pushPage(
+        child: const SettingsScreen(hub: SettingsHub.account),
+        state: state,
+      ),
+    ),
+    GoRoute(
+      path: '/settings/ai',
+      pageBuilder: (context, state) => _pushPage(
+        child: const SettingsScreen(hub: SettingsHub.ai),
+        state: state,
+      ),
     ),
     GoRoute(
       path: '/exam/mock/create',
-      pageBuilder: (context, state) => _pushPage(child: const MockCreateScreen(), state: state),
+      pageBuilder: (context, state) =>
+          _pushPage(child: const MockCreateScreen(), state: state),
     ),
     GoRoute(
       path: '/exam/plan',
-      pageBuilder: (context, state) => _pushPage(child: const StudyPlanScreen(), state: state),
+      pageBuilder: (context, state) =>
+          _pushPage(child: const StudyPlanScreen(), state: state),
     ),
     GoRoute(
       path: '/career/matrix',
-      pageBuilder: (context, state) => _pushPage(child: const SkillMatrixScreen(), state: state),
+      pageBuilder: (context, state) =>
+          _pushPage(child: const SkillMatrixScreen(), state: state),
+    ),
+    GoRoute(
+      path: '/career/resume',
+      pageBuilder: (context, state) =>
+          _pushPage(child: const ResumeScreenerScreen(), state: state),
     ),
     GoRoute(
       path: '/career/voice-interview',
@@ -279,12 +368,19 @@ final appRouter = GoRouter(
           _pushPage(child: const VoiceInterviewHubScreen(), state: state),
     ),
     GoRoute(
+      path: '/career/spoken-practice',
+      pageBuilder: (context, state) =>
+          _pushPage(child: const SpokenPracticeScreen(), state: state),
+    ),
+    GoRoute(
       path: '/career/drill/create',
-      pageBuilder: (context, state) => _pushPage(child: const DrillCreateScreen(), state: state),
+      pageBuilder: (context, state) =>
+          _pushPage(child: const DrillCreateScreen(), state: state),
     ),
     GoRoute(
       path: '/settings/providers',
-      pageBuilder: (context, state) => _pushPage(child: const ProvidersScreen(), state: state),
+      pageBuilder: (context, state) =>
+          _pushPage(child: const ProvidersScreen(), state: state),
     ),
     GoRoute(
       path: '/settings/backup',
@@ -300,36 +396,46 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/help',
-      pageBuilder: (context, state) => _pushPage(child: const HelpCenterScreen(), state: state),
+      pageBuilder: (context, state) =>
+          _pushPage(child: const HelpCenterScreen(), state: state),
     ),
     GoRoute(
       path: '/library',
       pageBuilder: (context, state) {
         final goal = state.uri.queryParameters['goal'];
-        return _pushPage(child: MyLibraryScreen(initialGoalMode: goal), state: state);
+        return _pushPage(
+          child: MyLibraryScreen(initialGoalMode: goal),
+          state: state,
+        );
       },
     ),
     GoRoute(
       path: '/library/scan',
       pageBuilder: (context, state) => _pushPage(
-        child: CameraScanScreen(returnImage: state.uri.queryParameters['photo'] == '1'),
+        child: CameraScanScreen(
+          returnImage: state.uri.queryParameters['photo'] == '1',
+        ),
         state: state,
       ),
     ),
     GoRoute(
       path: '/support',
-      pageBuilder: (context, state) => _pushPage(child: const SupportScreen(), state: state),
+      pageBuilder: (context, state) =>
+          _pushPage(child: const SupportScreen(), state: state),
     ),
     GoRoute(
       path: '/video',
       pageBuilder: (context, state) => _pushPage(
-        child: VideoSearchScreen(topic: (state.uri.queryParameters['q'] ?? '').trim()),
+        child: VideoSearchScreen(
+          topic: (state.uri.queryParameters['q'] ?? '').trim(),
+        ),
         state: state,
       ),
     ),
     GoRoute(
-      path: '/chat',
-      pageBuilder: (context, state) => _pushPage(child: const ChatScreen(), state: state),
+      path: '/history-full',
+      pageBuilder: (context, state) =>
+          _pushPage(child: const HistoryScreen(), state: state),
     ),
   ],
   errorBuilder: (context, state) {

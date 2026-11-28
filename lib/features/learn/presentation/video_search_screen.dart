@@ -81,6 +81,7 @@ class _VideoSearchScreenState extends State<VideoSearchScreen> {
                       onActivate: () => _playing = true,
                       onDeactivate: () => _playing = false,
                       onError: () => setState(() => _failed.add(_hits[_selected].videoId)),
+                      showActionsBelow: false,
                     ),
                     const SizedBox(height: 12),
                     Text(_hits[_selected].title, style: theme.textTheme.titleMedium),
@@ -114,7 +115,7 @@ class _VideoSearchScreenState extends State<VideoSearchScreen> {
                                 height: 54,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) =>
-                                    const SizedBox(width: 96, height: 54, child: Icon(Icons.smart_display)),
+                                    const SizedBox(width: 96, height: 54, child: Icon(Icons.smart_display_rounded)),
                               ),
                             ),
                             title: Text(_hits[i].title, maxLines: 2, overflow: TextOverflow.ellipsis),

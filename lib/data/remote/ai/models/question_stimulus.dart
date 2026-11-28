@@ -39,9 +39,11 @@ class QuestionStimulus {
 
   static QuestionStimulus? fromMap(Map<String, dynamic>? json) {
     if (json == null || json.isEmpty) return null;
-    final kind = (json['kind']?.toString() ?? '').trim().toLowerCase();
+    final kind = _canonicalKind(
+      json['kind']?.toString() ?? json['type']?.toString() ?? '',
+    );
     final title = json['title']?.toString().trim() ?? '';
-    final body = json['body']?.toString().trim() ?? '';
+    final body = _body(json);
     final unit = json['unit']?.toString().trim() ?? '';
 
     switch (kind) {
@@ -72,6 +74,65 @@ class QuestionStimulus {
       default:
         return null;
     }
+  }
+
+  /// Models name the same thing many ways ("code", "reading", "dialogue").
+  /// Map the common aliases instead of silently dropping the box, which is
+  /// what leaves a question saying "read this" with nothing to read.
+  ///
+  /// Separators are removed. The letter s is kept: stripping every s turned
+  /// "passage" into "paage" and "transcript" into "trancript", so the box
+  /// never appeared.
+  static String _canonicalKind(String raw) {
+    final k = raw.trim().toLowerCase().replaceAll(RegExp(r'[\s_-]+'), '');
+    return switch (k) {
+      'passage' ||
+      'passages' ||
+      'text' ||
+      'reading' ||
+      'readingpassage' ||
+      'article' ||
+      'code' ||
+      'snippet' ||
+      'codesnippet' ||
+      'codeblock' ||
+      'excerpt' ||
+      'context' ||
+      'paragraph' =>
+        'passage',
+      'transcript' ||
+      'transcripts' ||
+      'dialogue' ||
+      'dialog' ||
+      'conversation' ||
+      'audio' ||
+      'listening' ||
+      'monologue' =>
+        'transcript',
+      'cue' || 'cues' || 'cuecard' || 'prompt' || 'task' => 'cue',
+      'chart' || 'graph' || 'barchart' => 'chart',
+      'table' => 'table',
+      _ => k,
+    };
+  }
+
+  static String _body(Map<String, dynamic> json) {
+    const keys = [
+      'body',
+      'content',
+      'text',
+      'passage',
+      'code',
+      'excerpt',
+      'transcript',
+      'prompt',
+      'paragraph',
+    ];
+    for (final key in keys) {
+      final value = json[key]?.toString().trim() ?? '';
+      if (value.length >= 8) return value;
+    }
+    return json['body']?.toString().trim() ?? '';
   }
 
   String toJson() => jsonEncode(toMap());

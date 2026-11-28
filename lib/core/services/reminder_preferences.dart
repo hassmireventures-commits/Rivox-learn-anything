@@ -13,9 +13,9 @@ class ReminderTime {
   Map<String, dynamic> toJson() => {'hour': hour, 'minute': minute};
 
   factory ReminderTime.fromJson(Map<String, dynamic> json) => ReminderTime(
-        hour: json['hour'] as int? ?? 19,
-        minute: json['minute'] as int? ?? 0,
-      );
+    hour: json['hour'] as int? ?? 19,
+    minute: json['minute'] as int? ?? 0,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -38,10 +38,15 @@ class ReminderPreferences {
     this.dailyQuizFrequency = 1,
     this.quickQuestionEnabled = true,
     this.quickQuestionHour = 13,
+    this.dailyQuizPushEnabled = true,
+    this.newsEnabled = true,
+    this.newsHour = 9,
+    this.learningFactEnabled = true,
+    this.learningFactHour = 17,
     Set<int>? activeDays,
     Map<int, ReminderTime>? perDayTimes,
-  })  : activeDays = activeDays ?? {1, 2, 3, 4, 5, 6, 7},
-        perDayTimes = perDayTimes ?? {};
+  }) : activeDays = activeDays ?? {1, 2, 3, 4, 5, 6, 7},
+       perDayTimes = perDayTimes ?? {};
 
   final bool dailyReminderEnabled;
 
@@ -73,6 +78,24 @@ class ReminderPreferences {
   /// Hour (24-h) the quick question arrives.
   final int quickQuestionHour;
 
+  /// "Today's quiz is ready" push when the daily quiz has been prepared.
+  /// On by default; Settings > Reminders turns it off.
+  final bool dailyQuizPushEnabled;
+
+  /// One real news line about what the learner studies, at most once a day.
+  /// On by default; Settings > Reminders turns it off.
+  final bool newsEnabled;
+
+  /// Hour (24-h) from which the news line may be sent.
+  final int newsHour;
+
+  /// A short "did you know" line about what the learner studies, once a day.
+  /// Not a reminder. On by default; Settings > Reminders turns it off.
+  final bool learningFactEnabled;
+
+  /// Hour (24-h) the learning fact arrives.
+  final int learningFactHour;
+
   /// How many daily quizzes to offer per day (1-3).
   final int dailyQuizFrequency;
 
@@ -96,6 +119,11 @@ class ReminderPreferences {
     int? dailyQuizFrequency,
     bool? quickQuestionEnabled,
     int? quickQuestionHour,
+    bool? dailyQuizPushEnabled,
+    bool? newsEnabled,
+    int? newsHour,
+    bool? learningFactEnabled,
+    int? learningFactHour,
     Set<int>? activeDays,
     Map<int, ReminderTime>? perDayTimes,
   }) {
@@ -108,31 +136,50 @@ class ReminderPreferences {
       reminderHour: reminderHour ?? this.reminderHour,
       reminderMinute: reminderMinute ?? this.reminderMinute,
       alarmSound: alarmSound ?? this.alarmSound,
-      dailyQuizFrequency: (dailyQuizFrequency ?? this.dailyQuizFrequency).clamp(1, 3),
+      dailyQuizFrequency: (dailyQuizFrequency ?? this.dailyQuizFrequency).clamp(
+        1,
+        3,
+      ),
       quickQuestionEnabled: quickQuestionEnabled ?? this.quickQuestionEnabled,
-      quickQuestionHour: (quickQuestionHour ?? this.quickQuestionHour).clamp(0, 23),
+      quickQuestionHour: (quickQuestionHour ?? this.quickQuestionHour).clamp(
+        0,
+        23,
+      ),
+      dailyQuizPushEnabled: dailyQuizPushEnabled ?? this.dailyQuizPushEnabled,
+      newsEnabled: newsEnabled ?? this.newsEnabled,
+      newsHour: (newsHour ?? this.newsHour).clamp(0, 23),
+      learningFactEnabled: learningFactEnabled ?? this.learningFactEnabled,
+      learningFactHour: (learningFactHour ?? this.learningFactHour).clamp(
+        0,
+        23,
+      ),
       activeDays: activeDays ?? Set.of(this.activeDays),
       perDayTimes: perDayTimes ?? Map.of(this.perDayTimes),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'dailyReminderEnabled': dailyReminderEnabled,
-        'examRemindersEnabled': examRemindersEnabled,
-        'alarmMode': alarmMode,
-        'playSound': playSound,
-        'enableVibration': enableVibration,
-        'reminderHour': reminderHour,
-        'reminderMinute': reminderMinute,
-        'alarmSound': alarmSound,
-        'dailyQuizFrequency': dailyQuizFrequency,
-        'quickQuestionEnabled': quickQuestionEnabled,
-        'quickQuestionHour': quickQuestionHour,
-        'activeDays': activeDays.toList(),
-        'perDayTimes': perDayTimes.map(
-          (k, v) => MapEntry(k.toString(), v.toJson()),
-        ),
-      };
+    'dailyReminderEnabled': dailyReminderEnabled,
+    'examRemindersEnabled': examRemindersEnabled,
+    'alarmMode': alarmMode,
+    'playSound': playSound,
+    'enableVibration': enableVibration,
+    'reminderHour': reminderHour,
+    'reminderMinute': reminderMinute,
+    'alarmSound': alarmSound,
+    'dailyQuizFrequency': dailyQuizFrequency,
+    'quickQuestionEnabled': quickQuestionEnabled,
+    'quickQuestionHour': quickQuestionHour,
+    'dailyQuizPushEnabled': dailyQuizPushEnabled,
+    'newsEnabled': newsEnabled,
+    'newsHour': newsHour,
+    'learningFactEnabled': learningFactEnabled,
+    'learningFactHour': learningFactHour,
+    'activeDays': activeDays.toList(),
+    'perDayTimes': perDayTimes.map(
+      (k, v) => MapEntry(k.toString(), v.toJson()),
+    ),
+  };
 
   factory ReminderPreferences.fromJson(Map<String, dynamic> json) {
     final rawDays = json['activeDays'];
@@ -157,13 +204,22 @@ class ReminderPreferences {
       examRemindersEnabled: json['examRemindersEnabled'] as bool? ?? true,
       alarmMode: alarmMode,
       playSound: json['playSound'] as bool? ?? true,
-      enableVibration: json['enableVibration'] as bool? ?? (alarmMode ? true : false),
+      enableVibration:
+          json['enableVibration'] as bool? ?? (alarmMode ? true : false),
       reminderHour: json['reminderHour'] as int? ?? 19,
       reminderMinute: json['reminderMinute'] as int? ?? 0,
       alarmSound: _normalizeAlarmSound(json['alarmSound'] as String?),
-      dailyQuizFrequency: ((json['dailyQuizFrequency'] as num?)?.toInt() ?? 1).clamp(1, 3),
+      dailyQuizFrequency: ((json['dailyQuizFrequency'] as num?)?.toInt() ?? 1)
+          .clamp(1, 3),
       quickQuestionEnabled: json['quickQuestionEnabled'] as bool? ?? true,
-      quickQuestionHour: ((json['quickQuestionHour'] as num?)?.toInt() ?? 13).clamp(0, 23),
+      quickQuestionHour: ((json['quickQuestionHour'] as num?)?.toInt() ?? 13)
+          .clamp(0, 23),
+      dailyQuizPushEnabled: json['dailyQuizPushEnabled'] as bool? ?? true,
+      newsEnabled: json['newsEnabled'] as bool? ?? true,
+      newsHour: ((json['newsHour'] as num?)?.toInt() ?? 9).clamp(0, 23),
+      learningFactEnabled: json['learningFactEnabled'] as bool? ?? true,
+      learningFactHour: ((json['learningFactHour'] as num?)?.toInt() ?? 17)
+          .clamp(0, 23),
       activeDays: activeDays,
       perDayTimes: perDayTimes,
     );

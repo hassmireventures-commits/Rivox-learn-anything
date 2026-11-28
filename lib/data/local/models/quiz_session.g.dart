@@ -22,139 +22,144 @@ const QuizSessionSchema = CollectionSchema(
       name: r'accuracy',
       type: IsarType.double,
     ),
-    r'attemptNumber': PropertySchema(
+    r'archivedGoalTitle': PropertySchema(
       id: 1,
+      name: r'archivedGoalTitle',
+      type: IsarType.string,
+    ),
+    r'attemptNumber': PropertySchema(
+      id: 2,
       name: r'attemptNumber',
       type: IsarType.long,
     ),
     r'avgWordsPerMinute': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'avgWordsPerMinute',
       type: IsarType.double,
     ),
     r'citationChunkIdsJson': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'citationChunkIdsJson',
       type: IsarType.string,
     ),
     r'completedAt': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'completedAt',
       type: IsarType.dateTime,
     ),
     r'completionTokens': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'completionTokens',
       type: IsarType.long,
     ),
     r'correctCount': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'correctCount',
       type: IsarType.long,
     ),
     r'difficulty': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'difficulty',
       type: IsarType.string,
     ),
     r'examDurationSeconds': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'examDurationSeconds',
       type: IsarType.long,
     ),
     r'generateExplanations': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'generateExplanations',
       type: IsarType.bool,
     ),
     r'language': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'language',
       type: IsarType.string,
     ),
     r'moduleIndex': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'moduleIndex',
       type: IsarType.long,
     ),
     r'passPercent': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'passPercent',
       type: IsarType.long,
     ),
-    r'pathId': PropertySchema(id: 13, name: r'pathId', type: IsarType.string),
+    r'pathId': PropertySchema(id: 14, name: r'pathId', type: IsarType.string),
     r'promptTokens': PropertySchema(
-      id: 14,
+      id: 15,
       name: r'promptTokens',
       type: IsarType.long,
     ),
     r'questionCount': PropertySchema(
-      id: 15,
+      id: 16,
       name: r'questionCount',
       type: IsarType.long,
     ),
     r'questionType': PropertySchema(
-      id: 16,
+      id: 17,
       name: r'questionType',
       type: IsarType.string,
     ),
     r'quizKind': PropertySchema(
-      id: 17,
+      id: 18,
       name: r'quizKind',
       type: IsarType.string,
     ),
     r'randomizeOptions': PropertySchema(
-      id: 18,
+      id: 19,
       name: r'randomizeOptions',
       type: IsarType.bool,
     ),
     r'randomizeQuestions': PropertySchema(
-      id: 19,
+      id: 20,
       name: r'randomizeQuestions',
       type: IsarType.bool,
     ),
-    r'roomId': PropertySchema(id: 20, name: r'roomId', type: IsarType.string),
-    r'score': PropertySchema(id: 21, name: r'score', type: IsarType.long),
+    r'roomId': PropertySchema(id: 21, name: r'roomId', type: IsarType.string),
+    r'score': PropertySchema(id: 22, name: r'score', type: IsarType.long),
     r'scorePercent': PropertySchema(
-      id: 22,
+      id: 23,
       name: r'scorePercent',
       type: IsarType.double,
     ),
-    r'source': PropertySchema(id: 23, name: r'source', type: IsarType.string),
+    r'source': PropertySchema(id: 24, name: r'source', type: IsarType.string),
     r'startedAt': PropertySchema(
-      id: 24,
+      id: 25,
       name: r'startedAt',
       type: IsarType.dateTime,
     ),
     r'syllabusUuid': PropertySchema(
-      id: 25,
+      id: 26,
       name: r'syllabusUuid',
       type: IsarType.string,
     ),
     r'timeTakenSeconds': PropertySchema(
-      id: 26,
+      id: 27,
       name: r'timeTakenSeconds',
       type: IsarType.long,
     ),
     r'timerSeconds': PropertySchema(
-      id: 27,
+      id: 28,
       name: r'timerSeconds',
       type: IsarType.long,
     ),
-    r'topic': PropertySchema(id: 28, name: r'topic', type: IsarType.string),
+    r'topic': PropertySchema(id: 29, name: r'topic', type: IsarType.string),
     r'totalFillerWords': PropertySchema(
-      id: 29,
+      id: 30,
       name: r'totalFillerWords',
       type: IsarType.long,
     ),
     r'unitFilterJson': PropertySchema(
-      id: 30,
+      id: 31,
       name: r'unitFilterJson',
       type: IsarType.string,
     ),
-    r'uuid': PropertySchema(id: 31, name: r'uuid', type: IsarType.string),
+    r'uuid': PropertySchema(id: 32, name: r'uuid', type: IsarType.string),
     r'wrongCount': PropertySchema(
-      id: 32,
+      id: 33,
       name: r'wrongCount',
       type: IsarType.long,
     ),
@@ -261,6 +266,12 @@ int _quizSessionEstimateSize(
 ) {
   var bytesCount = offsets.last;
   {
+    final value = object.archivedGoalTitle;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.citationChunkIdsJson;
     if (value != null) {
       bytesCount += 3 + value.length * 3;
@@ -307,38 +318,39 @@ void _quizSessionSerialize(
   Map<Type, List<int>> allOffsets,
 ) {
   writer.writeDouble(offsets[0], object.accuracy);
-  writer.writeLong(offsets[1], object.attemptNumber);
-  writer.writeDouble(offsets[2], object.avgWordsPerMinute);
-  writer.writeString(offsets[3], object.citationChunkIdsJson);
-  writer.writeDateTime(offsets[4], object.completedAt);
-  writer.writeLong(offsets[5], object.completionTokens);
-  writer.writeLong(offsets[6], object.correctCount);
-  writer.writeString(offsets[7], object.difficulty);
-  writer.writeLong(offsets[8], object.examDurationSeconds);
-  writer.writeBool(offsets[9], object.generateExplanations);
-  writer.writeString(offsets[10], object.language);
-  writer.writeLong(offsets[11], object.moduleIndex);
-  writer.writeLong(offsets[12], object.passPercent);
-  writer.writeString(offsets[13], object.pathId);
-  writer.writeLong(offsets[14], object.promptTokens);
-  writer.writeLong(offsets[15], object.questionCount);
-  writer.writeString(offsets[16], object.questionType);
-  writer.writeString(offsets[17], object.quizKind);
-  writer.writeBool(offsets[18], object.randomizeOptions);
-  writer.writeBool(offsets[19], object.randomizeQuestions);
-  writer.writeString(offsets[20], object.roomId);
-  writer.writeLong(offsets[21], object.score);
-  writer.writeDouble(offsets[22], object.scorePercent);
-  writer.writeString(offsets[23], object.source);
-  writer.writeDateTime(offsets[24], object.startedAt);
-  writer.writeString(offsets[25], object.syllabusUuid);
-  writer.writeLong(offsets[26], object.timeTakenSeconds);
-  writer.writeLong(offsets[27], object.timerSeconds);
-  writer.writeString(offsets[28], object.topic);
-  writer.writeLong(offsets[29], object.totalFillerWords);
-  writer.writeString(offsets[30], object.unitFilterJson);
-  writer.writeString(offsets[31], object.uuid);
-  writer.writeLong(offsets[32], object.wrongCount);
+  writer.writeString(offsets[1], object.archivedGoalTitle);
+  writer.writeLong(offsets[2], object.attemptNumber);
+  writer.writeDouble(offsets[3], object.avgWordsPerMinute);
+  writer.writeString(offsets[4], object.citationChunkIdsJson);
+  writer.writeDateTime(offsets[5], object.completedAt);
+  writer.writeLong(offsets[6], object.completionTokens);
+  writer.writeLong(offsets[7], object.correctCount);
+  writer.writeString(offsets[8], object.difficulty);
+  writer.writeLong(offsets[9], object.examDurationSeconds);
+  writer.writeBool(offsets[10], object.generateExplanations);
+  writer.writeString(offsets[11], object.language);
+  writer.writeLong(offsets[12], object.moduleIndex);
+  writer.writeLong(offsets[13], object.passPercent);
+  writer.writeString(offsets[14], object.pathId);
+  writer.writeLong(offsets[15], object.promptTokens);
+  writer.writeLong(offsets[16], object.questionCount);
+  writer.writeString(offsets[17], object.questionType);
+  writer.writeString(offsets[18], object.quizKind);
+  writer.writeBool(offsets[19], object.randomizeOptions);
+  writer.writeBool(offsets[20], object.randomizeQuestions);
+  writer.writeString(offsets[21], object.roomId);
+  writer.writeLong(offsets[22], object.score);
+  writer.writeDouble(offsets[23], object.scorePercent);
+  writer.writeString(offsets[24], object.source);
+  writer.writeDateTime(offsets[25], object.startedAt);
+  writer.writeString(offsets[26], object.syllabusUuid);
+  writer.writeLong(offsets[27], object.timeTakenSeconds);
+  writer.writeLong(offsets[28], object.timerSeconds);
+  writer.writeString(offsets[29], object.topic);
+  writer.writeLong(offsets[30], object.totalFillerWords);
+  writer.writeString(offsets[31], object.unitFilterJson);
+  writer.writeString(offsets[32], object.uuid);
+  writer.writeLong(offsets[33], object.wrongCount);
 }
 
 QuizSession _quizSessionDeserialize(
@@ -349,39 +361,40 @@ QuizSession _quizSessionDeserialize(
 ) {
   final object = QuizSession();
   object.accuracy = reader.readDoubleOrNull(offsets[0]);
-  object.attemptNumber = reader.readLongOrNull(offsets[1]);
-  object.avgWordsPerMinute = reader.readDoubleOrNull(offsets[2]);
-  object.citationChunkIdsJson = reader.readStringOrNull(offsets[3]);
-  object.completedAt = reader.readDateTimeOrNull(offsets[4]);
-  object.completionTokens = reader.readLongOrNull(offsets[5]);
-  object.correctCount = reader.readLongOrNull(offsets[6]);
-  object.difficulty = reader.readString(offsets[7]);
-  object.examDurationSeconds = reader.readLongOrNull(offsets[8]);
-  object.generateExplanations = reader.readBool(offsets[9]);
+  object.archivedGoalTitle = reader.readStringOrNull(offsets[1]);
+  object.attemptNumber = reader.readLongOrNull(offsets[2]);
+  object.avgWordsPerMinute = reader.readDoubleOrNull(offsets[3]);
+  object.citationChunkIdsJson = reader.readStringOrNull(offsets[4]);
+  object.completedAt = reader.readDateTimeOrNull(offsets[5]);
+  object.completionTokens = reader.readLongOrNull(offsets[6]);
+  object.correctCount = reader.readLongOrNull(offsets[7]);
+  object.difficulty = reader.readString(offsets[8]);
+  object.examDurationSeconds = reader.readLongOrNull(offsets[9]);
+  object.generateExplanations = reader.readBool(offsets[10]);
   object.id = id;
-  object.language = reader.readString(offsets[10]);
-  object.moduleIndex = reader.readLongOrNull(offsets[11]);
-  object.passPercent = reader.readLongOrNull(offsets[12]);
-  object.pathId = reader.readStringOrNull(offsets[13]);
-  object.promptTokens = reader.readLongOrNull(offsets[14]);
-  object.questionCount = reader.readLong(offsets[15]);
-  object.questionType = reader.readString(offsets[16]);
-  object.quizKind = reader.readString(offsets[17]);
-  object.randomizeOptions = reader.readBool(offsets[18]);
-  object.randomizeQuestions = reader.readBool(offsets[19]);
-  object.roomId = reader.readStringOrNull(offsets[20]);
-  object.score = reader.readLongOrNull(offsets[21]);
-  object.scorePercent = reader.readDoubleOrNull(offsets[22]);
-  object.source = reader.readString(offsets[23]);
-  object.startedAt = reader.readDateTime(offsets[24]);
-  object.syllabusUuid = reader.readStringOrNull(offsets[25]);
-  object.timeTakenSeconds = reader.readLongOrNull(offsets[26]);
-  object.timerSeconds = reader.readLongOrNull(offsets[27]);
-  object.topic = reader.readString(offsets[28]);
-  object.totalFillerWords = reader.readLongOrNull(offsets[29]);
-  object.unitFilterJson = reader.readStringOrNull(offsets[30]);
-  object.uuid = reader.readString(offsets[31]);
-  object.wrongCount = reader.readLongOrNull(offsets[32]);
+  object.language = reader.readString(offsets[11]);
+  object.moduleIndex = reader.readLongOrNull(offsets[12]);
+  object.passPercent = reader.readLongOrNull(offsets[13]);
+  object.pathId = reader.readStringOrNull(offsets[14]);
+  object.promptTokens = reader.readLongOrNull(offsets[15]);
+  object.questionCount = reader.readLong(offsets[16]);
+  object.questionType = reader.readString(offsets[17]);
+  object.quizKind = reader.readString(offsets[18]);
+  object.randomizeOptions = reader.readBool(offsets[19]);
+  object.randomizeQuestions = reader.readBool(offsets[20]);
+  object.roomId = reader.readStringOrNull(offsets[21]);
+  object.score = reader.readLongOrNull(offsets[22]);
+  object.scorePercent = reader.readDoubleOrNull(offsets[23]);
+  object.source = reader.readString(offsets[24]);
+  object.startedAt = reader.readDateTime(offsets[25]);
+  object.syllabusUuid = reader.readStringOrNull(offsets[26]);
+  object.timeTakenSeconds = reader.readLongOrNull(offsets[27]);
+  object.timerSeconds = reader.readLongOrNull(offsets[28]);
+  object.topic = reader.readString(offsets[29]);
+  object.totalFillerWords = reader.readLongOrNull(offsets[30]);
+  object.unitFilterJson = reader.readStringOrNull(offsets[31]);
+  object.uuid = reader.readString(offsets[32]);
+  object.wrongCount = reader.readLongOrNull(offsets[33]);
   return object;
 }
 
@@ -395,68 +408,70 @@ P _quizSessionDeserializeProp<P>(
     case 0:
       return (reader.readDoubleOrNull(offset)) as P;
     case 1:
-      return (reader.readLongOrNull(offset)) as P;
-    case 2:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 3:
       return (reader.readStringOrNull(offset)) as P;
-    case 4:
-      return (reader.readDateTimeOrNull(offset)) as P;
-    case 5:
+    case 2:
       return (reader.readLongOrNull(offset)) as P;
+    case 3:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 4:
+      return (reader.readStringOrNull(offset)) as P;
+    case 5:
+      return (reader.readDateTimeOrNull(offset)) as P;
     case 6:
       return (reader.readLongOrNull(offset)) as P;
     case 7:
-      return (reader.readString(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 8:
-      return (reader.readLongOrNull(offset)) as P;
-    case 9:
-      return (reader.readBool(offset)) as P;
-    case 10:
       return (reader.readString(offset)) as P;
-    case 11:
+    case 9:
       return (reader.readLongOrNull(offset)) as P;
+    case 10:
+      return (reader.readBool(offset)) as P;
+    case 11:
+      return (reader.readString(offset)) as P;
     case 12:
       return (reader.readLongOrNull(offset)) as P;
     case 13:
-      return (reader.readStringOrNull(offset)) as P;
-    case 14:
       return (reader.readLongOrNull(offset)) as P;
+    case 14:
+      return (reader.readStringOrNull(offset)) as P;
     case 15:
-      return (reader.readLong(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 16:
-      return (reader.readString(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 17:
       return (reader.readString(offset)) as P;
     case 18:
-      return (reader.readBool(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 19:
       return (reader.readBool(offset)) as P;
     case 20:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 21:
-      return (reader.readLongOrNull(offset)) as P;
-    case 22:
-      return (reader.readDoubleOrNull(offset)) as P;
-    case 23:
-      return (reader.readString(offset)) as P;
-    case 24:
-      return (reader.readDateTime(offset)) as P;
-    case 25:
       return (reader.readStringOrNull(offset)) as P;
-    case 26:
+    case 22:
       return (reader.readLongOrNull(offset)) as P;
+    case 23:
+      return (reader.readDoubleOrNull(offset)) as P;
+    case 24:
+      return (reader.readString(offset)) as P;
+    case 25:
+      return (reader.readDateTime(offset)) as P;
+    case 26:
+      return (reader.readStringOrNull(offset)) as P;
     case 27:
       return (reader.readLongOrNull(offset)) as P;
     case 28:
-      return (reader.readString(offset)) as P;
-    case 29:
       return (reader.readLongOrNull(offset)) as P;
-    case 30:
-      return (reader.readStringOrNull(offset)) as P;
-    case 31:
+    case 29:
       return (reader.readString(offset)) as P;
+    case 30:
+      return (reader.readLongOrNull(offset)) as P;
+    case 31:
+      return (reader.readStringOrNull(offset)) as P;
     case 32:
+      return (reader.readString(offset)) as P;
+    case 33:
       return (reader.readLongOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1172,6 +1187,165 @@ extension QuizSessionQueryFilter
 
           epsilon: epsilon,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterFilterCondition>
+  archivedGoalTitleIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'archivedGoalTitle'),
+      );
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterFilterCondition>
+  archivedGoalTitleIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'archivedGoalTitle'),
+      );
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterFilterCondition>
+  archivedGoalTitleEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'archivedGoalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterFilterCondition>
+  archivedGoalTitleGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'archivedGoalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterFilterCondition>
+  archivedGoalTitleLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'archivedGoalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterFilterCondition>
+  archivedGoalTitleBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'archivedGoalTitle',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterFilterCondition>
+  archivedGoalTitleStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'archivedGoalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterFilterCondition>
+  archivedGoalTitleEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'archivedGoalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterFilterCondition>
+  archivedGoalTitleContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'archivedGoalTitle',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterFilterCondition>
+  archivedGoalTitleMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'archivedGoalTitle',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterFilterCondition>
+  archivedGoalTitleIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'archivedGoalTitle', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterFilterCondition>
+  archivedGoalTitleIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'archivedGoalTitle', value: ''),
       );
     });
   }
@@ -4352,6 +4526,20 @@ extension QuizSessionQuerySortBy
     });
   }
 
+  QueryBuilder<QuizSession, QuizSession, QAfterSortBy>
+  sortByArchivedGoalTitle() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivedGoalTitle', Sort.asc);
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterSortBy>
+  sortByArchivedGoalTitleDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivedGoalTitle', Sort.desc);
+    });
+  }
+
   QueryBuilder<QuizSession, QuizSession, QAfterSortBy> sortByAttemptNumber() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'attemptNumber', Sort.asc);
@@ -4775,6 +4963,20 @@ extension QuizSessionQuerySortThenBy
   QueryBuilder<QuizSession, QuizSession, QAfterSortBy> thenByAccuracyDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'accuracy', Sort.desc);
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterSortBy>
+  thenByArchivedGoalTitle() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivedGoalTitle', Sort.asc);
+    });
+  }
+
+  QueryBuilder<QuizSession, QuizSession, QAfterSortBy>
+  thenByArchivedGoalTitleDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'archivedGoalTitle', Sort.desc);
     });
   }
 
@@ -5210,6 +5412,16 @@ extension QuizSessionQueryWhereDistinct
     });
   }
 
+  QueryBuilder<QuizSession, QuizSession, QDistinct>
+  distinctByArchivedGoalTitle({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(
+        r'archivedGoalTitle',
+        caseSensitive: caseSensitive,
+      );
+    });
+  }
+
   QueryBuilder<QuizSession, QuizSession, QDistinct> distinctByAttemptNumber() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'attemptNumber');
@@ -5451,6 +5663,13 @@ extension QuizSessionQueryProperty
   QueryBuilder<QuizSession, double?, QQueryOperations> accuracyProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'accuracy');
+    });
+  }
+
+  QueryBuilder<QuizSession, String?, QQueryOperations>
+  archivedGoalTitleProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'archivedGoalTitle');
     });
   }
 

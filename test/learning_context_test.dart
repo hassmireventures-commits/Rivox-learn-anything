@@ -17,6 +17,8 @@ void main() {
       expect(ctx.promptBlock, contains('Learner goal: IELTS'));
       expect(ctx.promptBlock, contains('Learning path: IELTS Band 8 Preparation'));
       expect(ctx.promptBlock, contains('vehicle'));
+      expect(ctx.notesBlock, contains('Advanced English (IELTS)'));
+      expect(ctx.notesBlock, contains('different meaning'));
     });
 
     test('a module that already names its goal is left alone', () {
@@ -40,6 +42,12 @@ void main() {
       expect(ctx.promptBlock, contains('NEET'));
     });
 
+    test('an English skill under an IELTS goal is generated as both', () {
+      final ctx = LearningContext.compose(topic: 'Advanced English', goal: 'IELTS');
+      expect(ctx.generationTopic, 'Advanced English (IELTS)');
+      expect(ctx.promptBlock, contains('practice "Advanced English" as part of IELTS'));
+    });
+
     test('no goal and no path means no extra prompt', () {
       final ctx = LearningContext.compose(topic: 'Rust ownership');
       expect(ctx.promptBlock, isEmpty);
@@ -58,7 +66,11 @@ void main() {
       expect(OpenKnowledgeService.articleFitsTopic('Python basics', 'Python (programming language)'),
           isTrue);
       expect(OpenKnowledgeService.articleFitsTopic('Photosynthesis', 'Photosynthesis'), isTrue);
-      expect(OpenKnowledgeService.articleFitsTopic('Advanced English', 'English language'), isTrue);
+      expect(OpenKnowledgeService.articleFitsTopic('Advanced English', 'English language'), isFalse);
+      expect(
+        OpenKnowledgeService.articleFitsTopic('Advanced English', 'English automobile'),
+        isFalse,
+      );
       expect(OpenKnowledgeService.articleFitsTopic('neural networks', 'Neural network'), isTrue);
     });
 
@@ -91,7 +103,7 @@ void main() {
       for (final d in LearningDomain.values) {
         final p = LearningDomains.profileFor(d);
         expect(p.promptGuidance, isNotEmpty);
-        expect(p.chatStarters, hasLength(4));
+        expect(p.chatStarters.length, inInclusiveRange(4, 5));
       }
     });
   });

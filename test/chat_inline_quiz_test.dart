@@ -138,6 +138,16 @@ void main() {
   });
 
   group('ChatService.parseReplyWithAction, inline quiz and suggestions', () {
+    test('a bare questions object becomes a quiz card and a lead-in', () {
+      const raw =
+          '{"questions":[{"question":"What is Scrum?","options":["A framework","A database"],"answerIndex":0,"explanation":"Scrum is a framework."}]}';
+      final result = ChatService.parseReplyWithAction(raw);
+      expect(result.inlineQuiz, isNotNull);
+      expect(result.inlineQuiz!.questions, hasLength(1));
+      expect(result.reply, 'Here is 1 question.');
+      expect(result.reply.contains('{'), isFalse);
+    });
+
     test('inlineQuiz action decodes the quiz and suggestions', () {
       final raw = jsonEncode({
         'reply': 'Here are 2 quick questions.',

@@ -1,3 +1,5 @@
+import 'language_exam_resources.dart';
+
 /// Ties a generation topic to the learner's goal and, for a module quiz, to
 /// the path it belongs to, BEFORE anything is generated or looked up.
 ///
@@ -55,10 +57,18 @@ class LearningContext {
     final cleanPath = _stripPathPrefix(pathTitle ?? '');
 
     var generationTopic = cleanTopic;
-    if (isModule && cleanTopic.isNotEmpty) {
-      final anchor = cleanGoal.isNotEmpty ? cleanGoal : cleanPath;
-      if (anchor.isNotEmpty && !mentions(cleanTopic, anchor)) {
-        generationTopic = '$cleanTopic ($anchor)';
+    if (cleanTopic.isNotEmpty) {
+      final moduleAnchor = cleanGoal.isNotEmpty ? cleanGoal : cleanPath;
+      final attachGoal = isModule
+          ? moduleAnchor
+          : (cleanGoal.isNotEmpty &&
+                  LanguageExamResources.matches(cleanGoal) &&
+                  LanguageExamResources.isLanguageSkillTopic(cleanTopic) &&
+                  !LanguageExamResources.isUnrelatedSubject(cleanTopic)
+              ? cleanGoal
+              : '');
+      if (attachGoal.isNotEmpty && !mentions(cleanTopic, attachGoal)) {
+        generationTopic = '$cleanTopic ($attachGoal)';
       }
     }
     return LearningContext(
@@ -101,9 +111,10 @@ class LearningContext {
         '"$topic" is a module of the path above. Every question must test '
         '"$topic" as a step toward $scope, at the level that goal needs.',
       );
-    } else {
+    } else if (goal.isNotEmpty) {
       buffer.writeln(
-        'If "$topic" has more than one meaning, use the one that fits $scope.',
+        'Every question must practice "$topic" as part of $goal. '
+        'The title names the skill and the level inside that goal.',
       );
     }
     buffer.writeln(
@@ -112,5 +123,12 @@ class LearningContext {
       'material that is about a different sense of the words must be ignored.',
     );
     return buffer.toString();
+  }
+
+  /// Notes and resource lookup. Empty when the module title needs no anchor.
+  String get notesBlock {
+    if (promptBlock.isEmpty) return '';
+    return '$promptBlock\nThe notes and any looked-up video or article are about '
+        '"$generationTopic". Do not use a different meaning of "$topic".\n';
   }
 }

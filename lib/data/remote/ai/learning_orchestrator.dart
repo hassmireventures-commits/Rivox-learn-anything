@@ -6,12 +6,17 @@ import 'package:isar_community/isar.dart';
 import '../../../core/constants/quiz_kind.dart';
 import '../../../core/ai_platform/ai_consent_gate.dart';
 import '../../../core/ai_platform/ai_request_pipeline.dart';
+import '../../../core/ai_platform/rag_context_builder.dart';
 import '../../../core/error/app_exception.dart';
 import '../../../core/network/network_service.dart';
 import '../../../core/services/built_in_ai_config.dart';
 import '../../../core/services/built_in_ai_quota.dart';
 import '../../../core/services/goal_topic_resolver.dart';
 import '../../../core/personalization/learning_domain.dart';
+import '../../../core/services/language_exam_resources.dart';
+import '../../../core/services/question_dedupe.dart';
+import '../../../core/knowledge_graph/learner_knowledge_graph_service.dart';
+import '../../../core/knowledge_graph/learner_knowledge_snapshot.dart';
 import '../../../core/services/learning_context.dart';
 import '../../local/models/learner_profile.dart';
 import '../../../core/services/skill_articles.dart';
@@ -64,6 +69,7 @@ class LearningOrchestrator {
     required this.healthMonitor,
     required this.llmManager,
     this.llmTelemetry,
+    this.knowledgeGraphService,
   });
 
   final IsarService isarService;
@@ -80,6 +86,7 @@ class LearningOrchestrator {
   final HealthMonitor healthMonitor;
   final LlmManager llmManager;
   final LlmTelemetryRecorder? llmTelemetry;
+  final LearnerKnowledgeGraphService? knowledgeGraphService;
 
   Isar get _db => isarService.db;
 
@@ -110,7 +117,24 @@ class LearningOrchestrator {
   Future<OrchestratorDecision> decideNext() async {
     await recommendationEngine.refreshRecommendations();
     final recs = await learnerRepository.activeRecommendations();
-    if (recs.isEmpty) {
+    final activePath = await learnerRepository.primaryActivePath();
+    const studyKinds = {'remedial', 'next_topic', 'path', 'nudge', 'mock', 'interview'};
+    final study = recs.where((r) {
+      if (r.kind == 'layout' || !studyKinds.contains(r.kind)) return false;
+      if (r.kind == 'path' || r.kind == 'nudge') return true;
+      final topic = (r.topic ?? '').trim();
+      return topic.isNotEmpty && topic.toLowerCase() != 'practice';
+    }).toList()
+      ..sort((a, b) => b.score.compareTo(a.score));
+    if (study.isEmpty) {
+      if (activePath != null) {
+        return OrchestratorDecision(
+          action: LearningAction.openPathModule,
+          reason: 'Continue the module you are on',
+          pathId: activePath.uuid,
+          moduleIndex: activePath.currentIndex,
+        );
+      }
       return const OrchestratorDecision(
         action: LearningAction.generateQuiz,
         reason: 'Start a fresh learning session',
@@ -118,9 +142,8 @@ class LearningOrchestrator {
       );
     }
 
-    final top = recs.first;
+    final top = study.first;
     await learnerRepository.markRecommendationShown(top.uuid);
-    final activePath = await learnerRepository.primaryActivePath();
 
     return switch (top.kind) {
       'break' => OrchestratorDecision(
@@ -145,6 +168,12 @@ class LearningOrchestrator {
           action: LearningAction.suggestPath,
           reason: top.reason,
           topic: top.topic,
+        ),
+      'next_topic' => OrchestratorDecision(
+          action: LearningAction.generateQuiz,
+          reason: top.reason,
+          topic: top.topic,
+          questionCount: 5,
         ),
       'nudge' => activePath != null
           ? OrchestratorDecision(
@@ -216,14 +245,21 @@ class LearningOrchestrator {
       throw TopicNotAllowedException(firewallResult.reason ?? 'Topic not allowed.');
     }
 
-    final topicResolution = await _resolveTopicForGeneration(firewallResult.sanitized);
+    final topicResolutionFuture = _resolveTopicForGeneration(firewallResult.sanitized);
+    final enabledSourcesFuture =
+        knowledgeRepository.enabledSourceUuids(profile.goalMode);
+    final sourceTypesFuture =
+        knowledgeRepository.enabledSourceTypes(profile.goalMode);
+    final openKnowledgeFuture = OpenKnowledgeService()
+        .gatherPromptContext(firewallResult.sanitized)
+        .timeout(const Duration(seconds: 6), onTimeout: () => '');
+    final topicResolution = await topicResolutionFuture;
     final effectiveFocus = topicResolution.topic;
-
-    final enabledSources = await knowledgeRepository.enabledSourceUuids(profile.goalMode);
-    final sourceTypes = await knowledgeRepository.enabledSourceTypes(profile.goalMode);
+    final enabledSources = await enabledSourcesFuture;
+    final sourceTypes = await sourceTypesFuture;
     final pathMode = generationMode ??
         (enabledSources.isNotEmpty ? 'grounded' : null);
-    final rag = await aiPipeline.buildRag(
+    final ragFuture = aiPipeline.buildRag(
       AiRequestContext(
         task: 'path',
         providerKey: 'pending',
@@ -234,6 +270,19 @@ class LearningOrchestrator {
         generationMode: pathMode,
       ),
     );
+    final graphFuture = knowledgeGraphService?.build(focusTopic: effectiveFocus) ??
+        Future<LearnerKnowledgeSnapshot?>.value(null);
+    final pathContext = await Future.wait<Object?>([
+      ragFuture,
+      openKnowledgeFuture.catchError((_) => ''),
+      graphFuture,
+    ]);
+    final rag = pathContext[0]! as RagContext;
+    final openKnowledgeBlock = pathContext[1]! as String;
+    final graphSnapshot = pathContext[2] as LearnerKnowledgeSnapshot?;
+    final knowledgeGraphBlock = graphSnapshot != null
+        ? knowledgeGraphService!.promptBlock(graphSnapshot, task: 'path')
+        : '';
 
     await aiPipeline.ensureTokenBudget();
     final resolved = await llmManager.resolve();
@@ -241,18 +290,26 @@ class LearningOrchestrator {
     final settings = await profileRepository.getSettings();
     final languageName = aiLanguageName(settings.language);
 
+    final pathWeakFromGraph = graphSnapshot?.weakTopicLabels(limit: 5) ?? const <String>[];
+    final mergedWeak = {
+      ...onGoalWeak,
+      ...pathWeakFromGraph,
+    }.toList();
+
     final prompt = PathPromptBuilder.build(
       goals: goals,
-      weakTopics: onGoalWeak,
+      weakTopics: mergedWeak,
       skillLevel: profile.skillLevel,
       dailyMinutes: profile.dailyMinutesGoal ?? 15,
       focus: effectiveFocus,
       language: languageName,
       moduleCount: moduleCount,
       ragContextBlock: rag.promptBlock,
+      knowledgeGraphBlock: knowledgeGraphBlock,
       topicResolutionBlock: [
         _domainGuidance([profile.goalContext, ...goals, effectiveFocus]),
         topicResolution.resolutionBlock,
+        openKnowledgeBlock,
       ].where((s) => s.isNotEmpty).join('\n'),
     );
 
@@ -298,7 +355,13 @@ class LearningOrchestrator {
         completionTokens: usage?.completionTokens ?? 0,
       );
       for (final step in generated.steps) {
-        await vectorStore.upsertTopic(step.title);
+        final lookup = LearningContext.compose(
+          topic: step.title,
+          goal: effectiveFocus,
+          pathTitle: generated.title,
+          isModule: true,
+        ).generationTopic;
+        await vectorStore.upsertTopic(lookup);
       }
       await telemetry.emit('path_created', {'uuid': path.uuid, 'focus': effectiveFocus, 'source': 'ai'});
       return path.uuid;
@@ -356,6 +419,11 @@ class LearningOrchestrator {
     String? interviewPersona,
     bool voiceInterviewOnly = false,
     List<String>? syllabusUnitTitles,
+    String? groundingText,
+
+    /// Question texts already asked recently; the model is told not to repeat
+    /// or rephrase them.
+    List<String>? avoidQuestions,
   }) async {
     try {
       await NetworkService.instance.ensureConnected();
@@ -402,9 +470,10 @@ class LearningOrchestrator {
     // Kicked off alongside the library RAG lookup (not after it) so this
     // never adds net latency; a slow/unreachable open-knowledge API degrades
     // to no extra context instead of stalling generation.
+    final examName = _languageExamName(profile, learningContext);
     final languageExamQuiz = LanguageExamPrompt.appliesTo(
       topic: effectiveTopic,
-      examName: profile.goalContext,
+      examName: examName,
     );
     // Encyclopedia pages describe the brand. They pull items toward
     // "what does this stand for" and add a network wait. Skip them for
@@ -415,7 +484,7 @@ class LearningOrchestrator {
         : OpenKnowledgeService()
             .gatherPromptContext(effectiveTopic)
             .timeout(const Duration(seconds: 6), onTimeout: () => '');
-    final rag = await aiPipeline.buildRag(
+    final ragFuture = aiPipeline.buildRag(
       AiRequestContext(
         task: 'quiz',
         providerKey: 'pending',
@@ -426,16 +495,44 @@ class LearningOrchestrator {
         generationMode: effectiveMode,
       ),
     );
-    final openKnowledgeBlock = await openKnowledgeFuture.catchError((_) => '');
+    final graphFuture = knowledgeGraphService?.build(
+          focusTopic: effectiveTopic,
+          pathId: pathId,
+        ) ??
+        Future<LearnerKnowledgeSnapshot?>.value(null);
+    final results = await Future.wait<Object?>([
+      ragFuture,
+      openKnowledgeFuture.catchError((_) => ''),
+      graphFuture,
+    ]);
+    final rag = results[0]! as RagContext;
+    final openKnowledgeBlock = results[1]! as String;
+    final graphSnapshot = results[2] as LearnerKnowledgeSnapshot?;
+    final graphBlock = graphSnapshot != null
+        ? knowledgeGraphService!.promptBlock(graphSnapshot, task: 'quiz')
+        : '';
     // Most quizzes have no uploaded library content, so ragContextBlock is
     // usually empty and the model free-recalls with no grounding at all,
     // which is what let a factually wrong "correct" answer through (reported
     // hallucination). Real, verified public-source snippets (Wikipedia and
     // friends, see OpenKnowledgeService) give it something to check itself
     // against even when the learner never uploaded anything.
-    final combinedRagBlock = [rag.promptBlock, openKnowledgeBlock]
-        .where((s) => s.isNotEmpty)
-        .join('\n\n');
+    final extra = groundingText?.trim() ?? '';
+    final clipped = extra.length > 6000 ? extra.substring(0, 6000) : extra;
+    final avoid = (avoidQuestions ?? const <String>[])
+        .map((q) => q.trim())
+        .where((q) => q.isNotEmpty)
+        .take(30)
+        .toList();
+    final combinedRagBlock = [
+      if (avoid.isNotEmpty)
+        'ALREADY ASKED RECENTLY (write different questions: do not repeat, reword or test the same fact):\n- ${avoid.join('\n- ')}',
+      if (clipped.isNotEmpty)
+        'LEARNER SOURCE (every question must be answerable from this, and must correct any problem it names):\n$clipped',
+      rag.promptBlock,
+      openKnowledgeBlock,
+      graphBlock,
+    ].where((s) => s.isNotEmpty).join('\n\n');
 
     final strategy = await _pickStrategy();
     final resolved = await llmManager.resolve();
@@ -485,6 +582,26 @@ class LearningOrchestrator {
         );
       }
     }
+    if (pattern != null && graphSnapshot != null) {
+      final weakSubs = graphSnapshot.weakTopicLabels(limit: 4);
+      if (weakSubs.isNotEmpty) {
+        pattern = LearningPatternContext(
+          moduleTitle: pattern.moduleTitle,
+          pathPosition: pattern.pathPosition,
+          pathLength: pattern.pathLength,
+          priorAccuracy: pattern.priorAccuracy,
+          weakSubtopics: weakSubs,
+        );
+      }
+    } else if (pattern == null && graphSnapshot != null) {
+      final weakSubs = graphSnapshot.weakTopicLabels(limit: 4);
+      if (weakSubs.isNotEmpty) {
+        pattern = LearningPatternContext(
+          moduleTitle: effectiveTopic,
+          weakSubtopics: weakSubs,
+        );
+      }
+    }
 
     final request = QuizGenerationRequest(
       topic: effectiveTopic,
@@ -505,7 +622,7 @@ class LearningOrchestrator {
       voiceInterviewOnly: voiceInterviewOnly,
       goalMode: profile.goalMode,
       examType: profile.examType,
-      examName: profile.goalContext.isNotEmpty ? profile.goalContext : null,
+      examName: examName,
       syllabusUnitTitles: syllabusUnitTitles ?? const [],
       topicResolutionBlock: contextBlock,
     );
@@ -528,7 +645,15 @@ class LearningOrchestrator {
           resilient.skipPrimary = true;
         }
       }
-      final generated = await resilient.generateQuiz(request);
+      var generated = await resilient.generateQuiz(request);
+      if (avoid.isNotEmpty) {
+        generated = await _withoutRepeats(
+          generated,
+          avoid: avoid,
+          request: request,
+          resilient: resilient,
+        );
+      }
       AppLogger.debug('Orchestrator', 'Quiz generated - ${generated.questions.length} questions');
       var quizToSave = generated;
       if (voiceInterviewOnly) {
@@ -582,6 +707,55 @@ class LearningOrchestrator {
     }
   }
 
+  /// Drops questions that repeat one asked recently and asks once more for the
+  /// missing ones. A quiz is never failed by this check: with too few new
+  /// questions left it keeps enough of the originals to stay a real quiz.
+  Future<GeneratedQuiz> _withoutRepeats(
+    GeneratedQuiz first, {
+    required List<String> avoid,
+    required QuizGenerationRequest request,
+    required ResilientAiProvider resilient,
+  }) async {
+    String textOf(GeneratedQuestion q) => q.text;
+    var kept = QuestionDedupe.fresh<GeneratedQuestion>(first.questions, textOf, avoid);
+    final wanted = request.questionCount;
+    if (kept.length >= wanted) {
+      return GeneratedQuiz(questions: kept.take(wanted).toList());
+    }
+    final rejected = first.questions
+        .where((q) => !kept.contains(q))
+        .map((q) => q.text.trim())
+        .toList();
+    if (rejected.isNotEmpty) {
+      try {
+        final more = await resilient.generateQuiz(
+          request.copyWith(
+            questionCount: wanted - kept.length,
+            ragContextBlock: [
+              request.ragContextBlock,
+              'REJECTED, these repeat earlier quizzes (write new questions on different facts, not rewordings):\n- ${rejected.join('\n- ')}',
+            ].where((s) => s.isNotEmpty).join('\n\n'),
+          ),
+        );
+        kept = QuestionDedupe.fresh<GeneratedQuestion>(
+          [...kept, ...more.questions],
+          textOf,
+          avoid,
+        );
+      } catch (_) {
+        // The first attempt stands.
+      }
+    }
+    final floor = wanted < 3 ? wanted : 3;
+    if (kept.length < floor) {
+      for (final q in first.questions) {
+        if (kept.length >= floor) break;
+        if (!kept.contains(q)) kept = [...kept, q];
+      }
+    }
+    return GeneratedQuiz(questions: kept.take(wanted).toList());
+  }
+
   Future<PromptStrategy> _pickStrategy() async {
     final all = await _db.promptStrategys.where().findAll();
     all.sort((a, b) => (b.weight * b.successRate).compareTo(a.weight * a.successRate));
@@ -617,6 +791,8 @@ class LearningOrchestrator {
     required String moduleSummary,
     String? youtubeVideoId,
     List<PathResourceData> resources = const [],
+    String? learnerNote,
+    String? pathId,
   }) async {
     await NetworkService.instance.ensureConnected();
     await aiPipeline.ensureTokenBudget();
@@ -665,6 +841,20 @@ class LearningOrchestrator {
       sourceBlock = '';
     }
 
+    var senseBlock = '';
+    var subject = moduleTitle;
+    try {
+      final profile = await learnerRepository.getOrCreateProfile();
+      final sense = await _composeLearningContext(
+        topic: moduleTitle,
+        profile: profile,
+        pathId: pathId,
+        isModule: true,
+      );
+      senseBlock = sense.notesBlock;
+      if (sense.generationTopic.isNotEmpty) subject = sense.generationTopic;
+    } catch (_) {}
+
     final userPrompt = '''
 Write structured study notes for this learning module as Markdown.
 $groundingRules
@@ -682,25 +872,65 @@ Use this Markdown structure:
 Return a single JSON object only:
 {"notes":"# Module overview\\n..."}
 
-Module title: $moduleTitle
+${senseBlock}Module title: $subject
 Existing summary: ${moduleSummary.isEmpty ? '(empty)' : moduleSummary}
 ${usedTranscript ? '' : 'Resources:\n$resourceBlock'}
 $sourceBlock
 ''';
 
-    final raw = await llmManager.completeJson(
-      userPrompt: userPrompt,
-      systemPrompt:
-          'You are a study coach. Respond with a single valid JSON object only. No markdown fences around the JSON.',
-      recordBuiltinQuota: true,
-      validateContent: (content) => _parseModuleNotesResult(content) != null,
-    );
+    final complaint = learnerNote?.trim() ?? '';
+    final prompt = complaint.isEmpty
+        ? userPrompt
+        : '$userPrompt\n\nThe learner said this module has a problem: $complaint\n'
+            'Rewrite the notes so that problem is fixed. Stay on "$subject".';
+    try {
+      final raw = await llmManager.completeJson(
+        userPrompt: prompt,
+        systemPrompt:
+            'You are a study coach. Respond with a single valid JSON object only. No markdown fences around the JSON.',
+        recordBuiltinQuota: true,
+      );
+      return ModuleNotesResult(
+        notes: _notesFromModel(raw, subject, moduleSummary),
+        usedTranscript: usedTranscript,
+      );
+    } on NoInternetException {
+      rethrow;
+    } on BuiltInQuotaExceededException {
+      rethrow;
+    } catch (_) {
+      return ModuleNotesResult(
+        notes: _fallbackNotes(subject, moduleSummary),
+        usedTranscript: false,
+      );
+    }
+  }
+
+  static String _notesFromModel(String raw, String title, String summary) {
     final parsed = _parseModuleNotesResult(raw);
-    final notes = parsed?.notes ?? _stripLeakage(raw.trim());
-    return ModuleNotesResult(
-      notes: notes,
-      usedTranscript: usedTranscript,
-    );
+    if (parsed != null && parsed.notes.length >= 40) return parsed.notes;
+    final stripped = _stripLeakage(raw).trim();
+    if (stripped.startsWith('#') && stripped.length >= 40) return stripped;
+    return _fallbackNotes(title, summary);
+  }
+
+  static String _fallbackNotes(String title, String summary) {
+    final cleanTitle = title.trim().isEmpty ? 'This module' : title.trim();
+    final body = summary.trim().isEmpty
+        ? '$cleanTitle is the lesson. Watch the video in this module, then take the quiz.'
+        : summary.trim();
+    return '''
+# Module overview
+$body
+
+## Key takeaways
+- Stay on $cleanTitle.
+- Use the video in this module, then check yourself with the quiz.
+
+## What to practice next
+- Pause the video once and write one example in your own words.
+- Take the module quiz.
+''';
   }
 
   static ModuleNotesResult? _parseModuleNotesResult(String raw) {
@@ -741,7 +971,21 @@ $sourceBlock
     final nonEmpty = texts.where((t) => t.trim().isNotEmpty).toList();
     if (nonEmpty.isEmpty) return '';
     final profile = LearningDomains.profileForGoal(nonEmpty);
-    return 'PRACTICE STYLE (${profile.label}): ${profile.promptGuidance}';
+    return 'PRACTICE STYLE (${profile.label}): ${profile.promptGuidance} '
+        'Any passage, dialogue, or code a question depends on goes in that question\'s "stimulus" field (kind passage or transcript; code as kind passage), never inside "text". A question must not say "read", "listen to", or "the code below" unless that material is in its stimulus.';
+  }
+
+  /// Exam label for paper-style quizzes. Prefer the exam field, then a goal
+  /// that names IELTS or a similar test, so a submodule such as
+  /// "Advanced English" is still written as that paper.
+  String? _languageExamName(LearnerProfile profile, LearningContext context) {
+    final named = profile.goalContext.trim();
+    if (named.isNotEmpty) return named;
+    if (LanguageExamResources.matches(context.goal)) return context.goal;
+    for (final goal in learnerRepository.goalsOf(profile)) {
+      if (LanguageExamResources.matches(goal)) return goal;
+    }
+    return null;
   }
 
   Future<LearningContext> _composeLearningContext({

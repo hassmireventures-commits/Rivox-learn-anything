@@ -13,16 +13,18 @@ class GenerationJobService extends ChangeNotifier {
   GenerationJobService({
     required LearningOrchestrator orchestrator,
     NotificationService? notifications,
-  })  : _orchestrator = orchestrator,
-        _notifications = notifications ?? NotificationService.instance;
+  }) : _orchestrator = orchestrator,
+       _notifications = notifications ?? NotificationService.instance;
 
   final LearningOrchestrator _orchestrator;
   final NotificationService _notifications;
 
   bool _running = false;
+
   /// True from start until HTTP finishes (even after soft cancel / background).
   bool _inFlight = false;
   bool _userCancelled = false;
+
   /// True while the blocking overlay should stay up; false after "Continue in background".
   bool _uiAttached = true;
   GenerationJobKind? _kind;
@@ -32,8 +34,20 @@ class GenerationJobService extends ChangeNotifier {
   int _jobSeq = 0;
 
   bool get isRunning => _running;
+
   /// Use for rate-limiting new starts while another job's HTTP is still open.
-  bool get isBusy => _inFlight || _running;
+  bool get isBusy => (_inFlight || _running) && !_isStale;
+
+  /// A job that never reported back (a request that hung) must not block every
+  /// later generation, which is what made chat say a generation was already
+  /// running when nothing was.
+  static const Duration staleAfter = Duration(minutes: 10);
+  DateTime? _busySince;
+
+  bool get _isStale =>
+      (_inFlight || _running) &&
+      _busySince != null &&
+      DateTime.now().difference(_busySince!) > staleAfter;
   bool get userCancelled => _userCancelled;
   bool get uiAttached => _uiAttached;
   GenerationJobKind? get kind => _kind;
@@ -47,7 +61,9 @@ class GenerationJobService extends ChangeNotifier {
   /// moment the new job starts (its terminal state is reset unconditionally
   /// at the top of `startQuiz`/`startPath`).
   String? get pendingReadyRoute =>
-      (!_running && !_userCancelled && _successRoute != null) ? _successRoute : null;
+      (!_running && !_userCancelled && _successRoute != null)
+      ? _successRoute
+      : null;
 
   void clearTerminalState() {
     if (_running || _inFlight) return;
@@ -79,11 +95,18 @@ class GenerationJobService extends ChangeNotifier {
   }
 
   void _ensureIdle() {
+    if (_isStale) {
+      // Let the old job go; its late result is ignored (the sequence moves on).
+      _jobSeq++;
+      _inFlight = false;
+      _running = false;
+    }
     if (_inFlight || _running) {
       throw const ProviderUnavailableException(
         'Another generation is already in progress.',
       );
     }
+    _busySince = DateTime.now();
   }
 
   Future<void> startQuiz({
@@ -102,6 +125,7 @@ class GenerationJobService extends ChangeNotifier {
     int? moduleIndex,
     LearningPatternContext? learningPattern,
     String? generationMode,
+    String? groundingText,
   }) async {
     _ensureIdle();
     final seq = ++_jobSeq;
@@ -133,6 +157,7 @@ class GenerationJobService extends ChangeNotifier {
         moduleIndex: moduleIndex,
         learningPattern: learningPattern,
         generationMode: generationMode,
+        groundingText: groundingText,
       );
       if (seq != _jobSeq) return;
       final route = pathId != null && moduleIndex != null
@@ -152,7 +177,8 @@ class GenerationJobService extends ChangeNotifier {
       if (seq != _jobSeq) return;
       final mapped = AppException.from(
         e,
-        fallback: 'Quiz generation failed. Check your connection and AI provider settings.',
+        fallback:
+            'Quiz generation failed. Check your connection and AI provider settings.',
         task: 'quiz',
       );
       _running = false;

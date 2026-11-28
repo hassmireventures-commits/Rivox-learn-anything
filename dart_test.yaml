@@ -1,0 +1,4 @@
+tags:
+  # Golden image tests (test/goldens/). Authoritative only on the Linux CI
+  # runner; skipped on other hosts. Refresh with the update-goldens workflow.
+  golden:

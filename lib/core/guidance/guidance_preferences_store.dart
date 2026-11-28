@@ -10,6 +10,7 @@ class GuidancePreferences {
     this.whatsNewSeenVersion = '',
     this.legalAcceptedVersion = '',
     this.dismissedHintIds = const [],
+    this.onboardingDemoQuizCompletedAt,
   });
 
   DateTime? walkthroughCompletedAt;
@@ -18,12 +19,41 @@ class GuidancePreferences {
   String legalAcceptedVersion;
   List<String> dismissedHintIds;
 
+  /// Set when the learner finishes the first-run offline onboarding demo quiz.
+  DateTime? onboardingDemoQuizCompletedAt;
+
+  GuidancePreferences copyWith({
+    DateTime? walkthroughCompletedAt,
+    bool clearWalkthroughCompletedAt = false,
+    int? walkthroughVersion,
+    String? whatsNewSeenVersion,
+    String? legalAcceptedVersion,
+    List<String>? dismissedHintIds,
+    DateTime? onboardingDemoQuizCompletedAt,
+    bool clearOnboardingDemoQuizCompletedAt = false,
+  }) {
+    return GuidancePreferences(
+      walkthroughCompletedAt: clearWalkthroughCompletedAt
+          ? null
+          : (walkthroughCompletedAt ?? this.walkthroughCompletedAt),
+      walkthroughVersion: walkthroughVersion ?? this.walkthroughVersion,
+      whatsNewSeenVersion: whatsNewSeenVersion ?? this.whatsNewSeenVersion,
+      legalAcceptedVersion: legalAcceptedVersion ?? this.legalAcceptedVersion,
+      dismissedHintIds: dismissedHintIds ?? this.dismissedHintIds,
+      onboardingDemoQuizCompletedAt: clearOnboardingDemoQuizCompletedAt
+          ? null
+          : (onboardingDemoQuizCompletedAt ?? this.onboardingDemoQuizCompletedAt),
+    );
+  }
+
   Map<String, dynamic> toJson() => {
         'walkthroughCompletedAt': walkthroughCompletedAt?.toIso8601String(),
         'walkthroughVersion': walkthroughVersion,
         'whatsNewSeenVersion': whatsNewSeenVersion,
         'legalAcceptedVersion': legalAcceptedVersion,
         'dismissedHintIds': dismissedHintIds,
+        'onboardingDemoQuizCompletedAt':
+            onboardingDemoQuizCompletedAt?.toIso8601String(),
       };
 
   factory GuidancePreferences.fromJson(Map<String, dynamic> json) {
@@ -38,6 +68,9 @@ class GuidancePreferences {
               ?.map((e) => e.toString())
               .toList() ??
           const [],
+      onboardingDemoQuizCompletedAt: json['onboardingDemoQuizCompletedAt'] != null
+          ? DateTime.tryParse(json['onboardingDemoQuizCompletedAt'] as String)
+          : null,
     );
   }
 }

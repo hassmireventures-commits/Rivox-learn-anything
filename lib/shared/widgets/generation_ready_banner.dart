@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/app_providers.dart';
+import '../../core/router/app_navigation.dart';
 import '../../core/router/app_router.dart';
 import '../../core/services/generation_job_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -23,7 +24,8 @@ class GenerationReadyBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final job = ref.watch(generationJobServiceProvider);
-    final show = !job.isRunning &&
+    final show =
+        !job.isRunning &&
         !job.uiAttached &&
         !job.userCancelled &&
         job.successRoute != null;
@@ -66,28 +68,36 @@ class GenerationReadyBanner extends ConsumerWidget {
                               // rather than context.push from this
                               // above-the-router overlay context, which has
                               // been unreliable here.
-                              final needsShell = route.startsWith('/quiz/') ||
+                              final needsShell =
+                                  route.startsWith('/quiz/') ||
                                   route.startsWith('/paths/');
                               if (needsShell) {
                                 appRouter.go('/dashboard');
                                 await Future<void>.delayed(Duration.zero);
                               }
-                              appRouter.push(route);
+                              openAppRouteWithRouter(appRouter, route);
                             } catch (e) {
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text("Couldn't open that: $e")),
+                                  SnackBar(
+                                    content: Text("Couldn't open that: $e"),
+                                  ),
                                 );
                               }
                             }
                           }
                         : null,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
-                        gradient: const LinearGradient(
-                          colors: [AppTheme.purpleStart, AppTheme.purpleEnd],
+                        gradient: LinearGradient(
+                          colors: AppTheme.brandGradient(
+                            Theme.of(context).colorScheme,
+                          ).colors,
                         ),
                         boxShadow: [
                           BoxShadow(
@@ -100,7 +110,11 @@ class GenerationReadyBanner extends ConsumerWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.check_circle_rounded, size: 16, color: Colors.white),
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            size: 16,
+                            color: Colors.white,
+                          ),
                           const SizedBox(width: 10),
                           Flexible(
                             child: Text(
@@ -119,7 +133,11 @@ class GenerationReadyBanner extends ConsumerWidget {
                             onTap: show ? () => job.clearTerminalState() : null,
                             child: const Padding(
                               padding: EdgeInsets.all(2),
-                              child: Icon(Icons.close_rounded, size: 16, color: Colors.white),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 16,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ],

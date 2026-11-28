@@ -21,9 +21,11 @@ Future<bool> showGenerationPreflightSheet(
   String quotaLine;
   if (isBuiltin) {
     final snap = await BuiltInAiQuota.instance.load();
-    quotaLine = 'Built-in AI: ${snap.remaining} of ${snap.allowance} generations left in this 24h window.';
+    quotaLine =
+        'Built-in AI: ${snap.remaining} of ${snap.allowance} generations left in this 24h window.';
   } else {
-    final name = activeProvider?.name ?? activeProvider?.providerType ?? 'Your provider';
+    final name =
+        activeProvider?.name ?? activeProvider?.providerType ?? 'Your provider';
     quotaLine = 'Uses your $name API key (counts toward provider usage).';
   }
 
@@ -40,8 +42,14 @@ Future<bool> showGenerationPreflightSheet(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                action.isFixQuiz ? 'Replace the quiz?' : isQuiz ? 'Generate quiz?' : 'Generate learning path?',
-                style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                action.isFixQuiz
+                    ? 'Replace the quiz?'
+                    : isQuiz
+                    ? 'Generate quiz?'
+                    : 'Generate learning path?',
+                style: Theme.of(
+                  ctx,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
               Text('Topic: $topic'),
@@ -50,8 +58,8 @@ Future<bool> showGenerationPreflightSheet(
               Text(
                 quotaLine,
                 style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                    ),
+                  color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 16),
               Row(

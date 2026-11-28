@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../constants/ad_unit_ids.dart';
+import 'ads_init_service.dart';
 
 /// Manages ad loading and display.
 ///
@@ -35,6 +36,18 @@ class AdService extends ChangeNotifier {
   bool get loadingInterstitial => _loadingInterstitial;
   bool get interstitialReady => _interstitialReady;
 
+  /// Why the last rewarded ad could not be shown (SDK error code, or
+  /// `consent`), for the message the learner sees. Null when there was none.
+  String? lastError;
+
+  /// The ads service's own wording for the last failure, if any.
+  String? lastErrorMessage;
+
+  /// True when Google answered that the AdMob account is not approved yet. No
+  /// ad can load until it is, whatever the app does.
+  bool get accountNotApproved =>
+      (lastErrorMessage ?? '').toLowerCase().contains('not approved');
+
   RewardedAd? _rewardedAd;
   RewardedInterstitialAd? _rewardedInterstitialAd;
   bool _loadingRewarded = false;
@@ -43,21 +56,15 @@ class AdService extends ChangeNotifier {
   bool get loadingRewarded => _loadingRewarded;
   bool get rewardedReady => _rewardedReady;
 
-  BannerAd? _bannerAd;
-  bool _bannerReady = false;
-  bool get bannerReady => _bannerReady;
-
   @override
   void dispose() {
     _instances.remove(this);
     _interstitialAd?.dispose();
     _rewardedAd?.dispose();
     _rewardedInterstitialAd?.dispose();
-    _bannerAd?.dispose();
     _interstitialAd = null;
     _rewardedAd = null;
     _rewardedInterstitialAd = null;
-    _bannerAd = null;
     super.dispose();
   }
 
@@ -174,6 +181,8 @@ class AdService extends ChangeNotifier {
             onReady?.call();
           },
           onAdFailedToLoad: (error) {
+            lastError = 'RI ${error.code}';
+            lastErrorMessage = error.message;
             _debugLog(
               'AdService: Rewarded interstitial failed - ${error.code}: ${error.message}',
             );
@@ -208,6 +217,8 @@ class AdService extends ChangeNotifier {
           onReady?.call();
         },
         onAdFailedToLoad: (error) {
+          lastError = '${lastError == null ? '' : '$lastError, '}R ${error.code}';
+          lastErrorMessage = error.message;
           _debugLog('AdService: Rewarded failed - ${error.code}: ${error.message}');
           _loadingRewarded = false;
           _rewardedReady = false;
@@ -224,6 +235,32 @@ class AdService extends ChangeNotifier {
     if (!AdUnitIds.hasRewardedInterstitialAdUnitId &&
         !AdUnitIds.hasRewardedAdUnitId) {
       return RewardedAdResult.notConfigured;
+    }
+
+    // The SDK and the consent form are normally ready from app start. If that
+    // step was skipped or timed out, do it now rather than asking for an ad from
+    // an SDK that was never started.
+    lastError = null;
+    lastErrorMessage = null;
+    if (_rewardedInterstitialAd == null && _rewardedAd == null) {
+      final canRequest = await AdsInitService.ensureCanRequestAds(
+        forceConsentRetry: true,
+      );
+      if (!canRequest) {
+        // Stop only when consent is genuinely required and not given yet. If the
+        // consent service itself failed (status unknown), still try: the ads
+        // SDK reports its own error code if it cannot serve.
+        ConsentStatus status;
+        try {
+          status = await ConsentInformation.instance.getConsentStatus();
+        } catch (_) {
+          status = ConsentStatus.unknown;
+        }
+        if (status == ConsentStatus.required) {
+          lastError = 'consent';
+          return RewardedAdResult.loadFailed;
+        }
+      }
     }
 
     if (_rewardedInterstitialAd == null && _rewardedAd == null) {
@@ -342,35 +379,6 @@ class AdService extends ChangeNotifier {
     );
   }
 
-  BannerAd? loadBanner({
-    required void Function(BannerAd ad) onLoaded,
-    VoidCallback? onFailed,
-  }) {
-    _bannerAd?.dispose();
-    _setBannerReady(false);
-    final ad = BannerAd(
-      adUnitId: AdUnitIds.bannerAdUnitId,
-      size: AdSize.banner,
-      request: const AdRequest(),
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          _debugLog('AdService: Banner loaded');
-          _setBannerReady(true);
-          onLoaded(ad as BannerAd);
-        },
-        onAdFailedToLoad: (ad, error) {
-          _debugLog('AdService: Banner failed - ${error.code}: ${error.message}');
-          ad.dispose();
-          _setBannerReady(false);
-          onFailed?.call();
-        },
-      ),
-    );
-    _bannerAd = ad;
-    ad.load();
-    return ad;
-  }
-
   // ── Helpers ────────────────────────────────────────────────────────────────
 
   void _setLoadingInterstitial(bool value) {
@@ -382,12 +390,6 @@ class AdService extends ChangeNotifier {
   void _setInterstitialReady(bool value) {
     if (_interstitialReady == value) return;
     _interstitialReady = value;
-    notifyListeners();
-  }
-
-  void _setBannerReady(bool value) {
-    if (_bannerReady == value) return;
-    _bannerReady = value;
     notifyListeners();
   }
 

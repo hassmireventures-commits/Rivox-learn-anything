@@ -23,10 +23,21 @@ class QuizJsonParser {
   /// one regeneration; [parse] still accepts a uniform set so a second miss
   /// does not fail the whole quiz.
   static bool _matchesRequestedMix(GeneratedQuiz quiz, String? questionType) {
-    if (questionType != 'mixed' || quiz.questions.length < 3) return true;
+    if (questionType == null || questionType.isEmpty) return true;
     const formats = {'mcq', 'true_false', 'fill_blank'};
     final used = quiz.questions.map((q) => q.type).where(formats.contains).toSet();
-    return used.length >= 2;
+    if (questionType == 'mixed') {
+      if (quiz.questions.length < 3) return true;
+      return used.length >= 2;
+    }
+    if (!questionType.contains('+')) return true;
+    final allowed = questionType.split('+').where(formats.contains).toSet();
+    if (allowed.length < 2) return true;
+    if (used.any((t) => !allowed.contains(t))) return false;
+    if (quiz.questions.length >= allowed.length && used.length < allowed.length) {
+      return false;
+    }
+    return true;
   }
 
   static GeneratedQuiz parse(String content, {required int expectedCount}) {

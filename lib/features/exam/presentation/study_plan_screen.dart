@@ -62,7 +62,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
       body: planAsync.when(
         loading: () => const Center(
           child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE67E22)),
+            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE8710A)),
           ),
         ),
         error: (e, _) => Center(child: Text('$e')),
@@ -113,7 +113,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
         ),
         const SizedBox(height: 12),
         AppCard(
-          color: const Color(0xFFE67E22).withValues(alpha: 0.08),
+          color: const Color(0xFFE8710A).withValues(alpha: 0.08),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -129,7 +129,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
                   examName,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFFE67E22),
+                    color: const Color(0xFFE8710A),
                   ),
                 ),
               ],
@@ -192,7 +192,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
               padding: const EdgeInsets.only(bottom: 10),
               child: AppCard(
                 color: isToday
-                    ? const Color(0xFFE67E22).withValues(alpha: 0.06)
+                    ? const Color(0xFFE8710A).withValues(alpha: 0.06)
                     : null,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -201,7 +201,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
                       isToday ? l10n.examPlanToday(_formatDay(day)) : _formatDay(day),
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: isToday ? const Color(0xFFE67E22) : null,
+                        color: isToday ? const Color(0xFFE8710A) : null,
                       ),
                     ),
                     if (dayItems.isEmpty)
@@ -222,7 +222,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
                           contentPadding: EdgeInsets.zero,
                           leading: Icon(
                             _kindIcon(item.kind),
-                            color: const Color(0xFFE67E22),
+                            color: const Color(0xFFE8710A),
                           ),
                           title: Text(_kindLabel(l10n, item.kind, title)),
                           subtitle: Text(

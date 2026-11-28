@@ -52,7 +52,10 @@ class _BuiltInChatQuotaSheetState extends ConsumerState<_BuiltInChatQuotaSheet> 
               RewardedAdResult.notConfigured => 'Ads aren\'t available right now.',
               RewardedAdResult.timeout => 'The ad took too long to load. Try again.',
               RewardedAdResult.dismissed => 'Ad closed early — watch the full ad to earn more messages.',
-              _ => 'Couldn\'t show an ad. Try again.',
+              _ when ads.accountNotApproved =>
+                'Ads are not available yet. Please try again later.',
+              _ => 'Couldn\'t show an ad. Try again'
+                  '${ads.lastError == null ? '.' : ' (code ${ads.lastError}).'}',
             };
           });
         }

@@ -1,83 +1,83 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 
 import '../locale/locale_font_store.dart';
+import 'rivox_colors.dart';
+import 'rivox_palettes.dart';
 import 'slide_page_transitions.dart';
 
 enum ContentDensity { compact, comfortable, spacious }
 
+/// Material 3 theme for Rivox.
+///
+/// The colour scheme is generated from the palette the user chose in Settings
+/// (`RivoxPalette`, default indigo) with Material's content variant and no role
+/// overrides, so every container, surface and on-colour pair is a tonal-palette
+/// value that Material guarantees to meet WCAG AA contrast. Widgets must read
+/// colours from `Theme.of(context).colorScheme` (or `context.rivoxColors` for
+/// status colours), never from a fixed constant, so the palette choice reaches
+/// the whole app. The few constants below are semantic accents (goal and status
+/// colours) that deliberately do not change with the palette.
 class AppTheme {
-  static const Color seedColor = Color(0xFF6B5BFF);
-  static const Color accentPink = Color(0xFFFF6B9D);
-  static const Color accentTeal = Color(0xFF00B4D8);
-  static const Color accentOrange = Color(0xFFFDCB6E);
-  static const Color accentGreen = Color(0xFF00B894);
-  static const Color accentBlue = Color(0xFF74B9FF);
+  // Legacy palette (semantic accents, aligned with Google's Material colours).
+  static const Color accentPink = Color(0xFFD81B60);
+  static const Color accentOrange = Color(0xFFF9AB00);
+  static const Color accentGreen = Color(0xFF1E8E3E);
+  static const Color accentBlue = Color(0xFF1A73E8);
   static const Color brandGold = Color(0xFFC9A962);
 
-  // Dashboard-inspired palette (presentation layer).
-  static const Color purpleStart = Color(0xFF00B4D8);
-  static const Color purpleEnd = Color(0xFF9D4EDD);
-  static const Color coralStart = Color(0xFFFF6B6B);
-  static const Color coralEnd = Color(0xFFFFB199);
-  static const Color charcoal = Color(0xFF2D3436);
-  static const Color mutedSlate = Color(0xFF636E72);
+  static Color get careerCardTint => accentGreen.withValues(alpha: 0.07);
+
+  static Color get careerCardIconBg => accentGreen.withValues(alpha: 0.15);
+
+  static const Color coralStart = Color(0xFFD93025);
+  static const Color coralEnd = Color(0xFFF28B82);
+  static const Color charcoal = Color(0xFF171C1E);
+  static const Color mutedSlate = Color(0xFF70787C);
   static const Color cardSurface = Color(0xFFFFFFFF);
   static const Color surfaceElevated = Color(0xFFFDFCFF);
-  static const Color sectionAccent = Color(0xFFFF7675);
 
-  static const double dashboardCardRadius = 16;
-  static const double wavyHeaderRadius = 36;
+  static const double dashboardCardRadius = 12;
+  static const double wavyHeaderRadius = 0;
   static const double pageHorizontal = 24;
   static const double cardGap = 16;
 
-  static const double cardRadius = 22;
-  static const double buttonRadius = 16;
+  static const double cardRadius = dashboardCardRadius;
+  static const double buttonRadius = 20;
 
-  static Color get scaffoldTint => Colors.blueGrey.withValues(alpha: 0.04);
-
-  static const LinearGradient primaryPurpleGradient = LinearGradient(
+  /// Brand gradient for hero surfaces that carry white text (splash, banners,
+  /// share card): from the top-bar colour to the primary container, so white
+  /// text keeps its contrast in light and dark and in every palette.
+  static LinearGradient brandGradient(ColorScheme scheme) => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [purpleStart, purpleEnd],
+    colors: [barColor(scheme), scheme.primaryContainer],
   );
 
-  static const LinearGradient secondaryCoralGradient = LinearGradient(
+  /// Quieter gradient for secondary feature cards.
+  static LinearGradient secondaryGradient(ColorScheme scheme) => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [coralStart, coralEnd],
+    colors: [scheme.secondary, scheme.onSecondaryContainer],
   );
 
-  static const LinearGradient accentBlueGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFF74B9FF), Color(0xFF81ECEC)],
+  /// Text style helpers. They set size and weight only; colour comes from the
+  /// ambient text style (so it follows light and dark) unless given.
+  static TextStyle sectionHeading({Color? color}) =>
+      TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: color);
+
+  static TextStyle cardTitle({required bool onColoredCard}) => TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    color: onColoredCard ? Colors.white : null,
   );
 
-  static TextStyle sectionHeading({Color? color}) => GoogleFonts.poppins(
-        fontSize: 20,
-        fontWeight: FontWeight.bold,
-        color: color ?? charcoal,
-      );
+  static TextStyle cardSubtitle({Color? color}) =>
+      TextStyle(fontSize: 14, fontWeight: FontWeight.normal, color: color);
 
-  static TextStyle cardTitle({required bool onColoredCard}) => GoogleFonts.poppins(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        color: onColoredCard ? Colors.white : charcoal,
-      );
-
-  static TextStyle cardSubtitle({Color? color}) => GoogleFonts.poppins(
-        fontSize: 13,
-        fontWeight: FontWeight.normal,
-        color: color ?? mutedSlate,
-      );
-
-  static TextStyle chipLabel({required Color color}) => GoogleFonts.poppins(
-        fontSize: 11,
-        fontWeight: FontWeight.bold,
-        color: color,
-      );
+  static TextStyle chipLabel({required Color color}) =>
+      TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color);
 
   static List<BoxShadow> bottomNavShadow = [
     BoxShadow(
@@ -86,66 +86,64 @@ class AppTheme {
       offset: const Offset(0, -2),
     ),
   ];
+
+  /// Top bar colour: `primary` in light mode, `primaryContainer` in dark mode
+  /// (dark `primary` is a pale cyan, which makes a glaring bar). Both are dark
+  /// enough for light foreground text and icons ([onBarColor]).
+  static Color barColor(ColorScheme scheme) =>
+      scheme.brightness == Brightness.light
+      ? scheme.primary
+      : scheme.primaryContainer;
+
+  /// Text and icon colour on [barColor] (a matched on-colour pair).
+  static Color onBarColor(ColorScheme scheme) =>
+      scheme.brightness == Brightness.light
+      ? scheme.onPrimary
+      : scheme.onPrimaryContainer;
+
   static const Duration motionFast = Duration(milliseconds: 180);
   static const Duration motionMedium = Duration(milliseconds: 280);
   static const Duration motionSlow = Duration(milliseconds: 420);
 
   static EdgeInsets pagePadding(ContentDensity density) => switch (density) {
-        ContentDensity.compact => const EdgeInsets.fromLTRB(14, 10, 14, 20),
-        ContentDensity.comfortable => const EdgeInsets.fromLTRB(20, 16, 20, 28),
-        ContentDensity.spacious => const EdgeInsets.fromLTRB(24, 20, 24, 36),
-      };
+    ContentDensity.compact => const EdgeInsets.fromLTRB(14, 10, 14, 20),
+    ContentDensity.comfortable => const EdgeInsets.fromLTRB(20, 16, 20, 28),
+    ContentDensity.spacious => const EdgeInsets.fromLTRB(24, 20, 24, 36),
+  };
 
   static double sectionGap(ContentDensity density) => switch (density) {
-        ContentDensity.compact => 12,
-        ContentDensity.comfortable => 20,
-        ContentDensity.spacious => 28,
-      };
+    ContentDensity.compact => 12,
+    ContentDensity.comfortable => 20,
+    ContentDensity.spacious => 28,
+  };
 
   static ThemeData light({
     ContentDensity density = ContentDensity.comfortable,
     String? languageCode,
-  }) {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: seedColor,
-      brightness: Brightness.light,
-      primary: purpleStart,
-      secondary: coralStart,
-      tertiary: accentTeal,
-    );
-    return _build(colorScheme, Brightness.light, density, languageCode);
-  }
+    RivoxPalette palette = RivoxPalette.defaultPalette,
+  }) => _build(Brightness.light, density, languageCode, palette);
 
   static ThemeData dark({
     ContentDensity density = ContentDensity.comfortable,
     String? languageCode,
-  }) {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: seedColor,
-      brightness: Brightness.dark,
-      primary: purpleEnd,
-      secondary: coralStart,
-      tertiary: accentTeal,
-    ).copyWith(
-      // Stronger secondary text for Settings ExpansionTiles / captions.
-      onSurfaceVariant: const Color(0xFFB8B4C8),
-      surface: const Color(0xFF101018),
-    );
-    return _build(colorScheme, Brightness.dark, density, languageCode);
-  }
+    RivoxPalette palette = RivoxPalette.defaultPalette,
+  }) => _build(Brightness.dark, density, languageCode, palette);
 
   static ThemeData _build(
-    ColorScheme colorScheme,
     Brightness brightness,
     ContentDensity density,
     String? languageCode,
+    RivoxPalette palette,
   ) {
-    final base = GoogleFonts.poppinsTextTheme(
-      brightness == Brightness.light ? ThemeData.light().textTheme : ThemeData.dark().textTheme,
-    );
-    final textTheme = base.apply(
-      fontFamilyFallback: LocaleFontStore.fallbackFamiliesFor(languageCode),
-    );
+    // Pure seed-generated scheme for the chosen palette: no role overrides.
+    final colorScheme = palette.scheme(brightness);
+    // Material 3 default type scale (Roboto on Android) with per-script
+    // fallbacks for the locales that need a Noto family.
+    final textTheme = ThemeData(useMaterial3: true, colorScheme: colorScheme)
+        .textTheme
+        .apply(
+          fontFamilyFallback: LocaleFontStore.fallbackFamiliesFor(languageCode),
+        );
     final verticalPad = switch (density) {
       ContentDensity.compact => 12.0,
       ContentDensity.comfortable => 16.0,
@@ -156,56 +154,41 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       textTheme: textTheme,
-      scaffoldBackgroundColor: brightness == Brightness.light
-          ? const Color(0xFFF5F4FB)
-          : const Color(0xFF101018),
+      extensions: [RivoxColors.forBrightness(brightness)],
       appBarTheme: AppBarTheme(
         centerTitle: false,
-        elevation: 0,
+        backgroundColor: barColor(colorScheme),
+        foregroundColor: onBarColor(colorScheme),
+        surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
-        backgroundColor: Colors.transparent,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
         titleTextStyle: textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: colorScheme.onSurface,
+          color: onBarColor(colorScheme),
         ),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(cardRadius)),
-        color: brightness == Brightness.light ? Colors.white : const Color(0xFF1A1A24),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          elevation: 0,
-          // No horizontal padding here - M3 defaults (24 / icon 16 - 24) stay intact.
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius)),
-          textStyle: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          minimumSize: Size(64, 40 + (verticalPad - 12) * 2),
-        ),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius)),
-          textStyle: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          minimumSize: Size(64, 40 + (verticalPad - 12) * 2),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(buttonRadius)),
-          textStyle: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          minimumSize: Size(64, 40 + (verticalPad - 12) * 2),
+        color: colorScheme.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(cardRadius),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: brightness == Brightness.light
-            ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.45)
-            : colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: verticalPad),
-        labelStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
-        floatingLabelStyle: textTheme.bodySmall?.copyWith(color: colorScheme.primary),
-        hintStyle: textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
+        fillColor: colorScheme.surfaceContainerHigh,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: verticalPad,
+        ),
+        labelStyle: textTheme.bodyMedium?.copyWith(
+          color: colorScheme.onSurfaceVariant,
+        ),
+        floatingLabelStyle: textTheme.bodySmall?.copyWith(
+          color: colorScheme.primary,
+        ),
+        hintStyle: textTheme.bodyMedium?.copyWith(
+          color: colorScheme.onSurfaceVariant,
+        ),
         prefixIconColor: colorScheme.onSurfaceVariant,
         suffixIconColor: colorScheme.onSurfaceVariant,
         border: OutlineInputBorder(
@@ -229,20 +212,9 @@ class AppTheme {
           borderSide: BorderSide(color: colorScheme.error, width: 2),
         ),
       ),
-      chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
       listTileTheme: ListTileThemeData(
         iconColor: colorScheme.onSurfaceVariant,
         textColor: colorScheme.onSurface,
-        titleTextStyle: textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.w600,
-          color: colorScheme.onSurface,
-        ),
-        subtitleTextStyle: textTheme.bodyMedium?.copyWith(
-          fontWeight: FontWeight.w500,
-          color: colorScheme.onSurfaceVariant,
-        ),
       ),
       expansionTileTheme: ExpansionTileThemeData(
         textColor: colorScheme.onSurface,
@@ -251,18 +223,9 @@ class AppTheme {
         collapsedIconColor: colorScheme.onSurfaceVariant,
         tilePadding: const EdgeInsets.symmetric(horizontal: 4),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        elevation: 0,
-        height: density == ContentDensity.compact ? 64 : 72,
-        backgroundColor: brightness == Brightness.light ? cardSurface : const Color(0xFF1A1A24),
-        indicatorColor: purpleStart.withValues(alpha: 0.15),
-        labelTextStyle: WidgetStatePropertyAll(
-          textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
-        ),
-      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
       // Tab switches (StatefulShellRoute) use NoTransitionPage directly in the
       // router, so shell tabs stay instant.  All pushed routes get a platform-

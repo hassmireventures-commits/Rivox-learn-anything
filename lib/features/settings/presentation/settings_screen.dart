@@ -14,10 +14,13 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/ai_platform/ai_policy_registry.dart';
 import '../../../core/ai_platform/prompt_firewall.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/product_experience_flags.dart';
 import '../../../core/constants/supported_languages.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/locale/language_change_coordinator.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/providers/theme_palette_provider.dart';
+import '../../../core/theme/rivox_palettes.dart';
 import '../../../core/providers/home_refresh.dart';
 import '../../../core/providers/firebase_providers.dart';
 import '../../../core/services/ai_study_pulse_service.dart';
@@ -25,6 +28,7 @@ import '../../../core/services/article_bookmark_store.dart';
 import '../../../core/providers/backup_providers.dart';
 import '../../../core/services/backup_flags.dart';
 import '../../../core/services/goal_topic_resolver.dart';
+import '../../../core/services/learning_archive.dart';
 import '../../../core/services/daily_content_scheduler.dart';
 import '../../../core/services/exam_notification_scheduler.dart';
 import '../../../core/services/exam_plan_sync.dart';
@@ -47,9 +51,13 @@ import '../../../shared/widgets/dashboard/dashboard_page_scaffold.dart';
 import '../../../shared/widgets/settings_leading_icon.dart';
 import '../../../shared/widgets/hassmire_logo.dart';
 import '../../../shared/widgets/language_picker_field.dart';
+import 'palette_picker.dart';
+import 'settings_hub.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.hub = SettingsHub.all});
+
+  final SettingsHub hub;
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -66,15 +74,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     'about': false,
   };
 
-  late final Map<String, ExpansionTileController> _tileControllers = {
-    for (final id in _sectionExpanded.keys) id: ExpansionTileController(),
+  late final Map<String, ExpansibleController> _tileControllers = {
+    for (final id in _sectionExpanded.keys) id: ExpansibleController(),
   };
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.hub != SettingsHub.all) {
+      for (final id in _sectionExpanded.keys) {
+        _sectionExpanded[id] = widget.hub.includesSection(id);
+      }
+    }
+  }
+
+  String _screenTitle(dynamic l10n) {
+    return switch (widget.hub) {
+      SettingsHub.study => l10n.settingsHubStudyTitle,
+      SettingsHub.account => l10n.settingsHubAccountTitle,
+      SettingsHub.ai => l10n.settingsHubAiTitle,
+      SettingsHub.all => l10n.settingsTitle,
+    };
+  }
 
   Widget _sectionTile({
     required String id,
     required String title,
     required List<Widget> children,
   }) {
+    if (!widget.hub.includesSection(id)) return const SizedBox.shrink();
     return _KeepAliveTile(
       child: ExpansionTile(
         key: ValueKey('settings_$id'),
@@ -100,11 +128,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final providers = ref.watch(aiProvidersProvider).asData?.value ?? [];
     final firebaseReady = ref.watch(firebaseConfiguredProvider);
     final defaultProviderName =
-        providers.where((p) => p.isDefault).map((p) => p.name).firstOrNull ?? l10n.commonNone;
+        providers.where((p) => p.isDefault).map((p) => p.name).firstOrNull ??
+        l10n.commonNone;
 
     return DashboardPageScaffold(
-      title: l10n.settingsTitle,
-      headerHeight: 100,
+      title: _screenTitle(l10n),
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
         onPressed: () => context.pop(),
@@ -112,35 +140,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       actions: const [AiStatusBadge(), SizedBox(width: 8)],
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: AppTheme.pageHorizontal),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.pageHorizontal,
+          ),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
-              AppCard(
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const CircleAvatar(child: Icon(Icons.person_rounded)),
-                  title: Text(profile?.name ?? l10n.settingsLearnerFallback),
-                  subtitle: Text(l10n.settingsTapToRename),
-                  trailing: const Icon(Icons.edit_rounded),
-                  onTap: () => _renameProfile(context, ref, profile?.name ?? ''),
+              if (widget.hub.showsProfileHeader) ...[
+                AppCard(
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const CircleAvatar(
+                      child: Icon(Icons.person_rounded),
+                    ),
+                    title: Text(profile?.name ?? l10n.settingsLearnerFallback),
+                    subtitle: Text(l10n.settingsTapToRename),
+                    trailing: const Icon(Icons.edit_rounded),
+                    onTap: () =>
+                        _renameProfile(context, ref, profile?.name ?? ''),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
+                const SizedBox(height: 8),
+              ],
+              const ScrollableNativeAdSlot(slotId: 'settings_top'),
               _sectionTile(
                 id: 'goals',
                 title: l10n.settingsSectionYourGoals,
-                children: const [
-                  _GoalModeSettingsCard(),
-                  SizedBox(height: 8),
-                ],
+                children: const [_GoalModeSettingsCard(), SizedBox(height: 8)],
               ),
               _sectionTile(
                 id: 'habits',
                 title: l10n.settingsSectionStudyHabits,
-                children: const [
-                  _DailyGoalSettingsCard(),
-                  SizedBox(height: 8),
-                ],
+                children: const [_DailyGoalSettingsCard(), SizedBox(height: 8)],
               ),
               _sectionTile(
                 id: 'ai',
@@ -150,12 +180,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     onTap: () => context.push('/settings/providers'),
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const SettingsLeadingIcon(Icons.smart_toy_rounded),
+                      leading: const SettingsLeadingIcon(
+                        Icons.smart_toy_rounded,
+                      ),
                       title: Text(l10n.settingsAiProviders),
                       subtitle: Text(
                         providers.isEmpty
                             ? l10n.settingsNoProviders
-                            : l10n.settingsProvidersSummary(providers.length, defaultProviderName),
+                            : l10n.settingsProvidersSummary(
+                                providers.length,
+                                defaultProviderName,
+                              ),
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                     ),
@@ -174,8 +209,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               showDialog<void>(
                                 context: context,
                                 builder: (ctx) => AlertDialog(
-                                  title: Text(l10n.settingsHelpImproveLearnMoreTitle),
-                                  content: Text(l10n.settingsHelpImproveLearnMoreBody),
+                                  title: Text(
+                                    l10n.settingsHelpImproveLearnMoreTitle,
+                                  ),
+                                  content: Text(
+                                    l10n.settingsHelpImproveLearnMoreBody,
+                                  ),
                                   actions: [
                                     TextButton(
                                       onPressed: () => Navigator.pop(ctx),
@@ -193,14 +232,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             ? l10n.settingsHelpImproveSubtitle
                             : l10n.settingsHelpImproveUnavailable,
                       ),
-                      value: firebaseReady && (learner?.helpImproveOptIn ?? false),
+                      value:
+                          firebaseReady && (learner?.helpImproveOptIn ?? false),
                       onChanged: firebaseReady
                           ? (v) async {
-                              await ref.read(learnerRepositoryProvider).updateProfile(helpImproveOptIn: v);
+                              await ref
+                                  .read(learnerRepositoryProvider)
+                                  .updateProfile(helpImproveOptIn: v);
                               ref.invalidate(learnerProfileProvider);
-                              await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(v);
+                              await FirebaseAnalytics.instance
+                                  .setAnalyticsCollectionEnabled(v);
                               if (v) {
-                                await ref.read(anonAnalyticsSyncProvider).syncIfOptedIn();
+                                await ref
+                                    .read(anonAnalyticsSyncProvider)
+                                    .syncIfOptedIn();
                               }
                             }
                           : null,
@@ -214,7 +259,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       subtitle: Text(l10n.settingsPacingSubtitle),
                       value: learner?.preferShorterSessions ?? false,
                       onChanged: (v) async {
-                        await ref.read(learnerRepositoryProvider).updateProfile(preferShorterSessions: v);
+                        await ref
+                            .read(learnerRepositoryProvider)
+                            .updateProfile(preferShorterSessions: v);
                         ref.invalidate(learnerProfileProvider);
                       },
                     ),
@@ -232,46 +279,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     onTap: () => context.push('/support'),
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const SettingsLeadingIcon(Icons.favorite_rounded, color: AppTheme.accentOrange),
+                      leading: const SettingsLeadingIcon(
+                        Icons.favorite_rounded,
+                        color: AppTheme.accentOrange,
+                      ),
                       title: Text(l10n.settingsSupportTitle),
                       subtitle: Text(l10n.settingsSupportSubtitle),
                       trailing: const Icon(Icons.chevron_right_rounded),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Consumer(
-                    builder: (context, ref, _) {
-                      final adService = ref.watch(adServiceProvider);
-                      if (!adService.interstitialReady &&
-                          !adService.loadingInterstitial) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          adService.loadInterstitial();
-                        });
-                      }
-                      return OutlinedButton.icon(
-                        onPressed: () async {
-                          final shown = await adService.showInterstitial();
-                          if (!context.mounted) return;
-                          if (shown) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(l10n.settingsThanksForSupport)),
-                            );
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(l10n.supportAdNotReady)),
-                            );
-                            adService.loadInterstitial();
-                          }
-                        },
-                        icon: const Icon(Icons.ondemand_video_rounded),
-                        label: Text(
-                          adService.loadingInterstitial
-                              ? l10n.settingsLoadingAd
-                              : l10n.settingsWatchAdToSupport,
-                        ),
-                      );
-                    },
-                  ),
+                  if (!ProductExperienceFlags.interstitialOnTrustSurfaces) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.settingsSupportNoInterstitialHint,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 8),
                 ],
               ),
@@ -283,14 +308,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(l10n.settingsAppearance, style: Theme.of(context).textTheme.titleMedium),
+                        Text(
+                          l10n.settingsAppearance,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
                         const SizedBox(height: 12),
                         SegmentedButton<String>(
                           style: ButtonStyle(
                             textStyle: WidgetStatePropertyAll(
                               Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             visualDensity: VisualDensity.compact,
                             padding: const WidgetStatePropertyAll(
@@ -308,7 +336,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
                               ),
-                              icon: const Icon(Icons.brightness_auto, size: 18),
+                              icon: const Icon(
+                                Icons.brightness_auto_rounded,
+                                size: 18,
+                              ),
                             ),
                             ButtonSegment(
                               value: 'light',
@@ -319,7 +350,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
                               ),
-                              icon: const Icon(Icons.light_mode, size: 18),
+                              icon: const Icon(
+                                Icons.light_mode_rounded,
+                                size: 18,
+                              ),
                             ),
                             ButtonSegment(
                               value: 'dark',
@@ -330,15 +364,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
                               ),
-                              icon: const Icon(Icons.dark_mode, size: 18),
+                              icon: const Icon(
+                                Icons.dark_mode_rounded,
+                                size: 18,
+                              ),
                             ),
                           ],
                           selected: {settings?.themeMode ?? 'system'},
                           onSelectionChanged: (value) async {
-                            await ref.read(profileRepositoryProvider).updateSettings(themeMode: value.first);
+                            await ref
+                                .read(profileRepositoryProvider)
+                                .updateSettings(themeMode: value.first);
                             ref.invalidate(settingsProvider);
                           },
                         ),
+                        const SizedBox(height: 20),
+                        const PalettePicker(),
                       ],
                     ),
                   ),
@@ -347,23 +388,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(l10n.settingsLanguage, style: Theme.of(context).textTheme.titleMedium),
+                        Text(
+                          l10n.settingsLanguage,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
                         const SizedBox(height: 4),
-                        Text(l10n.settingsLanguageSubtitle, style: Theme.of(context).textTheme.bodySmall),
+                        Text(
+                          l10n.settingsLanguageSubtitle,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                         const SizedBox(height: 12),
                         LanguagePickerField(
-                          selectedCode: settings?.language ?? SupportedLanguages.defaultCode,
+                          selectedCode:
+                              settings?.language ??
+                              SupportedLanguages.defaultCode,
                           label: l10n.settingsLanguage,
                           onChanged: (code) async {
                             final current =
-                                settings?.language ?? SupportedLanguages.defaultCode;
-                            final next = await LanguageChangeCoordinator.confirmAndPrepare(
-                              context,
-                              currentCode: current,
-                              nextCode: code,
-                            );
+                                settings?.language ??
+                                SupportedLanguages.defaultCode;
+                            final next =
+                                await LanguageChangeCoordinator.confirmAndPrepare(
+                                  context,
+                                  currentCode: current,
+                                  nextCode: code,
+                                );
                             if (next == null || !context.mounted) return null;
-                            await ref.read(profileRepositoryProvider).updateSettings(language: next);
+                            await ref
+                                .read(profileRepositoryProvider)
+                                .updateSettings(language: next);
                             ref.invalidate(settingsProvider);
                             return next;
                           },
@@ -377,20 +430,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       children: [
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const SettingsLeadingIcon(Icons.help_outline_rounded),
+                          leading: const SettingsLeadingIcon(
+                            Icons.help_outline_rounded,
+                          ),
                           title: Text(l10n.settingsHelpGuidance),
                           onTap: () => context.push('/help'),
                         ),
                         const Divider(),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const SettingsLeadingIcon(Icons.explore_outlined),
+                          leading: const SettingsLeadingIcon(
+                            Icons.explore_outlined,
+                          ),
                           title: Text(l10n.settingsReplayTour),
                           onTap: () async {
-                            await ref.read(guidanceControllerProvider.notifier).resetWalkthrough();
+                            await ref
+                                .read(guidanceControllerProvider.notifier)
+                                .resetWalkthrough();
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(l10n.settingsReplayTour)),
+                                SnackBar(
+                                  content: Text(l10n.settingsReplayTour),
+                                ),
                               );
                               context.go('/dashboard');
                             }
@@ -399,7 +460,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         const Divider(),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const SettingsLeadingIcon(Icons.new_releases_outlined),
+                          leading: const SettingsLeadingIcon(
+                            Icons.new_releases_outlined,
+                          ),
                           title: Text(l10n.settingsWhatsNew),
                           onTap: () => showWhatsNewSheet(context),
                         ),
@@ -418,7 +481,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       children: [
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const SettingsLeadingIcon(Icons.upload_file_rounded),
+                          leading: const SettingsLeadingIcon(
+                            Icons.upload_file_rounded,
+                          ),
                           title: Text(l10n.settingsExportData),
                           subtitle: Text(l10n.settingsExportSubtitle),
                           onTap: () => _exportData(context, ref),
@@ -426,7 +491,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         const Divider(),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const SettingsLeadingIcon(Icons.download_rounded),
+                          leading: const SettingsLeadingIcon(
+                            Icons.download_rounded,
+                          ),
                           title: Text(l10n.settingsImportData),
                           onTap: () => _importData(context, ref),
                         ),
@@ -434,9 +501,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           const Divider(),
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: const SettingsLeadingIcon(Icons.cloud_outlined),
+                            leading: const SettingsLeadingIcon(
+                              Icons.cloud_outlined,
+                            ),
                             title: const Text('Cloud Backup'),
-                            subtitle: const Text('Sign in and back up your progress'),
+                            subtitle: const Text(
+                              'Sign in and back up your progress',
+                            ),
                             trailing: const Icon(Icons.chevron_right_rounded),
                             onTap: () => context.push('/settings/backup'),
                           ),
@@ -450,7 +521,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                           title: Text(
                             l10n.settingsResetApplication,
-                            style: TextStyle(color: Theme.of(context).colorScheme.error),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
                           ),
                           onTap: () => _resetApp(context, ref),
                         ),
@@ -471,33 +544,47 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         const SizedBox(height: 8),
                         Text(
                           l10n.organizationName,
-                          style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 12),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const SettingsLeadingIcon(Icons.info_outline_rounded),
+                          leading: const SettingsLeadingIcon(
+                            Icons.info_outline_rounded,
+                          ),
                           title: Text(l10n.settingsAbout),
-                          subtitle: Text(l10n.settingsAboutVersion(l10n.appName, AppConstants.appVersion)),
+                          subtitle: Text(
+                            l10n.settingsAboutVersion(
+                              l10n.appName,
+                              AppConstants.appVersion,
+                            ),
+                          ),
                         ),
                         const Divider(),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const SettingsLeadingIcon(Icons.privacy_tip_outlined),
+                          leading: const SettingsLeadingIcon(
+                            Icons.privacy_tip_outlined,
+                          ),
                           title: Text(l10n.settingsPrivacyPolicy),
                           onTap: () => context.push('/legal/privacy'),
                         ),
                         const Divider(),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const SettingsLeadingIcon(Icons.description_outlined),
+                          leading: const SettingsLeadingIcon(
+                            Icons.description_outlined,
+                          ),
                           title: Text(l10n.settingsTerms),
                           onTap: () => context.push('/legal/terms'),
                         ),
                         const Divider(),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const SettingsLeadingIcon(Icons.code_outlined),
+                          leading: const SettingsLeadingIcon(
+                            Icons.code_outlined,
+                          ),
                           title: Text(l10n.settingsOpenSourceLicenses),
                           onTap: () => showLicensePage(context: context),
                         ),
@@ -515,7 +602,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Future<void> _renameProfile(BuildContext context, WidgetRef ref, String current) async {
+  Future<void> _renameProfile(
+    BuildContext context,
+    WidgetRef ref,
+    String current,
+  ) async {
     final l10n = context.l10n;
     final controller = TextEditingController(text: current);
     final result = await showDialog<String>(
@@ -528,7 +619,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           decoration: InputDecoration(labelText: l10n.settingsNameLabel),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonCancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.commonCancel),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
             child: Text(l10n.commonSave),
@@ -556,30 +650,45 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         'exportedAt': DateTime.now().toIso8601String(),
         'profile': profile == null
             ? null
-            : {'name': profile.name, 'createdAt': profile.createdAt.toIso8601String()},
+            : {
+                'name': profile.name,
+                'createdAt': profile.createdAt.toIso8601String(),
+              },
         'settings': {
           'themeMode': settings.themeMode,
+          'themePalette': ref.read(themePaletteProvider).id,
           'language': settings.language,
         },
         'providers': providers
-            .map((p) => {
-                  'uuid': p.uuid,
-                  'name': p.name,
-                  'providerType': p.providerType,
-                  'baseUrl': p.baseUrl,
-                  'defaultModel': p.defaultModel,
-                  'isDefault': p.isDefault,
-                  'createdAt': p.createdAt.toIso8601String(),
-                })
+            .map(
+              (p) => {
+                'uuid': p.uuid,
+                'name': p.name,
+                'providerType': p.providerType,
+                'baseUrl': p.baseUrl,
+                'defaultModel': p.defaultModel,
+                'isDefault': p.isDefault,
+                'createdAt': p.createdAt.toIso8601String(),
+              },
+            )
             .toList(),
         ...quizData,
         ...statsData,
       };
 
       final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/learn_anything_backup_${DateTime.now().millisecondsSinceEpoch}.json');
-      await file.writeAsString(const JsonEncoder.withIndent('  ').convert(payload));
-      await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], text: l10n.settingsBackupShareText));
+      final file = File(
+        '${dir.path}/learn_anything_backup_${DateTime.now().millisecondsSinceEpoch}.json',
+      );
+      await file.writeAsString(
+        const JsonEncoder.withIndent('  ').convert(payload),
+      );
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          text: l10n.settingsBackupShareText,
+        ),
+      );
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -609,7 +718,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       }
       if (data['settings'] is Map) {
         final s = Map<String, dynamic>.from(data['settings'] as Map);
-        await ref.read(profileRepositoryProvider).updateSettings(
+        await ref
+            .read(profileRepositoryProvider)
+            .updateSettings(
               themeMode: s['themeMode'] as String?,
               language: s['language'] as String?,
               roomExpiryHours: s['roomExpiryHours'] as int?,
@@ -619,14 +730,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       await ref.read(quizRepositoryProvider).importData(data);
       await ref.read(statsRepositoryProvider).importStats(data);
 
+      // Applied last, so a failed import never changes the colours, and only for a
+      // palette this build knows (an id from a newer build leaves the choice alone).
+      final importedPalette = (data['settings'] as Map?)?['themePalette'];
+      if (importedPalette is String) {
+        final known = RivoxPalette.values.where((p) => p.id == importedPalette);
+        if (known.isNotEmpty) {
+          await ref.read(themePaletteProvider.notifier).select(known.first);
+        }
+      }
+
       ref.invalidate(profileProvider);
       ref.invalidate(settingsProvider);
       ref.invalidate(dashboardStatsProvider);
 
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.settingsImportComplete)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.settingsImportComplete)));
       }
     } catch (e) {
       if (context.mounted) {
@@ -645,13 +766,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title: Text(l10n.settingsResetTitle),
         content: Text(l10n.settingsResetChoose),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonCancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.commonCancel),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context, 'learning'),
             child: Text(l10n.settingsResetLearningOnly),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
             onPressed: () => Navigator.pop(context, 'full'),
             child: Text(l10n.settingsResetFull),
           ),
@@ -683,12 +809,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       await ref.read(dailyContentSchedulerProvider).resetAttemptState();
       await ArticleBookmarkStore.instance.clear();
       if (choice == 'learning') {
+        final profile = await ref
+            .read(learnerRepositoryProvider)
+            .getOrCreateProfile();
+        final title = profile.goalContext.trim().isEmpty
+            ? profile.goalMode
+            : profile.goalContext;
+        await LearningArchive.stampOpenWork(
+          ref.read(isarServiceProvider).db,
+          title,
+        );
+        await LearningArchive.forgetToday();
         await ref.read(isarServiceProvider).clearLearningData();
-        await PathStepsStorage.instance.clearAll();
+        await ref.read(vectorStoreProvider).clearSemanticCache();
         await ref.read(usageTrackerProvider).clearCache();
         await ref.read(dailyContentServiceProvider).clearPersisted();
         await NotificationHistoryStore.instance.clear();
-        await AiStudyPulseService(llmManager: ref.read(llmManagerProvider)).clearCache();
+        await AiStudyPulseService(
+          llmManager: ref.read(llmManagerProvider),
+        ).clearCache();
         GoalTopicResolver.clearCache();
       } else {
         // B13: a full reset already wipes CloudBackupState via clearAll()'s
@@ -699,14 +838,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         if (kCloudBackupEnabled) {
           await ref.read(authServiceProvider).signOut();
         }
+        await LearningArchive.forgetToday();
         await ref.read(isarServiceProvider).clearAll();
+        await ref.read(vectorStoreProvider).clearSemanticCache();
         await ref.read(secureKeyStorageProvider).clearAllKeys();
         await PathStepsStorage.instance.clearAll();
         await ref.read(usageTrackerProvider).clearCache();
         await ref.read(dailyContentServiceProvider).clearPersisted();
         await NotificationHistoryStore.instance.clear();
-        await AiStudyPulseService(llmManager: ref.read(llmManagerProvider)).clearCache();
+        await AiStudyPulseService(
+          llmManager: ref.read(llmManagerProvider),
+        ).clearCache();
         GoalTopicResolver.clearCache();
+        await ref
+            .read(guidanceControllerProvider.notifier)
+            .clearOnboardingDemoQuizCompletion();
       }
     } finally {
       if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
@@ -730,10 +876,12 @@ class _DailyGoalSettingsCard extends ConsumerStatefulWidget {
   const _DailyGoalSettingsCard();
 
   @override
-  ConsumerState<_DailyGoalSettingsCard> createState() => _DailyGoalSettingsCardState();
+  ConsumerState<_DailyGoalSettingsCard> createState() =>
+      _DailyGoalSettingsCardState();
 }
 
-class _DailyGoalSettingsCardState extends ConsumerState<_DailyGoalSettingsCard> {
+class _DailyGoalSettingsCardState
+    extends ConsumerState<_DailyGoalSettingsCard> {
   int _dailyGoal = 15;
   bool _loading = true;
 
@@ -744,7 +892,9 @@ class _DailyGoalSettingsCardState extends ConsumerState<_DailyGoalSettingsCard> 
   }
 
   Future<void> _load() async {
-    final profile = await ref.read(learnerRepositoryProvider).getOrCreateProfile();
+    final profile = await ref
+        .read(learnerRepositoryProvider)
+        .getOrCreateProfile();
     await ReminderPreferencesStore.instance.load();
     if (!mounted) return;
     setState(() {
@@ -755,8 +905,12 @@ class _DailyGoalSettingsCardState extends ConsumerState<_DailyGoalSettingsCard> 
 
   Future<void> _saveGoal(int minutes) async {
     setState(() => _dailyGoal = minutes);
-    await ref.read(learnerRepositoryProvider).updateProfile(dailyMinutesGoal: minutes);
-    final profile = await ref.read(learnerRepositoryProvider).getOrCreateProfile();
+    await ref
+        .read(learnerRepositoryProvider)
+        .updateProfile(dailyMinutesGoal: minutes);
+    final profile = await ref
+        .read(learnerRepositoryProvider)
+        .getOrCreateProfile();
     if (profile.goalMode == 'exam_prep') {
       await syncExamPlanAndReminders(
         progress: ref.read(goalProgressRepositoryProvider),
@@ -775,20 +929,23 @@ class _DailyGoalSettingsCardState extends ConsumerState<_DailyGoalSettingsCard> 
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.settingsDailyGoalTitle, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Text(l10n.settingsDailyGoalMinutes(_dailyGoal)),
-          Slider(
-            value: _dailyGoal.toDouble(),
-            min: 5,
-            max: 120,
-            divisions: 23,
-            label: '$_dailyGoal',
-            onChanged: (v) => _saveGoal(v.round()),
-          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.settingsDailyGoalTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Text(l10n.settingsDailyGoalMinutes(_dailyGoal)),
+              Slider(
+                value: _dailyGoal.toDouble(),
+                min: 5,
+                max: 120,
+                divisions: 23,
+                label: '$_dailyGoal',
+                onChanged: (v) => _saveGoal(v.round()),
+              ),
             ],
           ),
         ),
@@ -802,14 +959,20 @@ class _DailyGoalSettingsCardState extends ConsumerState<_DailyGoalSettingsCard> 
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
-              Text('${ReminderPreferencesStore.instance.current.dailyQuizFrequency}'),
+              Text(
+                '${ReminderPreferencesStore.instance.current.dailyQuizFrequency}',
+              ),
               Slider(
-                value: ReminderPreferencesStore.instance.current.dailyQuizFrequency
+                value: ReminderPreferencesStore
+                    .instance
+                    .current
+                    .dailyQuizFrequency
                     .toDouble(),
                 min: 1,
                 max: 3,
                 divisions: 2,
-                label: '${ReminderPreferencesStore.instance.current.dailyQuizFrequency}',
+                label:
+                    '${ReminderPreferencesStore.instance.current.dailyQuizFrequency}',
                 onChanged: (v) async {
                   final prefs = ReminderPreferencesStore.instance.current;
                   await ReminderPreferencesStore.instance.save(
@@ -844,7 +1007,10 @@ class _AiLibrarySettingsCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.settingsAiLibrary, style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            l10n.settingsAiLibrary,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -893,7 +1059,7 @@ class _KeepAliveTileState extends State<_KeepAliveTile>
 
 const _kGoalModes = [
   ('learning', Icons.auto_stories_rounded, Color(0xFF5B4BDB)),
-  ('exam_prep', Icons.emoji_events_rounded, Color(0xFFE67E22)),
+  ('exam_prep', Icons.emoji_events_rounded, Color(0xFFE8710A)),
   ('career', Icons.work_rounded, Color(0xFF27AE60)),
 ];
 
@@ -904,7 +1070,8 @@ class _GoalModeSettingsCard extends ConsumerStatefulWidget {
   const _GoalModeSettingsCard();
 
   @override
-  ConsumerState<_GoalModeSettingsCard> createState() => _GoalModeSettingsCardState();
+  ConsumerState<_GoalModeSettingsCard> createState() =>
+      _GoalModeSettingsCardState();
 }
 
 class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
@@ -964,7 +1131,10 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
         shrinkWrap: true,
         padding: const EdgeInsets.all(20),
         children: [
-          Text(l10n.goalSwitchTitle, style: Theme.of(ctx).textTheme.titleMedium),
+          Text(
+            l10n.goalSwitchTitle,
+            style: Theme.of(ctx).textTheme.titleMedium,
+          ),
           const SizedBox(height: 12),
           ...options.map(
             (g) => ListTile(
@@ -980,10 +1150,18 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
     if (picked == null) return;
     setState(() => _saving = true);
     await repo.switchPrimaryGoal(picked);
-    await _bootstrapForMode(picked.mode, picked.context, repo.goalsOf(await repo.getOrCreateProfile()));
+    await _bootstrapForMode(
+      picked.mode,
+      picked.context,
+      repo.goalsOf(await repo.getOrCreateProfile()),
+    );
     ref.invalidate(learnerProfileProvider);
-    ref.invalidate(personalizationProvider);
+    GoalTopicResolver.clearCache();
+    await ref.read(dailyContentSchedulerProvider).resetAttemptState();
+    unawaited(ref.read(dailyContentSchedulerProvider).trySchedule(force: true));
     _lastSyncedAt = null;
+    if (!mounted) return;
+    refocusShellHomeAfterGoalChange(context, ref);
     _syncFromProvider();
     if (mounted) setState(() => _saving = false);
   }
@@ -1002,16 +1180,25 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
-                value: mode,
+                initialValue: mode,
                 items: _kGoalModes
-                    .map((t) => DropdownMenuItem(value: t.$1, child: Text(_modeLabel(t.$1))))
+                    .map(
+                      (t) => DropdownMenuItem(
+                        value: t.$1,
+                        child: Text(_modeLabel(t.$1)),
+                      ),
+                    )
                     .toList(),
                 onChanged: (v) => mode = v ?? 'learning',
-                decoration: InputDecoration(labelText: l10n.settingsGoalModeTitle),
+                decoration: InputDecoration(
+                  labelText: l10n.settingsGoalModeTitle,
+                ),
               ),
               TextField(
                 controller: contextCtrl,
-                decoration: InputDecoration(labelText: l10n.goalAddContextLabel),
+                decoration: InputDecoration(
+                  labelText: l10n.goalAddContextLabel,
+                ),
               ),
               TextField(
                 controller: topicsCtrl,
@@ -1021,8 +1208,14 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.commonCancel)),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.commonSave)),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.commonSave),
+          ),
         ],
       ),
     );
@@ -1032,25 +1225,39 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty)
         .toList();
-    await ref.read(learnerRepositoryProvider).addSecondaryGoal(
-          SavedGoal(mode: mode, context: contextCtrl.text.trim(), topics: topics),
+    await ref
+        .read(learnerRepositoryProvider)
+        .addSecondaryGoal(
+          SavedGoal(
+            mode: mode,
+            context: contextCtrl.text.trim(),
+            topics: topics,
+          ),
         );
     ref.invalidate(learnerProfileProvider);
     if (mounted) {
       setState(() {});
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.goalAddSaved)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.goalAddSaved)));
     }
   }
 
   IconData _iconForMode(String mode) => switch (mode) {
-        'exam_prep' => Icons.emoji_events_rounded,
-        'career' => Icons.work_rounded,
-        _ => Icons.auto_stories_rounded,
-      };
+    'exam_prep' => Icons.emoji_events_rounded,
+    'career' => Icons.work_rounded,
+    _ => Icons.auto_stories_rounded,
+  };
 
-  Future<void> _bootstrapForMode(String mode, String ctx, List<String> goals) async {
+  Future<void> _bootstrapForMode(
+    String mode,
+    String ctx,
+    List<String> goals,
+  ) async {
     final progress = ref.read(goalProgressRepositoryProvider);
-    final profile = await ref.read(learnerRepositoryProvider).getOrCreateProfile();
+    final profile = await ref
+        .read(learnerRepositoryProvider)
+        .getOrCreateProfile();
     if (mode == 'exam_prep') {
       await progress.clearCareerSkills();
       await progress.bootstrapSyllabus(
@@ -1122,7 +1329,9 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
       _saving = true;
       _error = null;
     });
-    await ref.read(learnerRepositoryProvider).updateProfile(
+    await ref
+        .read(learnerRepositoryProvider)
+        .updateProfile(
           goalMode: _goalMode,
           goalContext: _goalMode == 'learning' ? '' : ctx,
           goals: topics,
@@ -1133,17 +1342,19 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
           roleSeniority: _goalMode == 'career' ? _roleSeniority : null,
           clearRoleSeniority: _goalMode != 'career' || _roleSeniority == null,
         );
-    final profile = await ref.read(learnerRepositoryProvider).getOrCreateProfile();
+    final profile = await ref
+        .read(learnerRepositoryProvider)
+        .getOrCreateProfile();
     final goals = ref.read(learnerRepositoryProvider).goalsOf(profile);
     await _bootstrapForMode(_goalMode, ctx, goals);
     ref.invalidate(learnerProfileProvider);
     GoalTopicResolver.clearCache();
-    invalidateHomeProviders(ref);
     await NotificationService.instance.scheduleDailyReminder();
     await ExamNotificationScheduler.instance.reschedule();
     await ref.read(dailyContentSchedulerProvider).resetAttemptState();
     unawaited(ref.read(dailyContentSchedulerProvider).trySchedule(force: true));
     if (!mounted) return;
+    refocusShellHomeAfterGoalChange(context, ref);
     FocusScope.of(context).unfocus();
     FocusManager.instance.primaryFocus?.unfocus();
     SystemChannels.textInput.invokeMethod('TextInput.hide');
@@ -1159,13 +1370,15 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
       _error = null;
     });
     // Drop caret / focus ring so the card no longer looks mid-edit.
-    _contextController.selection =
-        TextSelection.collapsed(offset: _contextController.text.length);
-    _topicsController.selection =
-        TextSelection.collapsed(offset: _topicsController.text.length);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.goalModeSaved)),
+    _contextController.selection = TextSelection.collapsed(
+      offset: _contextController.text.length,
     );
+    _topicsController.selection = TextSelection.collapsed(
+      offset: _topicsController.text.length,
+    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.goalModeSaved)));
   }
 
   Future<void> _pickExamDate() async {
@@ -1246,7 +1459,9 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
             const SizedBox(height: 8),
             Text(
               '${_modeLabel(profile.goalMode)} · ${profile.goalContext}',
-              style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
           const SizedBox(height: 10),
@@ -1257,11 +1472,17 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(44),
                     visualDensity: VisualDensity.compact,
-                    textStyle: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+                    textStyle: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   onPressed: _saving ? null : _switchGoal,
                   icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                  label: Text(l10n.goalSwitchTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  label: Text(
+                    l10n.goalSwitchTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -1270,45 +1491,21 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(44),
                     visualDensity: VisualDensity.compact,
-                    textStyle: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+                    textStyle: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   onPressed: _saving ? null : _addGoal,
                   icon: const Icon(Icons.add_rounded, size: 18),
-                  label: Text(l10n.goalAddTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  label: Text(
+                    l10n.goalAddTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
             ],
           ),
-          if (profile != null) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final g in ref.read(learnerRepositoryProvider).allGoalsOf(profile))
-                  Chip(
-                    avatar: Icon(
-                      _iconForMode(g.mode),
-                      size: 16,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                    label: Text(
-                      g.displayLabel.isNotEmpty ? g.displayLabel : _modeLabel(g.mode),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    backgroundColor: theme.colorScheme.primaryContainer,
-                    side: BorderSide(color: theme.colorScheme.primary, width: 1.5),
-                    labelStyle: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
-                  ),
-              ],
-            ),
-          ],
           if (secondary.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
@@ -1337,7 +1534,9 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
                   });
                 },
                 selectedColor: color.withValues(alpha: 0.12),
-                side: BorderSide(color: selected ? color : theme.colorScheme.outlineVariant),
+                side: BorderSide(
+                  color: selected ? color : theme.colorScheme.outlineVariant,
+                ),
                 labelStyle: TextStyle(
                   fontWeight: selected ? FontWeight.w700 : FontWeight.normal,
                   color: selected ? color : null,
@@ -1446,7 +1645,9 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
             const SizedBox(height: 8),
             Text(
               _error!,
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
             ),
           ],
           const SizedBox(height: 16),

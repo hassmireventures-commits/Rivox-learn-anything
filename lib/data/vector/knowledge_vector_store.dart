@@ -110,11 +110,23 @@ class KnowledgeVectorStore {
   }
 
   Future<void> deleteBySource(String sourceUuid) async {
+    final chunks = await _db.documentChunks.filter().sourceUuidEqualTo(sourceUuid).findAll();
+    final index = _semantic;
+    if (index != null && chunks.isNotEmpty) {
+      await index.forget(
+        chunks.map((c) => SemanticCandidate(chunkId: c.chunkId, text: c.text)).toList(),
+      );
+    }
+    if (chunks.isEmpty) return;
     await _db.writeTxn(() async {
-      final chunks = await _db.documentChunks.filter().sourceUuidEqualTo(sourceUuid).findAll();
-      final ids = chunks.map((c) => c.id).toList();
-      await _db.documentChunks.deleteAll(ids);
+      await _db.documentChunks.deleteAll(chunks.map((c) => c.id).toList());
     });
+  }
+
+  /// Wipes the on-device semantic embedding files. Reset app calls this
+  /// because those files live outside Isar.
+  Future<void> clearSemanticCache() async {
+    await _semantic?.clear();
   }
 
   Future<List<({String topic, double score})>> similar(String topic, {int limit = 5}) =>
@@ -271,5 +283,3 @@ class KnowledgeVectorStore {
   }
 }
 
-/// Back-compat alias - existing code imports LocalVectorStore.
-typedef LocalVectorStore = KnowledgeVectorStore;

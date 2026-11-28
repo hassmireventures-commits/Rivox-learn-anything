@@ -18,9 +18,18 @@ import '../../../data/local/models/question.dart';
 import '../../../data/local/models/quiz_session.dart';
 import '../../../data/local/repositories/flashcard_repository.dart';
 import '../../../data/local/repositories/quiz_repository.dart';
+import '../../../data/local/repositories/stats_repository.dart';
+import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/report_issue_button.dart';
+import '../../../data/remote/ai/fill_blank_stem.dart';
+import 'fill_blank_text.dart';
 import 'question_stimulus_view.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
+import '../../../core/services/gamification/level_snapshot_store.dart';
+import '../../../core/services/gamification/topic_best_store.dart';
+import '../../../shared/widgets/dashboard/achievement_unlock_listener.dart';
+import '../../../shared/widgets/dashboard/xp_earned_chip.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/share_card.dart';
 import '../../career/presentation/interview_feedback_buttons.dart';
@@ -50,6 +59,8 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
   List<QuizSession> _mockTrend = [];
   List<String> _citationLabels = [];
   bool _loading = true;
+  bool _newTopicBest = false;
+  DashboardStats? _stats;
   bool _creatingFlashcards = false;
   late AnimationController _controller;
   late Animation<double> _scoreAnimation;
@@ -104,15 +115,36 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
         }
       } catch (_) {}
     }
+    var newBest = false;
+    DashboardStats? stats;
+    if (session != null && session.completedAt != null) {
+      final accuracy = session.accuracy ?? 0;
+      newBest = await TopicBestStore.recordBest(topic: session.topic, accuracy: accuracy);
+      stats = await ref.read(statsRepositoryProvider).getDashboardStats();
+      final leveled = await LevelSnapshotStore.noteLevel(stats.level.level);
+      if (leveled && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Level ${stats.level.level} — nice.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
     if (!mounted) return;
     setState(() {
       _session = session;
       _questions = questions;
       _mockTrend = trend;
       _citationLabels = citationLabels;
+      _newTopicBest = newBest;
+      _stats = stats;
       _loading = false;
     });
     _controller.forward();
+    if (session != null) {
+      await celebrateAchievementsIfAny(ref, context);
+    }
   }
 
   Future<void> _share() async {
@@ -180,6 +212,23 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
     }
   }
 
+  Future<void> _reportQuiz(QuizSession session, String note) async {
+    try {
+      final route = await startCorrectedQuiz(
+        ref,
+        topic: session.topic,
+        note: note,
+        quizKind: session.quizKind,
+        pathId: session.pathId,
+        moduleIndex: session.moduleIndex,
+      );
+      if (!mounted || route == null) return;
+      context.push(route);
+    } catch (e) {
+      if (mounted) await showAppErrorDialog(context, e);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -206,11 +255,18 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
     final voiceResults = widget.voiceInterview && session.quizKind == QuizKind.interview;
     final pathId = session.pathId;
     final moduleIndex = session.moduleIndex;
+    final showBottomBanner =
+        !voiceResults && quizKindShowsAds(session.quizKind);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.resultsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.resultsTitle),
+        actions: [
+          ReportIssueButton(onSubmit: (note) => _reportQuiz(session, note)),
+        ],
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         children: [
           if (voiceResults) ...[
             AppCard(
@@ -286,8 +342,8 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                       style: Theme.of(context).textTheme.displayMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: isMock
-                                ? (passedMock ? AppTheme.accentGreen : const Color(0xFFE67E22))
-                                : AppTheme.seedColor,
+                                ? (passedMock ? AppTheme.accentGreen : const Color(0xFFE8710A))
+                                : Theme.of(context).colorScheme.primary,
                           ),
                     );
                   },
@@ -300,12 +356,25 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                         : l10n.examMockFailed(accuracy.round(), passMark),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: passedMock ? AppTheme.accentGreen : const Color(0xFFE67E22),
+                          color: passedMock ? AppTheme.accentGreen : const Color(0xFFE8710A),
                         ),
                     textAlign: TextAlign.center,
                   ),
                   if (session.attemptNumber != null)
                     Text(l10n.examMockAttemptLabel(session.attemptNumber!)),
+                ],
+                const SizedBox(height: 12),
+                Center(child: XpEarnedChip(session: session, stats: _stats)),
+                if (_newTopicBest) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Best score you\'ve posted on this topic.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppTheme.accentGreen,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
                 ],
                 const SizedBox(height: 8),
                 Text(
@@ -423,6 +492,15 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
             final i = entry.key;
             final q = entry.value;
             final rawOptions = (jsonDecode(q.optionsJson) as List).cast<String>();
+            final stem = q.type == 'fill_blank'
+                ? FillBlankStem.place(
+                    q.text,
+                    answer: q.correctIndex >= 0 && q.correctIndex < rawOptions.length
+                        ? rawOptions[q.correctIndex]
+                        : null,
+                  )
+                : q.text;
+            final isFillBlank = q.type == 'fill_blank';
             final isOpen = q.type == 'short_answer' ||
                 q.type == 'behavioral' ||
                 (rawOptions.length == 1 && rawOptions.first == '__open__');
@@ -431,7 +509,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                 : QuizRepository.ensureMinChoiceOptions(rawOptions);
             final selected = int.tryParse(q.userAnswer ?? '');
             final yourAnswer = () {
-              if (isOpen) {
+              if (isOpen || isFillBlank) {
                 final ans = (q.userAnswer ?? '').trim();
                 return ans.isEmpty ? l10n.resultsNoAnswer : ans;
               }
@@ -462,7 +540,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                     color: answerColor,
                   ),
                   title: Text(
-                    l10n.resultsQuestionTitle(i + 1, q.text),
+                    l10n.resultsQuestionTitle(i + 1, stem),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -475,9 +553,9 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                       ),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text(
-                        q.text,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      child: FillBlankText(
+                        text: stem,
+                        style: (Theme.of(context).textTheme.bodyMedium ?? const TextStyle()).copyWith(
                               height: 1.35,
                             ),
                       ),
@@ -503,7 +581,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                             fontWeight: FontWeight.w700,
                             color: (q.aiScore ?? 0) >= 0.6
                                 ? AppTheme.accentGreen
-                                : const Color(0xFFE67E22),
+                                : const Color(0xFFE8710A),
                           ),
                         ),
                       ),
@@ -638,7 +716,11 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
             icon: const Icon(Icons.image_rounded),
             label: Text(l10n.shareAsImageButton),
           ),
-          ScrollableNativeAdSlot(slotId: 'results_${widget.quizId}'),
+          if (showBottomBanner) ...[
+            const SizedBox(height: 8),
+            ScrollableNativeAdSlot(slotId: 'results_${widget.quizId}'),
+          ],
+          const SizedBox(height: 24),
         ],
       ),
     );
@@ -710,7 +792,7 @@ class _MockTrendChart extends StatelessWidget {
             .map((a) => (a.scorePercent ?? a.accuracy ?? 0).toDouble())
             .toList(),
         maxY: maxY,
-        color: const Color(0xFFE67E22),
+        color: const Color(0xFFE8710A),
       ),
       child: const SizedBox.expand(),
     );

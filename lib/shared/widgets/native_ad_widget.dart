@@ -7,6 +7,7 @@ import '../../core/constants/ad_unit_ids.dart';
 import '../../core/services/ad_consent_service.dart';
 import '../../core/services/ad_load_logger.dart';
 import '../../core/services/ads_init_service.dart';
+import '../../core/constants/ad_ux_contract.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Medium native template ad for bottom slots (History, results, reader, etc.).
@@ -121,31 +122,29 @@ class _NativeAdWidgetState extends State<NativeAdWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final slot = SizedBox(
-      height: NativeAdWidget.slotHeight,
-      width: double.infinity,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        child: _loaded && _nativeAd != null
-            ? AdWidget(ad: _nativeAd!)
-            : Center(
-                child: _loading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Icon(
-                        Icons.ads_click_outlined,
-                        color: theme.colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.35,
-                        ),
-                      ),
-              ),
-      ),
-    );
-
-    return slot;
+    if (_loaded && _nativeAd != null) {
+      return SizedBox(
+        height: NativeAdWidget.slotHeight,
+        width: double.infinity,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+          child: AdWidget(ad: _nativeAd!),
+        ),
+      );
+    }
+    if (_loading) {
+      return const SizedBox(
+        height: AdUxContract.loadingIndicatorHeight,
+        width: double.infinity,
+        child: Center(
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
   }
 }

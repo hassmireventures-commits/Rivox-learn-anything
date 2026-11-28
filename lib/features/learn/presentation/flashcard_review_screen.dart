@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../data/local/models/flashcard.dart';
+import '../../../data/local/repositories/flashcard_repository.dart';
 import '../../../shared/widgets/app_card.dart';
 
 /// Spaced-repetition flashcard review (mistakes + library-generated cards).
@@ -132,6 +133,18 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
                           Text(
                             card.back,
                             style: theme.textTheme.bodyLarge,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            SpacedRepetition.scheduleCaption(
+                              easeFactor: card.easeFactor,
+                              intervalDays: card.intervalDays,
+                              repetitions: card.repetitions,
+                            ),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
                             textAlign: TextAlign.center,
                           ),
                           if ((card.explanation ?? '').trim().isNotEmpty) ...[

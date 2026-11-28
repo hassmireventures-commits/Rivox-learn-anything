@@ -35,7 +35,9 @@ class DynamicAppExplainerSheet extends StatelessWidget {
         children: [
           Text(
             l10n.dynamicAppTitle,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
           Text(l10n.dynamicAppBody),

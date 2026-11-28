@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../../../data/local/repositories/learner_repository.dart';
 
 /// One change the chat agent wants to make to the learner's active path.
@@ -145,6 +147,44 @@ class PathSnapshot {
   final List<Map<String, dynamic>> steps;
   final int currentIndex;
   final String status;
+
+  static const String contextKey = 'pathSnapshot';
+
+  Map<String, dynamic> toJson() => {
+        'pathUuid': pathUuid,
+        'steps': steps,
+        'currentIndex': currentIndex,
+        'status': status,
+      };
+
+  static PathSnapshot? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['pathUuid']?.toString().trim() ?? '';
+    final stepsRaw = raw['steps'];
+    if (id.isEmpty || stepsRaw is! List || stepsRaw.isEmpty) return null;
+    final steps = <Map<String, dynamic>>[
+      for (final item in stepsRaw)
+        if (item is Map) Map<String, dynamic>.from(item),
+    ];
+    if (steps.isEmpty) return null;
+    return PathSnapshot(
+      pathUuid: id,
+      steps: steps,
+      currentIndex: (raw['currentIndex'] as num?)?.toInt() ?? 0,
+      status: raw['status']?.toString() ?? 'active',
+    );
+  }
+
+  static PathSnapshot? fromContextRef(String? contextRef) {
+    if (contextRef == null || contextRef.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(contextRef);
+      if (decoded is! Map) return null;
+      return fromJson(decoded[contextKey]);
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 /// Applies chat-agent edits to the learner's active learning path, with an
