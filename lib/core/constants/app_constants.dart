@@ -6,7 +6,7 @@ class AppConstants {
   static const String brandingLogoAsset = 'assets/branding/rivox_logo.png';
   static const String organizationLogoAsset =
       'assets/branding/hassmire_logo.png';
-  static const String appVersion = '1.2.1';
+  static const String appVersion = '1.2.2';
   static const String deepLinkScheme = 'learnanything';
 
   /// Official Play Store listing. Used in share/rate and challenge promo text.
