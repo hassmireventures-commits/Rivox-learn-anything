@@ -260,8 +260,12 @@ class QuickQuestionLog {
 
   static const int maxEntries = 200;
 
+  /// Tests point the log at a temporary folder.
+  @visibleForTesting
+  static Directory? directoryOverride;
+
   static Future<File> _file() async {
-    final dir = await getApplicationDocumentsDirectory();
+    final dir = directoryOverride ?? await getApplicationDocumentsDirectory();
     return File('${dir.path}/quick_question_log.json');
   }
 
@@ -299,6 +303,29 @@ class QuickQuestionLog {
           : entries;
       await (await _file()).writeAsString(jsonEncode(trimmed));
     } catch (_) {}
+  }
+
+  /// The option the learner already picked for [q], or null when it has not
+  /// been answered. [since] limits the search to answers given at or after
+  /// that moment (the time the notification was created), so the same
+  /// question asked again on a later day starts fresh.
+  static Future<int?> earlierAnswer(QuickQuestion q, {DateTime? since}) async {
+    final entries = await read();
+    for (var i = entries.length - 1; i >= 0; i--) {
+      final e = entries[i];
+      if (e['q']?.toString() != q.text) continue;
+      final source = e['s']?.toString() ?? '';
+      if (q.sourceId.isNotEmpty && source.isNotEmpty && source != q.sourceId) {
+        continue;
+      }
+      if (since != null) {
+        final at = DateTime.tryParse(e['at']?.toString() ?? '');
+        if (at == null || at.isBefore(since)) continue;
+      }
+      final index = q.options.indexOf(e['picked']?.toString() ?? '');
+      if (index >= 0) return index;
+    }
+    return null;
   }
 
   /// Answered at least one quick question on the calendar day of [now].

@@ -191,7 +191,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     if (item.kind == 'quick') {
       final question = QuickQuestion.fromPayload(item.payload);
       if (question != null) {
-        final answered = await showQuickQuestionDialog(context, question);
+        final answered = await showQuickQuestionDialog(
+          context,
+          question,
+          since: DateTime.tryParse(item.createdAtIso),
+        );
         if (answered) await NotificationHistoryStore.instance.markRead(item.id);
         ref.invalidate(unreadNotificationCountProvider);
         if (mounted) await _load(reset: true);

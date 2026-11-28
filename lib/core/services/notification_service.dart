@@ -23,6 +23,7 @@ import '../../data/local/repositories/quiz_repository.dart';
 import '../constants/notification_channels.dart';
 import 'notification_copy_bandit.dart';
 import 'learning_fact_store.dart';
+import '../knowledge_graph/content_theme_store.dart';
 import 'learning_news.dart';
 import 'notification_quick_question.dart';
 import 'daily_content_service.dart';
@@ -479,6 +480,16 @@ class NotificationService {
     if (!_initialized) await init();
     if (!_initialized) return;
     final body = item.body();
+    // The headline is one of the things the learner was shown: its themes feed
+    // the knowledge graph (see ContentThemeStore).
+    unawaited(
+      ContentThemeStore.instance.record(
+        kind: 'news',
+        title: item.headline,
+        text: item.topic,
+        ignore: [item.topic],
+      ),
+    );
     await _plugin.show(
       id: learningNewsId,
       title: item.title,

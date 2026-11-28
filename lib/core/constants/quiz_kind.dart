@@ -13,3 +13,11 @@ class QuizKind {
   static const mock = 'mock';
   static const interview = 'interview';
 }
+
+/// Whether the native ad is shown on the results of this quiz kind. Mock exams,
+/// interviews and multiplayer rounds stay ad free.
+bool quizKindShowsAds(String? quizKind) {
+  if (quizKind == QuizKind.mock || quizKind == QuizKind.interview) return false;
+  if (quizKind == QuizKind.multiplayer) return false;
+  return true;
+}

@@ -7,18 +7,23 @@ import '../../core/theme/rivox_tokens.dart';
 /// list. Same grading and answer log as answering from the notification
 /// itself, so it counts toward the streak the same way. Returns true once the
 /// learner has answered.
-Future<bool> showQuickQuestionDialog(BuildContext context, QuickQuestion question) async {
+Future<bool> showQuickQuestionDialog(
+  BuildContext context,
+  QuickQuestion question, {
+  DateTime? since,
+}) async {
   final answered = await showDialog<bool>(
     context: context,
-    builder: (context) => _QuickQuestionDialog(question: question),
+    builder: (context) => _QuickQuestionDialog(question: question, since: since),
   );
   return answered ?? false;
 }
 
 class _QuickQuestionDialog extends StatefulWidget {
-  const _QuickQuestionDialog({required this.question});
+  const _QuickQuestionDialog({required this.question, this.since});
 
   final QuickQuestion question;
+  final DateTime? since;
 
   @override
   State<_QuickQuestionDialog> createState() => _QuickQuestionDialogState();
@@ -34,7 +39,10 @@ class _QuickQuestionDialogState extends State<_QuickQuestionDialog> {
       content: SingleChildScrollView(
         child: QuickQuestionOptions(
           question: widget.question,
-          onAnswered: () => setState(() => _answered = true),
+          since: widget.since,
+          onAnswered: () {
+            if (mounted) setState(() => _answered = true);
+          },
         ),
       ),
       actions: [
@@ -51,9 +59,17 @@ class _QuickQuestionDialogState extends State<_QuickQuestionDialog> {
 /// and explanation. Logs the answer the same way the notification buttons do.
 /// Shared by the dialog (bell list) and the full page (tapping the notification).
 class QuickQuestionOptions extends StatefulWidget {
-  const QuickQuestionOptions({super.key, required this.question, this.onAnswered});
+  const QuickQuestionOptions({
+    super.key,
+    required this.question,
+    this.onAnswered,
+    this.since,
+  });
 
   final QuickQuestion question;
+
+  /// Only answers given at or after this moment count as an earlier attempt.
+  final DateTime? since;
 
   /// Called once, after the answer has been logged.
   final VoidCallback? onAnswered;
@@ -64,6 +80,29 @@ class QuickQuestionOptions extends StatefulWidget {
 
 class _QuickQuestionOptionsState extends State<QuickQuestionOptions> {
   int? _picked;
+  bool _earlier = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadEarlierAttempt();
+  }
+
+  /// A question that was already answered (from the notification buttons, here
+  /// or on the full page) opens showing that answer and its result, and cannot
+  /// be answered a second time.
+  Future<void> _loadEarlierAttempt() async {
+    final index = await QuickQuestionLog.earlierAnswer(
+      widget.question,
+      since: widget.since,
+    );
+    if (!mounted || index == null || _picked != null) return;
+    setState(() {
+      _picked = index;
+      _earlier = true;
+    });
+    widget.onAnswered?.call();
+  }
 
   Future<void> _answer(int option) async {
     if (_picked != null) return;
@@ -104,6 +143,13 @@ class _QuickQuestionOptionsState extends State<QuickQuestionOptions> {
           ),
         if (result != null) ...[
           const SizedBox(height: RivoxSpace.xs),
+          if (_earlier) ...[
+            Text(
+              'You answered this one earlier.',
+              style: theme.textTheme.labelLarge?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: RivoxSpace.xs),
+          ],
           Text(
             result.title,
             style: theme.textTheme.titleMedium?.copyWith(

@@ -26,7 +26,6 @@ import '../../../data/remote/ai/fill_blank_stem.dart';
 import 'fill_blank_text.dart';
 import 'question_stimulus_view.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
-import '../../../shared/widgets/quiz_bottom_banner_ad.dart' show quizKindShowsBottomBanner;
 import '../../../core/services/gamification/level_snapshot_store.dart';
 import '../../../core/services/gamification/topic_best_store.dart';
 import '../../../shared/widgets/dashboard/achievement_unlock_listener.dart';
@@ -257,7 +256,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
     final pathId = session.pathId;
     final moduleIndex = session.moduleIndex;
     final showBottomBanner =
-        !voiceResults && quizKindShowsBottomBanner(session.quizKind);
+        !voiceResults && quizKindShowsAds(session.quizKind);
 
     return Scaffold(
       appBar: AppBar(
@@ -719,10 +718,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
           ),
           if (showBottomBanner) ...[
             const SizedBox(height: 8),
-            ScrollableNativeAdSlot(
-              slotId: 'results_${widget.quizId}',
-              withBanner: true,
-            ),
+            ScrollableNativeAdSlot(slotId: 'results_${widget.quizId}'),
           ],
           const SizedBox(height: 24),
         ],

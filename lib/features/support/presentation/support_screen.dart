@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -115,13 +114,6 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                 ? 'Loading the ad...'
                 : 'Watch one short ad to support Rivox. Always optional.',
             onTap: _watchSponsoredAd,
-          ),
-          _SupportTile(
-            icon: Icons.fact_check_rounded,
-            color: Theme.of(context).colorScheme.tertiary,
-            title: 'Ad check',
-            subtitle: 'See why an ad does not show, for support',
-            onTap: () => context.push('/support/ad-check'),
           ),
           _SupportTile(
             icon: Icons.campaign_rounded,

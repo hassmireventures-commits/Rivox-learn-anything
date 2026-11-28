@@ -6,6 +6,7 @@ import '../../data/local/repositories/learner_repository.dart';
 import '../../data/local/repositories/quiz_repository.dart';
 import '../../data/remote/ai/learning_orchestrator.dart';
 import '../constants/quiz_kind.dart';
+import '../knowledge_graph/topic_candidate.dart';
 import '../error/app_exception.dart';
 import 'learner_goal_guard.dart';
 import 'topic_goal_relevance.dart';
@@ -138,6 +139,13 @@ class DailyQuizPool {
       try {
         final snapshot = await graph.build(recentDailyTopics: recent);
         for (final c in snapshot.topCandidates) {
+          // A theme of the articles and news the learner was shown was
+          // checked against the goal when it was chosen, so it needs no second
+          // topic check here.
+          if (c.reasons.contains(TopicCandidateReason.contentTheme)) {
+            ranked.add(c.label);
+            continue;
+          }
           final relevance = TopicGoalRelevanceGate.evaluate(
             topic: c.label,
             goalLabel: goals.isEmpty ? snapshot.primaryGoal : goals.first,

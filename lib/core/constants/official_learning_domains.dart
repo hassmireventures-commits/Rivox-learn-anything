@@ -71,6 +71,12 @@ class OfficialLearningDomains {
     'www.ted.com',
     'ted.com',
     'plato.stanford.edu',
+    // Open knowledge sources (daily pack): apex entries cover every subdomain.
+    'wikibooks.org',
+    'wikiversity.org',
+    'arxiv.org',
+    'europepmc.org',
+    'gutenberg.org',
     'www.wikihow.com',
     'wikihow.com',
     'www.howtogeek.com',

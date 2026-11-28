@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import '../goal_topic_resolver.dart';
 import '../agentic/goal_content_validation_agent.dart';
 import '../topic_grounding_service.dart';
@@ -179,12 +177,9 @@ $lines
     return keys.any(lower.contains);
   }
 
-  @visibleForTesting
   static bool topicIsBiomedical(String topic) => _isBiomedical(topic.toLowerCase());
 
-  @visibleForTesting
   static bool topicIsStem(String topic) => _isStem(topic.toLowerCase());
 
-  @visibleForTesting
   static bool topicIsLiterature(String topic) => _isLiterature(topic.toLowerCase());
 }

@@ -10,6 +10,9 @@ enum TopicCandidateReason {
   focusTopic,
   recentDailyPenalty,
   recentQuizPenalty,
+
+  /// A theme from the articles and news the learner was shown.
+  contentTheme,
 }
 
 class TopicCandidate {

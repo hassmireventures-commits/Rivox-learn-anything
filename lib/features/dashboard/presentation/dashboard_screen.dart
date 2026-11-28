@@ -160,7 +160,7 @@ class DashboardScreen extends ConsumerWidget {
                                 ),
                               ),
                               ..._dashboardSections(ui: ui, l10n: l10n),
-                              const ScrollableNativeAdSlot(slotId: 'home', withBanner: true),
+                              const ScrollableNativeAdSlot(slotId: 'home'),
                               const SizedBox(height: 24),
                             ];
                             return SliverList(
@@ -647,6 +647,19 @@ class _CareerReadinessCard extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => context.push('/career/resume'),
+              icon: const Icon(Icons.description_rounded, size: 18),
+              label: const Text('Check my resume'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.accentGreen,
+                side: const BorderSide(color: AppTheme.accentGreen),
+              ),
+            ),
           ),
         ],
       ),

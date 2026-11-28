@@ -39,6 +39,7 @@ import '../../../data/local/repositories/chat_repository.dart';
 import '../../../data/local/repositories/quiz_repository.dart';
 import '../../../data/remote/ai/chat_reply_result.dart';
 import '../../../data/remote/ai/chat_service.dart';
+import '../../../data/remote/ai/path_request.dart';
 import '../../../data/remote/ai/quiz_fix_request.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/built_in_chat_quota_dialog.dart';
@@ -525,7 +526,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             learnerMemory: memorySection,
             learnerName: userProfile?.name,
           );
-      final result = await _withQuizFix(sent, text, quizRepository);
+      final fixed = await _withQuizFix(sent, text, quizRepository);
+      final result = _withPathRequest(
+        fixed,
+        text,
+        learnerRepository.goalsOf(profile),
+      );
 
       // Action, in-chat quiz, suggestions and sources all share the one
       // contextRef JSON object (see ChatReplyResult.toContextRef) rather
@@ -628,6 +634,31 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       setState(() => _sending = false);
       await showAppErrorDialog(context, e);
     }
+  }
+
+  /// A clear "create a learning path for X" always gets its button, even when
+  /// the model answered in words or proposed something else.
+  ChatReplyResult _withPathRequest(
+    ChatReplyResult sent,
+    String text,
+    List<String> goals,
+  ) {
+    final action = PathRequest.attach(
+      userMessage: text,
+      proposed: sent.action,
+      goalFallback: goals.isEmpty ? null : goals.first,
+    );
+    if (identical(action, sent.action)) return sent;
+    return ChatReplyResult(
+      reply: '${sent.reply}\n\nTap the button below and I will create the learning path.',
+      action: action,
+      inlineQuiz: sent.inlineQuiz,
+      pathEdit: sent.pathEdit,
+      syllabusEdit: sent.syllabusEdit,
+      skillEdit: sent.skillEdit,
+      suggestions: sent.suggestions,
+      sources: sent.sources,
+    );
   }
 
   Future<ChatReplyResult> _withQuizFix(

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ai_quiz_app/core/services/notification_quick_question.dart';
@@ -51,6 +53,56 @@ void main() {
     await tester.pump();
     expect(find.text('Not quite'), findsOneWidget);
     expect(find.textContaining('B) Carbon dioxide'), findsWidgets);
+  });
+
+  testWidgets('a question answered earlier opens with that answer and cannot be answered again', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('qq_log');
+    QuickQuestionLog.directoryOverride = dir;
+    addTearDown(() {
+      QuickQuestionLog.directoryOverride = null;
+      try {
+        dir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    // The learner answered from the notification buttons: wrong, option C.
+    await tester.runAsync(() => QuickQuestionLog.append(question: _q, option: 2, correct: false));
+
+    await pumpScreen(tester, QuickQuestionScreen(payload: _q.toPayload()));
+    // The log is read from a real file in several steps; each step continues
+    // only when the test pumps, so wait and pump a few times.
+    for (var i = 0; i < 8; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+      await tester.pump();
+    }
+
+    expect(find.text('You answered this one earlier.'), findsOneWidget);
+    expect(find.text('Not quite'), findsOneWidget);
+    // Tapping another option does not change or repeat the attempt.
+    await tester.tap(find.text('B) Carbon dioxide'));
+    await tester.pump();
+    expect(find.text('Not quite'), findsOneWidget);
+    expect(find.text('Correct!'), findsNothing);
+    final entries = await tester.runAsync(QuickQuestionLog.read);
+    expect(entries, hasLength(1));
+  });
+
+  test('an answer given before the notification was created does not count', () async {
+    final dir = await Directory.systemTemp.createTemp('qq_log2');
+    QuickQuestionLog.directoryOverride = dir;
+    addTearDown(() async {
+      QuickQuestionLog.directoryOverride = null;
+      await dir.delete(recursive: true);
+    });
+    await QuickQuestionLog.append(question: _q, option: 1, correct: true);
+    expect(await QuickQuestionLog.earlierAnswer(_q), 1);
+    final later = DateTime.now().add(const Duration(hours: 1));
+    expect(await QuickQuestionLog.earlierAnswer(_q, since: later), isNull);
+    expect(
+      await QuickQuestionLog.earlierAnswer(
+        const QuickQuestion(text: 'Another question?', options: ['x', 'y'], correctIndex: 0),
+      ),
+      isNull,
+    );
   });
 
   testWidgets('an unreadable payload says so instead of failing', (tester) async {

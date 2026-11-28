@@ -14,6 +14,7 @@ import '../../../core/services/built_in_ai_quota.dart';
 import '../../../core/services/goal_topic_resolver.dart';
 import '../../../core/personalization/learning_domain.dart';
 import '../../../core/services/language_exam_resources.dart';
+import '../../../core/services/question_dedupe.dart';
 import '../../../core/knowledge_graph/learner_knowledge_graph_service.dart';
 import '../../../core/knowledge_graph/learner_knowledge_snapshot.dart';
 import '../../../core/services/learning_context.dart';
@@ -644,7 +645,15 @@ class LearningOrchestrator {
           resilient.skipPrimary = true;
         }
       }
-      final generated = await resilient.generateQuiz(request);
+      var generated = await resilient.generateQuiz(request);
+      if (avoid.isNotEmpty) {
+        generated = await _withoutRepeats(
+          generated,
+          avoid: avoid,
+          request: request,
+          resilient: resilient,
+        );
+      }
       AppLogger.debug('Orchestrator', 'Quiz generated - ${generated.questions.length} questions');
       var quizToSave = generated;
       if (voiceInterviewOnly) {
@@ -696,6 +705,55 @@ class LearningOrchestrator {
       await healthMonitor.persist();
       rethrow;
     }
+  }
+
+  /// Drops questions that repeat one asked recently and asks once more for the
+  /// missing ones. A quiz is never failed by this check: with too few new
+  /// questions left it keeps enough of the originals to stay a real quiz.
+  Future<GeneratedQuiz> _withoutRepeats(
+    GeneratedQuiz first, {
+    required List<String> avoid,
+    required QuizGenerationRequest request,
+    required ResilientAiProvider resilient,
+  }) async {
+    String textOf(GeneratedQuestion q) => q.text;
+    var kept = QuestionDedupe.fresh<GeneratedQuestion>(first.questions, textOf, avoid);
+    final wanted = request.questionCount;
+    if (kept.length >= wanted) {
+      return GeneratedQuiz(questions: kept.take(wanted).toList());
+    }
+    final rejected = first.questions
+        .where((q) => !kept.contains(q))
+        .map((q) => q.text.trim())
+        .toList();
+    if (rejected.isNotEmpty) {
+      try {
+        final more = await resilient.generateQuiz(
+          request.copyWith(
+            questionCount: wanted - kept.length,
+            ragContextBlock: [
+              request.ragContextBlock,
+              'REJECTED, these repeat earlier quizzes (write new questions on different facts, not rewordings):\n- ${rejected.join('\n- ')}',
+            ].where((s) => s.isNotEmpty).join('\n\n'),
+          ),
+        );
+        kept = QuestionDedupe.fresh<GeneratedQuestion>(
+          [...kept, ...more.questions],
+          textOf,
+          avoid,
+        );
+      } catch (_) {
+        // The first attempt stands.
+      }
+    }
+    final floor = wanted < 3 ? wanted : 3;
+    if (kept.length < floor) {
+      for (final q in first.questions) {
+        if (kept.length >= floor) break;
+        if (!kept.contains(q)) kept = [...kept, q];
+      }
+    }
+    return GeneratedQuiz(questions: kept.take(wanted).toList());
   }
 
   Future<PromptStrategy> _pickStrategy() async {

@@ -161,6 +161,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const SizedBox(height: 8),
               ],
+              const ScrollableNativeAdSlot(slotId: 'settings_top'),
               _sectionTile(
                 id: 'goals',
                 title: l10n.settingsSectionYourGoals,

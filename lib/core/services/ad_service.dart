@@ -56,21 +56,15 @@ class AdService extends ChangeNotifier {
   bool get loadingRewarded => _loadingRewarded;
   bool get rewardedReady => _rewardedReady;
 
-  BannerAd? _bannerAd;
-  bool _bannerReady = false;
-  bool get bannerReady => _bannerReady;
-
   @override
   void dispose() {
     _instances.remove(this);
     _interstitialAd?.dispose();
     _rewardedAd?.dispose();
     _rewardedInterstitialAd?.dispose();
-    _bannerAd?.dispose();
     _interstitialAd = null;
     _rewardedAd = null;
     _rewardedInterstitialAd = null;
-    _bannerAd = null;
     super.dispose();
   }
 
@@ -385,35 +379,6 @@ class AdService extends ChangeNotifier {
     );
   }
 
-  BannerAd? loadBanner({
-    required void Function(BannerAd ad) onLoaded,
-    VoidCallback? onFailed,
-  }) {
-    _bannerAd?.dispose();
-    _setBannerReady(false);
-    final ad = BannerAd(
-      adUnitId: AdUnitIds.bannerAdUnitId,
-      size: AdSize.banner,
-      request: const AdRequest(),
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          _debugLog('AdService: Banner loaded');
-          _setBannerReady(true);
-          onLoaded(ad as BannerAd);
-        },
-        onAdFailedToLoad: (ad, error) {
-          _debugLog('AdService: Banner failed - ${error.code}: ${error.message}');
-          ad.dispose();
-          _setBannerReady(false);
-          onFailed?.call();
-        },
-      ),
-    );
-    _bannerAd = ad;
-    ad.load();
-    return ad;
-  }
-
   // ── Helpers ────────────────────────────────────────────────────────────────
 
   void _setLoadingInterstitial(bool value) {
@@ -425,12 +390,6 @@ class AdService extends ChangeNotifier {
   void _setInterstitialReady(bool value) {
     if (_interstitialReady == value) return;
     _interstitialReady = value;
-    notifyListeners();
-  }
-
-  void _setBannerReady(bool value) {
-    if (_bannerReady == value) return;
-    _bannerReady = value;
     notifyListeners();
   }
 

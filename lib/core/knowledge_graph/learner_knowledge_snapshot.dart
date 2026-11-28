@@ -32,6 +32,7 @@ class LearnerKnowledgeSnapshot {
     this.recentDailyTopics = const [],
     this.recentQuizTopics = const [],
     this.hasLibrarySources = false,
+    this.contentThemes = const [],
   });
 
   final String primaryGoal;
@@ -43,6 +44,10 @@ class LearnerKnowledgeSnapshot {
   final List<String> recentDailyTopics;
   final List<String> recentQuizTopics;
   final bool hasLibrarySources;
+
+  /// What the learner keeps meeting in the articles and news they were shown,
+  /// most common first.
+  final List<String> contentThemes;
 
   bool get hasGoals => goals.isNotEmpty;
 
@@ -96,6 +101,14 @@ class LearnerKnowledgeSnapshot {
     final weak = weakTopicLabels(limit: 4);
     if (weak.isNotEmpty) {
       buf.writeln('Weak areas: ${weak.join(', ')}');
+    }
+
+    if (contentThemes.isNotEmpty) {
+      buf.writeln(
+        'Themes from the articles and news this learner has been reading '
+        '(use some as examples or angles, only where they fit the topic): '
+        '${contentThemes.take(6).join(', ')}',
+      );
     }
 
     if (hasLibraryAnchors) {

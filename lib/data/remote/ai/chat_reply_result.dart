@@ -33,6 +33,7 @@ class ChatNavigationTargets {
     'Saved Articles': '/saved-articles',
     'Skill Matrix': '/career/matrix',
     'Voice Interview': '/career/voice-interview',
+    'Resume Screener': '/career/resume',
     'Study Plan': '/exam/plan',
     'Settings': '/settings',
     'AI Providers': '/settings/providers',

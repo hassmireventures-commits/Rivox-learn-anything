@@ -51,4 +51,32 @@ class QuizGenerationRequest {
   final List<String> syllabusUnitTitles;
   /// LLM "think step" scope for opaque goals (domains, org names).
   final String topicResolutionBlock;
+
+  /// The same request with a different question count or extra prompt context,
+  /// used to ask again for the questions a first attempt got wrong.
+  QuizGenerationRequest copyWith({int? questionCount, String? ragContextBlock}) {
+    return QuizGenerationRequest(
+      topic: topic,
+      questionCount: questionCount ?? this.questionCount,
+      difficulty: difficulty,
+      questionType: questionType,
+      language: language,
+      randomizeQuestions: randomizeQuestions,
+      randomizeOptions: randomizeOptions,
+      generateExplanations: generateExplanations,
+      timerSeconds: timerSeconds,
+      learningPattern: learningPattern,
+      ragContextBlock: ragContextBlock ?? this.ragContextBlock,
+      citationChunkIds: citationChunkIds,
+      learnerGoals: learnerGoals,
+      skillLevel: skillLevel,
+      interviewPersona: interviewPersona,
+      voiceInterviewOnly: voiceInterviewOnly,
+      goalMode: goalMode,
+      examType: examType,
+      examName: examName,
+      syllabusUnitTitles: syllabusUnitTitles,
+      topicResolutionBlock: topicResolutionBlock,
+    );
+  }
 }

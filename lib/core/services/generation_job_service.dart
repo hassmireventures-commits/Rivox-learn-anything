@@ -36,7 +36,18 @@ class GenerationJobService extends ChangeNotifier {
   bool get isRunning => _running;
 
   /// Use for rate-limiting new starts while another job's HTTP is still open.
-  bool get isBusy => _inFlight || _running;
+  bool get isBusy => (_inFlight || _running) && !_isStale;
+
+  /// A job that never reported back (a request that hung) must not block every
+  /// later generation, which is what made chat say a generation was already
+  /// running when nothing was.
+  static const Duration staleAfter = Duration(minutes: 10);
+  DateTime? _busySince;
+
+  bool get _isStale =>
+      (_inFlight || _running) &&
+      _busySince != null &&
+      DateTime.now().difference(_busySince!) > staleAfter;
   bool get userCancelled => _userCancelled;
   bool get uiAttached => _uiAttached;
   GenerationJobKind? get kind => _kind;
@@ -84,11 +95,18 @@ class GenerationJobService extends ChangeNotifier {
   }
 
   void _ensureIdle() {
+    if (_isStale) {
+      // Let the old job go; its late result is ignored (the sequence moves on).
+      _jobSeq++;
+      _inFlight = false;
+      _running = false;
+    }
     if (_inFlight || _running) {
       throw const ProviderUnavailableException(
         'Another generation is already in progress.',
       );
     }
+    _busySince = DateTime.now();
   }
 
   Future<void> startQuiz({

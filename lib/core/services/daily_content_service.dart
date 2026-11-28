@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/ai_platform/ai_request_pipeline.dart';
 import '../../core/ai_platform/rag_context_builder.dart';
+import '../../core/knowledge_graph/content_theme_store.dart';
 import '../../core/knowledge_graph/learner_knowledge_graph_service.dart';
 import '../../data/local/repositories/knowledge_repository.dart';
 import '../../data/local/repositories/learner_repository.dart';
@@ -20,6 +22,7 @@ import 'language_exam_resources.dart';
 import 'learner_goal_guard.dart';
 import 'skill_articles.dart';
 import 'llm_manager.dart';
+import 'open_knowledge/open_article_finder.dart';
 import 'open_knowledge/open_knowledge_service.dart';
 import 'video_chapter.dart';
 
@@ -199,7 +202,13 @@ class DailyContentService {
     required this.knowledgeGraphService,
     required this.aiPipeline,
     required this.knowledgeRepository,
+    this.openArticleFinder,
   });
+
+  /// Tests pass a fake; the app uses the real open sources.
+  final OpenArticleFinder? openArticleFinder;
+  late final OpenArticleFinder _openArticles =
+      openArticleFinder ?? OpenArticleFinder();
 
   final QuizRepository quizRepository;
   final LearnerRepository learnerRepository;
@@ -440,7 +449,22 @@ class DailyContentService {
     final recentVideoIdSet = recentVideoIds.toSet();
 
     final dateKey = _dateKey(DateTime.now());
-    var article = await _generateValidated(
+    // The sources take turns: on most days one of the open sources (Simple
+    // Wikipedia, Wikibooks, Wikiversity, arXiv, Europe PMC, Gutenberg) goes
+    // first, on the others the model's pick from the curated hosts does, so
+    // the pack is not always Wikipedia.
+    final preferOpen = OpenArticleFinder.dayNumber(dateKey) % 3 != 0;
+    var openTried = false;
+    DailyContentItem? article;
+    if (preferOpen) {
+      openTried = true;
+      article = await _openSourceArticle(
+        contentTopic,
+        dateKey,
+        recentArticleUrlSet,
+      );
+    }
+    article ??= await _generateValidated(
       type: 'article',
       topic: contentTopic,
       dateKey: dateKey,
@@ -490,6 +514,43 @@ class DailyContentService {
       dateKey: dateKey,
       excludeVideoIds: recentVideoIdSet,
     );
+    if (!openTried) {
+      article ??= await _openSourceArticle(
+        contentTopic,
+        dateKey,
+        recentArticleUrlSet,
+      );
+    }
+
+    // Everything above skips what was shown in the last two weeks. For a narrow
+    // goal that can exclude the whole pool, which left no pack at all after
+    // about a week. A repeat is better than an empty day, so ask again without
+    // the exclusions, then on the goal itself.
+    if (article == null || video == null) {
+      article ??= await _openSourceArticle(contentTopic, dateKey, const {});
+      article ??= await DailyContentFallbacks.topicAwareMinimumArticle(
+        topic: contentTopic,
+        dateKey: dateKey,
+      );
+      if (article == null && goals.isNotEmpty && goals.first != contentTopic) {
+        article = await _openSourceArticle(goals.first, dateKey, const {});
+        article ??= await DailyContentFallbacks.topicAwareMinimumArticle(
+          topic: goals.first,
+          dateKey: dateKey,
+        );
+      }
+      video ??= await DailyContentFallbacks.topicAwareMinimumVideo(
+        topic: contentTopic,
+        dateKey: dateKey,
+      );
+      // A general study video only when the article shows the network works.
+      if (article != null) {
+        video ??= DailyContentFallbacks.offlineMinimumVideo(
+          topic: contentTopic,
+          dateKey: dateKey,
+        );
+      }
+    }
 
     if (article != null && !DailyContentQuality.isArticleUsable(article)) {
       article = null;
@@ -512,7 +573,93 @@ class DailyContentService {
       ),
     );
     await _persist(pack);
+    // The knowledge graph learns from what was shown (see ContentThemeStore).
+    unawaited(_recordThemes(pack, goals));
     return pack;
+  }
+
+  /// Reads the pack's article (and notes the video's title) for its main
+  /// themes, so later quizzes and packs can follow what the learner reads.
+  /// Best effort: a page that will not load still contributes its summary.
+  Future<void> _recordThemes(DailyContentPack pack, List<String> goals) async {
+    try {
+      final article = pack.article;
+      if (article != null) {
+        var body = '';
+        try {
+          body = await ResourceLinkValidator.fetchArticleText(
+            article.url,
+            maxChars: 6000,
+          ).timeout(const Duration(seconds: 12), onTimeout: () => '');
+        } catch (_) {}
+        await ContentThemeStore.instance.record(
+          kind: 'article',
+          title: article.title,
+          text: '${article.summary}. $body',
+          ignore: goals,
+        );
+      }
+      final video = pack.video;
+      if (video != null) {
+        await ContentThemeStore.instance.record(
+          kind: 'video',
+          title: video.title,
+          text: video.summary,
+          ignore: goals,
+        );
+      }
+    } catch (_) {}
+  }
+
+  /// Today's article from the open sources, checked the same way as any other
+  /// pick (allow-listed host, reachable, on topic, readable). Null when none of
+  /// the first few candidates passes.
+  Future<DailyContentItem?> _openSourceArticle(
+    String topic,
+    String dateKey,
+    Set<String> excludeUrls,
+  ) async {
+    try {
+      final all = await _openArticles.candidates(topic);
+      final skip = {...excludeUrls};
+      for (var i = 0; i < 4; i++) {
+        final pick = OpenArticleFinder.pick(
+          all,
+          dateKey: dateKey,
+          excludeUrls: skip,
+        );
+        if (pick == null) return null;
+        skip.add(pick.url);
+        final accepted = await ResourceLinkValidator.acceptDailyResource(
+          type: 'article',
+          url: pick.url,
+          topic: topic,
+          title: pick.title,
+        );
+        if (!accepted.ok) continue;
+        if (!_validator
+            .validateOpenKnowledgeArticle(
+              goal: topic,
+              title: pick.title,
+              summary: pick.summary,
+            )
+            .approved) {
+          continue;
+        }
+        final item = DailyContentItem(
+          dateKey: dateKey,
+          type: 'article',
+          title: pick.title,
+          url: accepted.url,
+          summary: pick.summary,
+          topic: topic,
+        );
+        if (DailyContentQuality.isArticleUsable(item)) return item;
+      }
+    } catch (_) {
+      // An unreachable source is the same as no candidate.
+    }
+    return null;
   }
 
   Future<DailyContentItem?> _generateValidated({

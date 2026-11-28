@@ -9,6 +9,7 @@ import '../services/daily_content_service.dart';
 import '../services/deep_link_handler.dart';
 
 import '../../features/career/presentation/drill_create_screen.dart';
+import '../../features/career/presentation/resume_screener_screen.dart';
 import '../../features/career/presentation/skill_matrix_screen.dart';
 import '../../features/career/presentation/spoken_practice_screen.dart';
 import '../../features/career/presentation/voice_interview_hub_screen.dart';
@@ -42,7 +43,6 @@ import '../../features/library/presentation/camera_scan_screen.dart';
 import '../../features/library/presentation/my_library_screen.dart';
 import '../../features/notifications/presentation/news_reader_screen.dart';
 import '../../features/notifications/presentation/quick_question_screen.dart';
-import '../../features/support/presentation/ad_check_screen.dart';
 import '../../features/support/presentation/support_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -358,6 +358,11 @@ final appRouter = GoRouter(
           _pushPage(child: const SkillMatrixScreen(), state: state),
     ),
     GoRoute(
+      path: '/career/resume',
+      pageBuilder: (context, state) =>
+          _pushPage(child: const ResumeScreenerScreen(), state: state),
+    ),
+    GoRoute(
       path: '/career/voice-interview',
       pageBuilder: (context, state) =>
           _pushPage(child: const VoiceInterviewHubScreen(), state: state),
@@ -417,11 +422,6 @@ final appRouter = GoRouter(
       path: '/support',
       pageBuilder: (context, state) =>
           _pushPage(child: const SupportScreen(), state: state),
-    ),
-    GoRoute(
-      path: '/support/ad-check',
-      pageBuilder: (context, state) =>
-          _pushPage(child: const AdCheckScreen(), state: state),
     ),
     GoRoute(
       path: '/video',

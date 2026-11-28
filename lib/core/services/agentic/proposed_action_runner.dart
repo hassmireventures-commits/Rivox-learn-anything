@@ -15,6 +15,7 @@ import '../../services/agentic/agent_autonomy_policy.dart';
 import '../../services/agentic/goal_content_validation_agent.dart';
 import '../../services/built_in_ai_quota.dart';
 import '../../services/generation_sizing.dart';
+import '../../services/goal_topic_resolver.dart';
 import '../../services/learner_goal_guard.dart';
 import '../../services/topic_goal_relevance.dart';
 import '../../../data/remote/ai/chat_reply_result.dart';
@@ -171,10 +172,26 @@ class ProposedActionRunner {
       }
       if (!usedStoredTopic) {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(
+        // The learner asked for this in chat, so a topic outside the goal is
+        // theirs to allow: ask, instead of the old dead end that made chat
+        // look unable to create a path or quiz. An org or domain goal keeps
+        // the hard stop, because name drift is the risk there.
+        final orgGoal =
+            goals.any(GoalTopicResolver.needsResolution) ||
+            GoalTopicResolver.needsResolution(goalLabel);
+        final canOverride = !action.isFixQuiz && !orgGoal;
+        if (!canOverride) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(proposedRejection)));
+          return;
+        }
+        final go = await _confirmOffGoal(
           context,
-        ).showSnackBar(SnackBar(content: Text(proposedRejection)));
-        return;
+          action: action,
+          goalLabel: goalLabel,
+        );
+        if (!go || !context.mounted) return;
       }
     }
 
@@ -263,6 +280,37 @@ class ProposedActionRunner {
       if (!context.mounted) return;
       await showAppErrorDialog(context, e);
     }
+  }
+
+  /// "This is outside your goal, create it anyway?" for a quiz or path the
+  /// learner asked for in chat. True when they choose to go on.
+  static Future<bool> _confirmOffGoal(
+    BuildContext context, {
+    required ChatProposedAction action,
+    required String goalLabel,
+  }) async {
+    final what = action.isPath ? 'learning path' : 'quiz';
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Outside your goal'),
+        content: Text(
+          '"${action.topic}" is not part of your current goal ($goalLabel). '
+          'Create the $what anyway?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Create anyway'),
+          ),
+        ],
+      ),
+    );
+    return go ?? false;
   }
 
   /// Self-healing quiz repair: regenerate on the corrected topic, keeping

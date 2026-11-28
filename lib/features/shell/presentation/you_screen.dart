@@ -6,6 +6,7 @@ import '../../../core/constants/product_experience_flags.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/bottom_native_ad_slot.dart';
 import '../../../shared/widgets/tonal_icon.dart';
 import '../../../shared/widgets/dashboard/dashboard_page_scaffold.dart';
 
@@ -96,6 +97,7 @@ class YouScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right_rounded),
                 ),
               ),
+              const ScrollableNativeAdSlot(slotId: 'you'),
               const SizedBox(height: 96),
             ]),
           ),

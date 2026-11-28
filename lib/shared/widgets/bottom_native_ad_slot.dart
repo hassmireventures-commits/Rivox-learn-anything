@@ -4,22 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/locale/app_localizations_ext.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/app_theme.dart';
-import 'banner_ad_widget.dart';
 import 'native_ad_widget.dart';
 
 /// Inline native ad for scrollable feeds — dismissible, remounts on ad refresh epoch.
 class ScrollableNativeAdSlot extends ConsumerStatefulWidget {
-  const ScrollableNativeAdSlot({
-    super.key,
-    required this.slotId,
-    this.withBanner = false,
-  });
+  const ScrollableNativeAdSlot({super.key, required this.slotId});
 
   final String slotId;
-
-  /// Also shows a banner under the native ad. The banner takes no room while
-  /// it has no ad.
-  final bool withBanner;
 
   @override
   ConsumerState<ScrollableNativeAdSlot> createState() =>
@@ -48,10 +39,7 @@ class _ScrollableNativeAdSlotState extends ConsumerState<ScrollableNativeAdSlot>
         AppTheme.pageHorizontal,
         AppTheme.cardGap,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Stack(
+      child: Stack(
         clipBehavior: Clip.none,
         children: [
           NativeAdWidget(key: ValueKey('native_${widget.slotId}_$epoch')),
@@ -77,12 +65,6 @@ class _ScrollableNativeAdSlotState extends ConsumerState<ScrollableNativeAdSlot>
               ),
             ),
           ),
-        ],
-      ),
-          if (widget.withBanner) ...[
-            const SizedBox(height: AppTheme.cardGap),
-            BannerAdWidget(key: ValueKey('banner_${widget.slotId}_$epoch')),
-          ],
         ],
       ),
     );
