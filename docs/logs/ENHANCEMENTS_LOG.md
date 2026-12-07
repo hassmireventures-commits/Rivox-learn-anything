@@ -1,5 +1,15 @@
 ﻿# Enhancements Log
 
+## 2026-12-01 - Tag all hosting pages with GA4 (G-RXFWN9SD39)
+
+- **Type:** enhancement
+- **Area:** hosting, analytics
+- **Files:** all 41 HTML files under `hosting/`
+- **Problem / Goal:** GA4 property `G-RXFWN9SD39` reported no data received from the website (`learn-anything/hosting/`).
+- **Solution:** Added the Google tag (`gtag.js`) snippet for `G-RXFWN9SD39` before `</head>` across all 41 HTML pages in `hosting/`.
+- **Regression risks:** Static HTML `<head>` insertion only; no CSS or layout changes.
+- **Verified:** Git diff confirmed 8 lines added across all 41 HTML files; deployed via `firebase deploy --only hosting`.
+
 ## 2026-10-31 — Learn hub search, blog theme, two more mini games
 
 - **Type:** enhancement
