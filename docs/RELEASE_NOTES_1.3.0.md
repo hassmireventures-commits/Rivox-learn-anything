@@ -15,7 +15,9 @@ flutter build appbundle --release --dart-define-from-file=tool/.local_dart_defin
 
 (upload keystore via `android/key.properties`)
 
-**AAB:** `build/app/outputs/bundle/release/app-release.aab` (built and signed in Step 4; see build verification details recorded upon completion).
+**AAB:** `build/app/outputs/bundle/release/app-release.aab`, **103.1 MB** (108,090,853 bytes), built 2026-12-08, signed with the upload keystore (`jarsigner -verify`: `jar verified.`). SHA-256: `cc9ae8ae2b4d67151845db79926ec1a055be139fdc1961579183c24728865a19`.
+
+Build note: on the 8 GB build machine, `android/gradle.properties` was temporarily lowered from `-Xmx4096m` to `-Xmx2816m` for the `bundleRelease` build (648.2s) and restored to `-Xmx4096m` immediately afterwards.
 
 ## Quality gate (2026-12-07 / 2026-12-08)
 
