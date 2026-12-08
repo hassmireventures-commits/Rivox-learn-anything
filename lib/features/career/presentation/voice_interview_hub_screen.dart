@@ -37,6 +37,7 @@ class _VoiceInterviewHubScreenState extends ConsumerState<VoiceInterviewHubScree
   ScoringTone _tone = ScoringTone.friendly;
   bool _loading = true;
   bool _generating = false;
+  int _generationSeq = 0;
   bool _used = false;
   List<String> _themes = [];
   String _theme = '';
@@ -101,6 +102,12 @@ class _VoiceInterviewHubScreenState extends ConsumerState<VoiceInterviewHubScree
     );
   }
 
+  void _cancelGeneration() {
+    if (!_generating) return;
+    _generationSeq++;
+    setState(() => _generating = false);
+  }
+
   Future<void> _beginInterview() async {
     if (_used) return;
     final hasKey = await ref.read(whisperSttServiceProvider).hasAnyApiKey();
@@ -120,14 +127,15 @@ class _VoiceInterviewHubScreenState extends ConsumerState<VoiceInterviewHubScree
       return;
     }
 
+    final seq = ++_generationSeq;
     setState(() => _generating = true);
     try {
       await NetworkService.instance.ensureConnected();
     } on NoInternetException catch (e) {
-      await _showError(e);
+      if (seq == _generationSeq) await _showError(e);
       return;
     } catch (_) {}
-    if (!mounted) return;
+    if (!mounted || seq != _generationSeq) return;
 
     try {
       final l10n = context.l10n;
@@ -169,24 +177,25 @@ class _VoiceInterviewHubScreenState extends ConsumerState<VoiceInterviewHubScree
             voiceInterviewOnly: true,
           );
 
+      if (!mounted || seq != _generationSeq) return;
       await ref.read(telemetryServiceProvider).emit('voice_interview_started', {
         'persona': _persona.id,
         'theme': _theme,
         'tone': _tone.id,
       });
 
-      if (!mounted) return;
+      if (!mounted || seq != _generationSeq) return;
       context.pushReplacement(
         '/quiz/play/$quizId?voice=1&persona=${_persona.id}&tone=${_tone.id}',
       );
     } on AppException catch (e) {
-      await _showError(e);
+      if (seq == _generationSeq) await _showError(e);
     } catch (_) {
-      if (mounted) {
+      if (mounted && seq == _generationSeq) {
         await _showError(UnknownException(context.l10n.createQuizGenerateFailed));
       }
     } finally {
-      if (mounted) setState(() => _generating = false);
+      if (mounted && seq == _generationSeq) setState(() => _generating = false);
     }
   }
 
@@ -513,7 +522,7 @@ class _VoiceInterviewHubScreenState extends ConsumerState<VoiceInterviewHubScree
               GenerationOverlay(
                 visible: _generating,
                 topic: _theme,
-                onCancel: () => setState(() => _generating = false),
+                onCancel: _cancelGeneration,
               ),
             ],
           ),

@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/theme/rivox_tokens.dart';
 import '../../../data/local/models/flashcard.dart';
 import '../../../data/local/repositories/flashcard_repository.dart';
+import '../../../shared/design_system/rivox_button.dart';
+import '../../../shared/design_system/rivox_empty_state.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/async_state_view.dart';
 
 /// Spaced-repetition flashcard review (mistakes + library-generated cards).
 class FlashcardReviewScreen extends ConsumerStatefulWidget {
@@ -21,8 +26,10 @@ class FlashcardReviewScreen extends ConsumerStatefulWidget {
 class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
   List<Flashcard> _cards = const [];
   int _index = 0;
+  int _reviewedCount = 0;
   bool _showAnswer = false;
   bool _loading = true;
+  Object? _loadError;
 
   @override
   void initState() {
@@ -31,19 +38,36 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
   }
 
   Future<void> _load() async {
-    var goalMode = widget.goalMode ?? '';
-    if (goalMode.isEmpty) {
-      final profile = await ref.read(learnerRepositoryProvider).getOrCreateProfile();
-      goalMode = profile.goalMode;
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _loadError = null;
+      });
     }
-    final cards = await ref.read(flashcardRepositoryProvider).getDueCards(goalMode);
-    if (!mounted) return;
-    setState(() {
-      _cards = cards;
-      _index = 0;
-      _showAnswer = false;
-      _loading = false;
-    });
+    try {
+      var goalMode = widget.goalMode ?? '';
+      if (goalMode.isEmpty) {
+        final profile =
+            await ref.read(learnerRepositoryProvider).getOrCreateProfile();
+        goalMode = profile.goalMode;
+      }
+      final cards =
+          await ref.read(flashcardRepositoryProvider).getDueCards(goalMode);
+      if (!mounted) return;
+      setState(() {
+        _cards = cards;
+        _index = 0;
+        _reviewedCount = 0;
+        _showAnswer = false;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = e;
+        _loading = false;
+      });
+    }
   }
 
   Future<void> _rate(int quality) async {
@@ -53,6 +77,7 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
     if (!mounted) return;
     setState(() {
       _index++;
+      _reviewedCount++;
       _showAnswer = false;
     });
   }
@@ -62,174 +87,195 @@ class _FlashcardReviewScreenState extends ConsumerState<FlashcardReviewScreen> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
 
-    if (_loading) {
-      return Scaffold(
-        appBar: AppBar(title: Text(l10n.flashcardsTitle)),
-        body: const Center(child: CircularProgressIndicator()),
-      );
-    }
+    final finishedSession = _cards.isNotEmpty && _index >= _cards.length;
+    final emptyNoneDue = !_loading && _loadError == null && _cards.isEmpty;
 
-    final done = _cards.isEmpty || _index >= _cards.length;
-    if (done) {
-      return Scaffold(
-        appBar: AppBar(title: Text(l10n.flashcardsTitle)),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.style_rounded,
-                  size: 48,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  l10n.flashcardsEmpty,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    final card = _cards[_index];
     return Scaffold(
       appBar: AppBar(title: Text(l10n.flashcardsTitle)),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '${_index + 1} / ${_cards.length}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _showAnswer ? null : () => setState(() => _showAnswer = true),
-                child: AppCard(
-                  child: SingleChildScrollView(
+      body: AsyncStateView(
+        loading: _loading,
+        error: _loadError,
+        onRetry: _load,
+        isEmpty: emptyNoneDue,
+        empty: RivoxEmptyState(
+          icon: Icons.style_rounded,
+          title: l10n.flashcardsTitle,
+          description: l10n.flashcardsEmpty,
+          action: RivoxButton(
+            label: l10n.flashcardsBackToLearn,
+            variant: RivoxButtonVariant.tonal,
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go('/learn'),
+          ),
+        ),
+        child: finishedSession
+            ? RivoxEmptyState(
+                icon: Icons.check_circle_outline_rounded,
+                title: l10n.flashcardsSessionCompleteTitle,
+                description: l10n.flashcardsSessionCompleteBody(_reviewedCount),
+                action: RivoxButton(
+                  label: l10n.flashcardsBackToLearn,
+                  onPressed: () =>
+                      context.canPop() ? context.pop() : context.go('/learn'),
+                ),
+              )
+            : _cards.isEmpty
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.all(RivoxSpace.xl),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          card.front,
-                          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                          textAlign: TextAlign.center,
+                          '${_index + 1} / ${_cards.length}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                        if (_showAnswer) ...[
-                          const SizedBox(height: 20),
-                          Divider(color: theme.colorScheme.outlineVariant),
-                          const SizedBox(height: 20),
-                          Text(
-                            card.back,
-                            style: theme.textTheme.bodyLarge,
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            SpacedRepetition.scheduleCaption(
-                              easeFactor: card.easeFactor,
-                              intervalDays: card.intervalDays,
-                              repetitions: card.repetitions,
-                            ),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          if ((card.explanation ?? '').trim().isNotEmpty) ...[
-                            const SizedBox(height: 16),
-                            Text(
-                              l10n.flashcardExplanationLabel.toUpperCase(),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.5,
+                        const SizedBox(height: RivoxSpace.md),
+                        Expanded(
+                          child: Semantics(
+                            button: !_showAnswer,
+                            label: _showAnswer
+                                ? null
+                                : l10n.flashcardShowAnswer,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _showAnswer
+                                  ? null
+                                  : () => setState(() => _showAnswer = true),
+                              child: AppCard(
+                                child: SingleChildScrollView(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        _cards[_index].front,
+                                        style: theme.textTheme.titleLarge
+                                            ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      if (_showAnswer) ...[
+                                        const SizedBox(height: RivoxSpace.xl),
+                                        Divider(
+                                          color: theme.colorScheme.outlineVariant,
+                                        ),
+                                        const SizedBox(height: RivoxSpace.xl),
+                                        Text(
+                                          _cards[_index].back,
+                                          style: theme.textTheme.bodyLarge,
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        const SizedBox(height: RivoxSpace.lg),
+                                        Text(
+                                          SpacedRepetition.scheduleCaption(
+                                            easeFactor: _cards[_index].easeFactor,
+                                            intervalDays:
+                                                _cards[_index].intervalDays,
+                                            repetitions:
+                                                _cards[_index].repetitions,
+                                          ),
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            color: theme
+                                                .colorScheme.onSurfaceVariant,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        if ((_cards[_index].explanation ?? '')
+                                            .trim()
+                                            .isNotEmpty) ...[
+                                          const SizedBox(height: RivoxSpace.lg),
+                                          Text(
+                                            l10n.flashcardExplanationLabel
+                                                .toUpperCase(),
+                                            style: theme.textTheme.labelSmall
+                                                ?.copyWith(
+                                              color: theme.colorScheme.primary,
+                                              fontWeight: FontWeight.w700,
+                                              letterSpacing: 0.5,
+                                            ),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                          const SizedBox(height: RivoxSpace.sm),
+                                          Text(
+                                            _cards[_index].explanation!.trim(),
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(
+                                              color: theme
+                                                  .colorScheme.onSurfaceVariant,
+                                              height: 1.4,
+                                            ),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                        ],
+                                      ] else ...[
+                                        const SizedBox(height: RivoxSpace.lg),
+                                        RivoxButton(
+                                          label: l10n.flashcardShowAnswer,
+                                          variant: RivoxButtonVariant.tonal,
+                                          onPressed: () => setState(
+                                            () => _showAnswer = true,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
                               ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              card.explanation!.trim(),
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                                height: 1.4,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ] else ...[
-                          const SizedBox(height: 16),
-                          Text(
-                            l10n.flashcardShowAnswer,
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              color: theme.colorScheme.primary,
                             ),
                           ),
-                        ],
+                        ),
+                        const SizedBox(height: RivoxSpace.lg),
+                        if (_showAnswer)
+                          Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _RatingButton(
+                                      icon: Icons.replay_rounded,
+                                      label: l10n.flashcardAgain,
+                                      onPressed: () => _rate(0),
+                                    ),
+                                  ),
+                                  const SizedBox(width: RivoxSpace.md),
+                                  Expanded(
+                                    child: _RatingButton(
+                                      icon: Icons.trending_down_rounded,
+                                      label: l10n.flashcardHard,
+                                      onPressed: () => _rate(3),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: RivoxSpace.md),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _RatingButton(
+                                      icon: Icons.check_rounded,
+                                      label: l10n.flashcardGood,
+                                      onPressed: () => _rate(4),
+                                    ),
+                                  ),
+                                  const SizedBox(width: RivoxSpace.md),
+                                  Expanded(
+                                    child: _RatingButton(
+                                      icon: Icons.trending_up_rounded,
+                                      label: l10n.flashcardEasy,
+                                      onPressed: () => _rate(5),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                       ],
                     ),
                   ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (_showAnswer)
-              Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _RatingButton(
-                          icon: Icons.replay_rounded,
-                          label: l10n.flashcardAgain,
-                          onPressed: () => _rate(0),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _RatingButton(
-                          icon: Icons.trending_down_rounded,
-                          label: l10n.flashcardHard,
-                          onPressed: () => _rate(3),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _RatingButton(
-                          icon: Icons.check_rounded,
-                          label: l10n.flashcardGood,
-                          onPressed: () => _rate(4),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _RatingButton(
-                          icon: Icons.trending_up_rounded,
-                          label: l10n.flashcardEasy,
-                          onPressed: () => _rate(5),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-          ],
-        ),
       ),
     );
   }

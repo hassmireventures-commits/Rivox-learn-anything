@@ -1,5 +1,15 @@
 ﻿# Enhancements Log
 
+## 2026-12-07 - Rivox 1.3.0 UX, M3 shell, l10n, and proxy/entitlement hooks
+
+- **Type:** enhancement
+- **Area:** ux, navigation, l10n, ai, monetization
+- **Files:** `lib/shared/widgets/`, `lib/features/shell/presentation/app_shell.dart`, `lib/core/router/app_router.dart`, `lib/features/guidance/presentation/`, `lib/features/settings/presentation/`, `lib/features/chat/`, `lib/features/reminders/`, `lib/features/dashboard/`, `lib/features/onboarding/`, `lib/features/career/`, `lib/features/library/`, `lib/features/quiz/`, `lib/features/support/`, `lib/core/services/{deep_link_handler,monetization_entitlements,llm_manager,whisper_stt_service,built_in_ai_config,built_in_whisper_config,built_in_ai_quota,built_in_chat_quota}.dart`, `lib/l10n/*.arb`, `lib/l10n/app_localizations*.dart`
+- **Problem / Goal:** Land approved 1.3.0 UX improvements (B64, B69-B71, B73-B75, B77, B79, B80, B82, B84-B86, B88-B90), continue Material 3 migration (B81 / S6-S8 / S20), translate 1.2.2 Resume Screener and 1.3.0 strings across locales, and wire local client hooks for proxy (B60) and freemium/IAP (B15, B30).
+- **Solution:** Added request cancellation on Chat Stop (`CancelToken`) and generation sequence guards on Voice Hub/Drill/Mock; added adaptive `NavigationRail` in `AppShell` at `width >= 600`; fixed dark-mode coach-mark contrast and router 404 view; added tooltips and 48dp touch targets; pushed non-tab deep links while keeping tab `go`; moved Home reminders out of `build`; autosaved reminder toggles; persisted Library AI consent; added Ask new-conversation action, Flashcard session completion summary, Spoken Practice entry point, Support email clipboard fallback, tappable Results/Legal references, mic settings links, and HTTPS-only provider validation; extracted Resume Screener + 1.3.0 strings to `lib/l10n/*.arb` (translated across `ar`, `de`, `es`, `fr`, `hi`, `ja`, `pt`, `ta`, `te`, `zh`, with English fallback keys in `bn`, `ml`, `mr`); added `BUILTIN_AI_PROXY_URL` / `WHISPER_PROXY_URL` hooks and `EntitlementService` / `HostedBudgetGuardrail` gated behind `kIapEnabled = false`.
+- **Regression risks:** Live AI proxy endpoints, Play Billing IAP products, and `bn`/`ml`/`mr` translations for new keys still require external backend deployment, Play Console setup, and final native translation review; Android device QA and Linux golden captures remain unverified locally.
+- **Verified:** Targeted Flutter unit, UI-invariant, contract, and design-system lint tests plus `dart analyze` on all changed Dart files.
+
 ## 2026-12-01 - Tag all hosting pages with GA4 (G-RXFWN9SD39)
 
 - **Type:** enhancement

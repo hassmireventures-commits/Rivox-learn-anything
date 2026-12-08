@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/providers/app_providers.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/rivox_tokens.dart';
+import '../../../shared/design_system/rivox_empty_state.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
+import '../../../shared/widgets/undo_snack_bar.dart';
 import 'resource_webview_args.dart';
 
 /// Saved articles from daily packs, paths, and the in-app reader.
@@ -24,34 +27,19 @@ class SavedArticlesScreen extends ConsumerWidget {
           if (items.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.bookmark_border_rounded,
-                        size: 48,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        l10n.savedArticlesEmpty,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyLarge,
-                      ),
-                    ],
-                  ),
-                ),
+              child: RivoxEmptyState(
+                icon: Icons.bookmark_border_rounded,
+                title: l10n.savedArticlesTitle,
+                description: l10n.savedArticlesEmpty,
               ),
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.all(AppTheme.pageHorizontal),
+              padding: const EdgeInsets.all(RivoxSpace.xl),
               sliver: SliverList.separated(
                 itemCount: items.length,
-                separatorBuilder: (_, _) => const SizedBox(height: AppTheme.cardGap),
+                separatorBuilder: (_, _) =>
+                    const SizedBox(height: RivoxSpace.lg),
                 itemBuilder: (context, index) {
                   final item = items[index];
                   return AppCard(
@@ -65,14 +53,22 @@ class SavedArticlesScreen extends ConsumerWidget {
                       ),
                       subtitle: item.topic.isNotEmpty
                           ? Padding(
-                              padding: const EdgeInsets.only(top: 4),
+                              padding: const EdgeInsets.only(top: RivoxSpace.xs),
                               child: Text(item.topic),
                             )
                           : null,
                       trailing: IconButton(
                         tooltip: l10n.articleBookmarkRemove,
                         icon: const Icon(Icons.bookmark_rounded),
-                        onPressed: () => store.remove(item.url),
+                        onPressed: () async {
+                          await store.remove(item.url);
+                          if (!context.mounted) return;
+                          showUndoSnackBar(
+                            context,
+                            message: l10n.articleBookmarkRemoved,
+                            onUndo: () => store.restore(item),
+                          );
+                        },
                       ),
                       onTap: () => openResourceInApp(
                         context,

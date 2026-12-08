@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:dio/dio.dart';
 
 import '../error/app_exception.dart';
 import '../../data/local/models/ai_provider_config.dart';
@@ -84,6 +85,16 @@ class LlmManager {
       );
     }
 
+    if (builtinRow != null && BuiltInAiConfig.useProxy) {
+      return ResolvedLlmEngine(
+        providerKey: BuiltInAiConfig.uuid,
+        providerLabel: builtinRow.name,
+        quizProvider: AiProviderFactory.create(config: builtinRow, apiKey: ''),
+        cloudApiKey: '',
+        cloudConfigUuid: BuiltInAiConfig.uuid,
+      );
+    }
+
     if (builtinRow != null) {
       throw const MissingApiKeyException(
         'Built-in AI is not configured in this build. Reinstall a build that includes '
@@ -122,6 +133,7 @@ class LlmManager {
     bool recordBuiltinQuota = true,
     bool skipQuota = false,
     bool Function(String content)? validateContent,
+    CancelToken? cancelToken,
   }) async {
     final resolved = await resolve();
     final config = await _providerRepository.getByUuid(
@@ -140,6 +152,7 @@ class LlmManager {
       userPrompt: userPrompt,
       systemPrompt: systemPrompt,
       validateContent: validateContent,
+      cancelToken: cancelToken,
     );
     if (builtin && recordBuiltinQuota) {
       await BuiltInAiQuota.instance.recordGeneration();

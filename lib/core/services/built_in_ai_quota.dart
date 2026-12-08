@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../error/app_exception.dart';
 import 'built_in_ai_config.dart';
+import 'monetization_entitlements.dart';
 
 class BuiltInAiQuotaSnapshot {
   const BuiltInAiQuotaSnapshot({
@@ -151,6 +152,7 @@ class BuiltInAiQuota {
   }
 
   Future<void> ensureCanGenerate() async {
+    if (EntitlementService.instance.hasUnlimitedBuiltInAi) return;
     await restoreIfExpired();
     final snap = await load();
     if (!snap.canGenerate) {

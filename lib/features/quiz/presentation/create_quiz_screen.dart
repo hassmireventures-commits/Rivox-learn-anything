@@ -20,6 +20,8 @@ import '../../../core/services/generation_sizing.dart';
 import '../../../core/services/learner_goal_guard.dart';
 import '../../../core/services/topic_goal_guardrail.dart';
 import '../../../core/services/topic_goal_relevance.dart';
+import '../../../core/theme/rivox_tokens.dart';
+import '../../../shared/design_system/rivox_alert.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/built_in_quota_dialog.dart';
@@ -62,6 +64,7 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
   bool _generateExplanations = true;
   late String _languageCode;
   String? _error;
+  bool _errorRetryable = false;
   bool _guardrailBusy = false;
 
   static const _generationTimeout = Duration(minutes: 3);
@@ -183,7 +186,11 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
         await ref.read(usageTrackerProvider).clearActiveRateLimits();
         ref.invalidate(activeRateLimitProvider);
       },
-      onRetry: _generate,
+      onRetry: (mapped is NoProviderConfiguredException ||
+              mapped is MissingApiKeyException ||
+              mapped is InvalidApiKeyException)
+          ? null
+          : _generate,
     );
   }
 
@@ -192,13 +199,19 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
     final l10n = context.l10n;
     final topic = _topicController.text.trim();
     if (topic.isEmpty) {
-      setState(() => _error = l10n.createQuizTopicRequired);
+      setState(() {
+        _error = l10n.createQuizTopicRequired;
+        _errorRetryable = false;
+      });
       return;
     }
 
     final job = ref.read(generationJobServiceProvider);
     if (job.isBusy || _guardrailBusy) {
-      setState(() => _error = l10n.generationJobInProgress);
+      setState(() {
+        _error = l10n.generationJobInProgress;
+        _errorRetryable = false;
+      });
       return;
     }
     final pendingRoute = job.pendingReadyRoute;
@@ -208,7 +221,10 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
       return;
     }
 
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _errorRetryable = false;
+    });
 
     final profile = await ref.read(learnerProfileProvider.future);
     final repo = ref.read(learnerRepositoryProvider);
@@ -222,7 +238,10 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
     final blocked = await firewall.sanitize(topic);
     if (blocked.blocked) {
       if (!mounted) return;
-      setState(() => _error = l10n.topicLanguageNotAllowed);
+      setState(() {
+        _error = l10n.topicLanguageNotAllowed;
+        _errorRetryable = false;
+      });
       return;
     }
 
@@ -701,40 +720,25 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
                   ),
                 ),
                 if (_error != null) ...[
-                  const SizedBox(height: 16),
-                  AppCard(
-                    color: Theme.of(context).colorScheme.errorContainer,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.error_outline_rounded, color: Theme.of(context).colorScheme.error),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                _error!,
-                                style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (!_error!.contains('provider') && !_error!.contains('API key')) ...[
-                          const SizedBox(height: 10),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              onPressed: generating ? null : () {
-                                setState(() => _error = null);
-                                _generate();
-                              },
-                              icon: const Icon(Icons.refresh_rounded, size: 16),
-                              label: const Text('Retry'),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                  const SizedBox(height: RivoxSpace.lg),
+                  RivoxAlert(
+                    variant: RivoxAlertVariant.destructive,
+                    title: _error!,
+                    action: _errorRetryable
+                        ? TextButton.icon(
+                            onPressed: generating
+                                ? null
+                                : () {
+                                    setState(() {
+                                      _error = null;
+                                      _errorRetryable = false;
+                                    });
+                                    _generate();
+                                  },
+                            icon: const Icon(Icons.refresh_rounded, size: 16),
+                            label: Text(l10n.errorTryAgain),
+                          )
+                        : null,
                   ),
                 ],
                 const SizedBox(height: 24),

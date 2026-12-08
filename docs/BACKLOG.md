@@ -20,7 +20,7 @@ Agents: read this file with `docs/PROJECT_LOG.md` before starting a listed item.
 | B12 | Automated AI generation quality eval gate | done (2026-08-29) | ai, ci, qa | Must have |
 | B13 | Optional encrypted account + cross-device backup/sync | done (2026-09-07) | accounts, infra | Must have |
 | B14 | Global AI-generation error-recovery UX contract | done (2026-08-29) | ux, quiz, learn | Must have |
-| B15 | Freemium hosted AI tier with budget guardrails | backlog (proposed 2026-08-29) | ai, monetization | Should have |
+| B15 | Freemium hosted AI tier with budget guardrails | partial (client HostedBudgetGuardrail wired 2026-12-07; server cap needed) | ai, monetization | Should have |
 | B16 | Achievement badges & milestone challenges | done (2026-08-29) | gamification, dashboard | Should have |
 | B17 | Mark-for-review / flag questions in mock exams | done (2026-08-29) | exam | Should have |
 | B18 | Shared / cohort learning packs | done (2026-09-19, satisfied by B36's file-based mechanism) | social, learn | Could have |
@@ -35,7 +35,7 @@ Agents: read this file with `docs/PROJECT_LOG.md` before starting a listed item.
 | B27 | Onboarding is already API-key-free; remove dead BYOK onboarding step | backlog (proposed 2026-09-07) | onboarding, ux | Won't have (already satisfied) |
 | B28 | Export quiz results / learning path as a shareable image | done (2026-09-19) | quiz, learn, sharing | Should have |
 | B29 | Achievement unlock celebration + persisted unlock history | partial (2026-10-31: JSON unlock store + celebration; no background notification) | gamification, dashboard | Could have |
-| B30 | Ad-free premium subscription (IAP) for unlimited Built-in AI | backlog (proposed 2026-09-07) | monetization | Should have |
+| B30 | Ad-free premium subscription (IAP) for unlimited Built-in AI | partial (EntitlementService & ad gating wired behind kIapEnabled=false 2026-12-07) | monetization | Should have |
 | B31 | Classroom quiz-code sharing for teacher-led groups | backlog (proposed 2026-09-07) | social, career, accounts | Could have |
 | B32 | ASO: beta-suggested title change is invalid/redundant — no action | backlog (proposed 2026-09-07) | aso, marketing | Won't have |
 | B33 | Launch Loop: demo video + community feedback posts | backlog (proposed 2026-09-07) | marketing, growth | Could have |
@@ -65,37 +65,37 @@ Agents: read this file with `docs/PROJECT_LOG.md` before starting a listed item.
 | B57 | Leagues lite: weekly XP board (self first, friends later) | backlog (proposed 2026-10-11) | gamification | Could have |
 | B58 | Shareable path completion card | backlog (proposed 2026-10-11) | gamification, sharing | Should have |
 | B59 | NVIDIA multimodal tutor: photo questions, voice input, read-aloud, semantic RAG, safety guard, cloud OCR fallback | done (2026-10-11) | ai, chat, library | Must have |
-| B60 | Move NVIDIA calls behind a server proxy; rotate shared keys | backlog (proposed 2026-10-11) | ai, security, infra | Must have (before scale) |
+| B60 | Move NVIDIA calls behind a server proxy; rotate shared keys | partial (BUILTIN_AI_PROXY_URL & WHISPER_PROXY_URL hooks wired 2026-12-07; server deploy & key rotation pending) | ai, security, infra | Must have (before scale) |
 | B61 | Clear the semantic vector cache on source delete and Reset app | done (2026-10-12) | library, privacy | Should have |
 | B62 | Learner knowledge graph v1 (composed local snapshot for quiz/path/daily) | done (2026-10-31) | ai, learn, agentic | Must have |
 | B63 | Persisted learner knowledge graph + cloud sync | backlog (proposed 2026-10-31) | ai, infra | Won't have (this cycle) |
-| B64 | Generation "Cancel" really cancels (voice hub, drill, mock) [F1] | backlog (proposed 2026-11-07; needs approval) | career, exam, ai | Should have |
-| B65 | Quiz play exit confirm (no silent loss of answers) [F2] | backlog (proposed 2026-11-07; pre-approved failure path) | quiz, ux | Must have |
-| B66 | No endless spinners: error + Retry on 6 screens; Legal `mounted` check [F3] | backlog (proposed 2026-11-07; pre-approved failure path) | ux, reliability | Must have |
-| B67 | Onboarding save failure shows an error with Retry [F4] | backlog (proposed 2026-11-07; pre-approved failure path) | onboarding | Must have |
-| B68 | Settings goal switch / Reset failures reported, saving state never sticks [F5] | backlog (proposed 2026-11-07; pre-approved failure path) | settings | Must have |
-| B69 | Settings sliders persist on drag end, not every tick [F6] | backlog (proposed 2026-11-07; needs approval) | settings, performance | Could have |
-| B70 | Chat Stop aborts the network request [F7] | backlog (proposed 2026-11-07; needs approval) | chat, ai | Should have |
-| B71 | Library consent persists between visits (if legal agrees) [F8] | backlog (proposed 2026-11-07; needs approval) | library, privacy | Should have |
-| B72 | Mock create: real disabled state with helper text [F9] | backlog (proposed 2026-11-07; pre-approved failure path) | exam, ux | Must have |
-| B73 | Spoken practice: ship (add entry point) or remove the orphan route [F10] | backlog (proposed 2026-11-07; needs decision Q6) | career | Could have |
-| B74 | Learn reacts to `?generatePath=1` on an already-built tab (confirm first) [F11] | backlog (proposed 2026-11-07; needs approval) | learn | Should have |
-| B75 | `http://` AI providers: reject clearly or allow local hosts only [F12] | backlog (proposed 2026-11-07; security decision) | ai, security | Should have |
-| B76 | Confirm or undo for 6 destructive actions [F13] | backlog (proposed 2026-11-07; pre-approved failure path) | ux, data safety | Must have |
-| B77 | Splash: error + Retry when the profile read fails [F14] | backlog (proposed 2026-11-07; needs decision Q8) | onboarding, reliability | Could have |
-| B78 | Spoken practice written test scoring [F15] | backlog (proposed 2026-11-07; only if B73 keeps the screen) | career | Could have |
-| B79 | Reminder sheet: autosave toggles, remove redundant Save [F16] | backlog (proposed 2026-11-07; needs decision Q12) | reminders, ux | Could have |
-| B80 | Deep links push non-tab routes instead of replacing the stack [F17] | backlog (proposed 2026-11-07; needs approval) | navigation, deep-linking | Should have |
-| B81 | Material 3 redesign (theme, accessibility, states) | in progress (Phase 0 done 2026-11-08 except the golden images and the Arabic captures; next: implementation plan review, then Track A) | ux, design system | Should have |
-| B82 | Move Home side effects out of `build`, keeping exact triggers [F18] | backlog (proposed 2026-11-08; needs approval) | dashboard, reliability | Could have |
-| B83 | Quiz submit confirm with unanswered count (user taps only) [F19] | backlog (proposed 2026-11-08; pre-approved failure path) | quiz, ux | Must have |
-| B84 | Tappable reference links in Results and Legal [F20] | backlog (proposed 2026-11-08; needs approval) | quiz, legal | Could have |
-| B85 | Mic: route to AI settings / OS settings when unavailable or denied [F21] | backlog (proposed 2026-11-08; needs approval) | chat, voice | Should have |
-| B86 | What's New: keep one `markWhatsNewSeen` call (the shell's) [F22] | backlog (proposed 2026-11-08; needs approval) | guidance | Could have |
-| B87 | Create quiz Retry driven by error type, not an English string [F23] | backlog (proposed 2026-11-08; pre-approved failure path) | quiz, l10n | Must have |
-| B88 | Ask: "New conversation" action [F24] | backlog (proposed 2026-11-08; needs decision Q9) | chat | Could have |
-| B89 | Support: mailto fallback; Donate vs Rate [F25] | backlog (proposed 2026-11-08; mailto pre-approved, Donate/Rate needs Q11) | support | Should have |
-| B90 | Flashcard session completion summary [F26] | backlog (proposed 2026-11-08; needs approval) | learn | Could have |
+| B64 | Generation "Cancel" really cancels (voice hub, drill, mock) [F1] | done (2026-12-07) | career, exam, ai | Should have |
+| B65 | Quiz play exit confirm (no silent loss of answers) [F2] | done (2026-12-07) | quiz, ux | Must have |
+| B66 | No endless spinners: error + Retry on 6 screens; Legal `mounted` check [F3] | done (2026-12-07) | ux, reliability | Must have |
+| B67 | Onboarding save failure shows an error with Retry [F4] | done (2026-12-07) | onboarding | Must have |
+| B68 | Settings goal switch / Reset failures reported, saving state never sticks [F5] | done (2026-12-07) | settings | Must have |
+| B69 | Settings sliders persist on drag end, not every tick [F6] | done (2026-12-07) | settings, performance | Could have |
+| B70 | Chat Stop aborts the network request [F7] | done (2026-12-07) | chat, ai | Should have |
+| B71 | Library consent persists between visits (if legal agrees) [F8] | done (2026-12-07) | library, privacy | Should have |
+| B72 | Mock create: real disabled state with helper text [F9] | done (2026-12-07) | exam, ux | Must have |
+| B73 | Spoken practice: ship (add entry point) or remove the orphan route [F10] | done (2026-12-07; added button from Drill Create) | career | Could have |
+| B74 | Learn reacts to `?generatePath=1` on an already-built tab (confirm first) [F11] | done (2026-12-07; handled in didChangeDependencies) | learn | Should have |
+| B75 | `http://` AI providers: reject clearly or allow local hosts only [F12] | done (2026-12-07; `_save` enforces `https://` per Q13; follow-up: `_testConnection()` still probes `http://` before saving) | ai, security | Should have |
+| B76 | Confirm or undo for 6 destructive actions [F13] | done (2026-12-07) | ux, data safety | Must have |
+| B77 | Splash: error + Retry when the profile read fails [F14] | done (2026-12-07) | onboarding, reliability | Could have |
+| B78 | Spoken practice written test scoring [F15] | deferred (out of redesign scope; separate feature work) | career | Could have |
+| B79 | Reminder sheet: autosave toggles, remove redundant Save [F16] | done (2026-12-07) | reminders, ux | Could have |
+| B80 | Deep links push non-tab routes instead of replacing the stack [F17] | done (2026-12-07) | navigation, deep-linking | Should have |
+| B81 | Material 3 redesign (theme, accessibility, states) | in progress (Track A, S7/S8, NavigationRail, coach-mark dark fix, router 404 shipped 2026-12-07; Linux goldens pending CI) | ux, design system | Should have |
+| B82 | Move Home side effects out of `build`, keeping exact triggers [F18] | done (2026-12-07) | dashboard, reliability | Could have |
+| B83 | Quiz submit confirm with unanswered count (user taps only) [F19] | done (2026-12-07) | quiz, ux | Must have |
+| B84 | Tappable reference links in Results and Legal [F20] | done (2026-12-07) | quiz, legal | Could have |
+| B85 | Mic: route to AI settings / OS settings when unavailable or denied [F21] | done (2026-12-07) | chat, voice | Should have |
+| B86 | What's New: keep one `markWhatsNewSeen` call (the shell's) [F22] | done (2026-12-07) | guidance | Could have |
+| B87 | Create quiz Retry driven by error type, not an English string [F23] | done (2026-12-07) | quiz, l10n | Must have |
+| B88 | Ask: "New conversation" action [F24] | done (2026-12-07) | chat | Could have |
+| B89 | Support: mailto fallback; Donate vs Rate [F25] | done (2026-12-07; copies address when mail app fails) | support | Should have |
+| B90 | Flashcard session completion summary [F26] | done (2026-12-07) | learn | Could have |
 | B91 | Custom-scheme deep links open "Page not found" [F27] | done 2026-11-08 (router redirect plus shared normaliser, test/navigation/deep_link_test.dart) | navigation | Must have |
 
 ---
@@ -835,7 +835,6 @@ Added after the EGM round-2 critic re-audit found behaviour changes in the desig
 - **Fix options:** a GoRouter top-level `redirect` that folds a custom-scheme host back into the path; or `flutter_deeplinking_enabled=false` in `AndroidManifest.xml` so only `DeepLinkHandler` (app_links) handles links. Add a router test for both URI forms. Related: B80 [F17], B26 (App Links).
 - **Evidence:** `docs/designs/rivox_m3_baseline/README.md` (Phase 0 capture notes).
 
-## B-palette. Status shown by colour alone (found in palette review, 2026-11-08)
+## B-palette. Status shown by colour alone (done 2026-12-07)
 - **Problem:** several error lines are text only (create-quiz mock screen, welcome screen, quota dialog, providers screen) and the exam timer shows urgency by red versus orange alone (`quiz_play_screen.dart`). Independent of the palette feature but made more visible by Teal.
-- **Fix:** add an icon or text cue to each; move `AppTheme.accentGreen` and the literal oranges into `RivoxColors`.
-- **Also:** add a usage-level contrast sweep of key screens under all seven palettes; re-run the l10n generator; translate palette strings.
+- **Done (2026-12-07):** Added `RivoxAlert` / warning icon + urgent badge cues across those screens, moved raw oranges/greens into `RivoxColors` tokens, translated palette + 1.3.0 + Resume Screener strings across `lib/l10n/*.arb`, and regenerated `app_localizations*.dart` (note: `bn`, `ml`, `mr` have English fallback values for newly added keys where full translation is pending).

@@ -47,6 +47,7 @@ import '../../../data/local/path_steps_storage.dart';
 import '../../../shared/widgets/ai_status_badge.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
+import '../../../shared/widgets/confirm_destructive_dialog.dart';
 import '../../../shared/widgets/dashboard/dashboard_page_scaffold.dart';
 import '../../../shared/widgets/settings_leading_icon.dart';
 import '../../../shared/widgets/hassmire_logo.dart';
@@ -710,6 +711,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final content = await File(picked.path!).readAsString();
       final data = jsonDecode(content) as Map<String, dynamic>;
 
+      if (!context.mounted) return;
+      final confirmed = await confirmDestructiveAction(
+        context,
+        title: l10n.settingsImportConfirmTitle,
+        message: l10n.settingsImportConfirmBody,
+        confirmLabel: l10n.settingsImportConfirmButton,
+      );
+      if (!confirmed || !context.mounted) return;
+
       if (data['profile'] is Map) {
         final name = (data['profile'] as Map)['name']?.toString();
         if (name != null && name.isNotEmpty) {
@@ -804,6 +814,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
 
+    var failed = false;
     try {
       await SecondaryGoalsStore.instance.save([]);
       await ref.read(dailyContentSchedulerProvider).resetAttemptState();
@@ -854,8 +865,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             .read(guidanceControllerProvider.notifier)
             .clearOnboardingDemoQuizCompletion();
       }
+    } catch (_) {
+      failed = true;
     } finally {
       if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+    }
+
+    if (failed) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.settingsResetFailed)),
+        );
+      }
+      return;
     }
 
     ref.invalidate(profileProvider);
@@ -883,6 +905,7 @@ class _DailyGoalSettingsCard extends ConsumerStatefulWidget {
 class _DailyGoalSettingsCardState
     extends ConsumerState<_DailyGoalSettingsCard> {
   int _dailyGoal = 15;
+  int _dailyFrequency = 1;
   bool _loading = true;
 
   @override
@@ -899,6 +922,7 @@ class _DailyGoalSettingsCardState
     if (!mounted) return;
     setState(() {
       _dailyGoal = profile.dailyMinutesGoal ?? 15;
+      _dailyFrequency = ReminderPreferencesStore.instance.current.dailyQuizFrequency;
       _loading = false;
     });
   }
@@ -917,6 +941,17 @@ class _DailyGoalSettingsCardState
         profile: profile,
       );
     }
+  }
+
+  Future<void> _saveFrequency(int frequency) async {
+    final prefs = ReminderPreferencesStore.instance.current;
+    await ReminderPreferencesStore.instance.save(
+      prefs.copyWith(dailyQuizFrequency: frequency),
+    );
+    if (!mounted) return;
+    setState(() => _dailyFrequency = frequency);
+    ref.invalidate(todaysDailyQuizOfferProvider);
+    ref.invalidate(todaysDailyQuizProvider);
   }
 
   @override
@@ -944,7 +979,8 @@ class _DailyGoalSettingsCardState
                 max: 120,
                 divisions: 23,
                 label: '$_dailyGoal',
-                onChanged: (v) => _saveGoal(v.round()),
+                onChanged: (v) => setState(() => _dailyGoal = v.round()),
+                onChangeEnd: (v) => _saveGoal(v.round()),
               ),
             ],
           ),
@@ -959,29 +995,15 @@ class _DailyGoalSettingsCardState
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
-              Text(
-                '${ReminderPreferencesStore.instance.current.dailyQuizFrequency}',
-              ),
+              Text('$_dailyFrequency'),
               Slider(
-                value: ReminderPreferencesStore
-                    .instance
-                    .current
-                    .dailyQuizFrequency
-                    .toDouble(),
+                value: _dailyFrequency.toDouble(),
                 min: 1,
                 max: 3,
                 divisions: 2,
-                label:
-                    '${ReminderPreferencesStore.instance.current.dailyQuizFrequency}',
-                onChanged: (v) async {
-                  final prefs = ReminderPreferencesStore.instance.current;
-                  await ReminderPreferencesStore.instance.save(
-                    prefs.copyWith(dailyQuizFrequency: v.round()),
-                  );
-                  setState(() {});
-                  ref.invalidate(todaysDailyQuizOfferProvider);
-                  ref.invalidate(todaysDailyQuizProvider);
-                },
+                label: '$_dailyFrequency',
+                onChanged: (v) => setState(() => _dailyFrequency = v.round()),
+                onChangeEnd: (v) => _saveFrequency(v.round()),
               ),
             ],
           ),
@@ -1149,21 +1171,30 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
     );
     if (picked == null) return;
     setState(() => _saving = true);
-    await repo.switchPrimaryGoal(picked);
-    await _bootstrapForMode(
-      picked.mode,
-      picked.context,
-      repo.goalsOf(await repo.getOrCreateProfile()),
-    );
-    ref.invalidate(learnerProfileProvider);
-    GoalTopicResolver.clearCache();
-    await ref.read(dailyContentSchedulerProvider).resetAttemptState();
-    unawaited(ref.read(dailyContentSchedulerProvider).trySchedule(force: true));
-    _lastSyncedAt = null;
-    if (!mounted) return;
-    refocusShellHomeAfterGoalChange(context, ref);
-    _syncFromProvider();
-    if (mounted) setState(() => _saving = false);
+    try {
+      await repo.switchPrimaryGoal(picked);
+      await _bootstrapForMode(
+        picked.mode,
+        picked.context,
+        repo.goalsOf(await repo.getOrCreateProfile()),
+      );
+      ref.invalidate(learnerProfileProvider);
+      GoalTopicResolver.clearCache();
+      await ref.read(dailyContentSchedulerProvider).resetAttemptState();
+      unawaited(ref.read(dailyContentSchedulerProvider).trySchedule(force: true));
+      _lastSyncedAt = null;
+      if (!mounted) return;
+      refocusShellHomeAfterGoalChange(context, ref);
+      _syncFromProvider();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.settingsGoalSwitchFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Future<void> _addGoal() async {
@@ -1329,56 +1360,63 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
       _saving = true;
       _error = null;
     });
-    await ref
-        .read(learnerRepositoryProvider)
-        .updateProfile(
-          goalMode: _goalMode,
-          goalContext: _goalMode == 'learning' ? '' : ctx,
-          goals: topics,
-          examDate: _goalMode == 'exam_prep' ? _examDate : null,
-          clearExamDate: _goalMode != 'exam_prep',
-          examType: _goalMode == 'exam_prep' ? _examType : null,
-          clearExamType: _goalMode != 'exam_prep' || _examType == null,
-          roleSeniority: _goalMode == 'career' ? _roleSeniority : null,
-          clearRoleSeniority: _goalMode != 'career' || _roleSeniority == null,
-        );
-    final profile = await ref
-        .read(learnerRepositoryProvider)
-        .getOrCreateProfile();
-    final goals = ref.read(learnerRepositoryProvider).goalsOf(profile);
-    await _bootstrapForMode(_goalMode, ctx, goals);
-    ref.invalidate(learnerProfileProvider);
-    GoalTopicResolver.clearCache();
-    await NotificationService.instance.scheduleDailyReminder();
-    await ExamNotificationScheduler.instance.reschedule();
-    await ref.read(dailyContentSchedulerProvider).resetAttemptState();
-    unawaited(ref.read(dailyContentSchedulerProvider).trySchedule(force: true));
-    if (!mounted) return;
-    refocusShellHomeAfterGoalChange(context, ref);
-    FocusScope.of(context).unfocus();
-    FocusManager.instance.primaryFocus?.unfocus();
-    SystemChannels.textInput.invokeMethod('TextInput.hide');
-    setState(() {
-      _saving = false;
-      _lastSyncedAt = profile.updatedAt;
-      _goalMode = profile.goalMode;
-      _examDate = profile.examDate;
-      _examType = profile.examType;
-      _roleSeniority = profile.roleSeniority;
-      _contextController.text = profile.goalContext;
-      _topicsController.text = goals.join(', ');
-      _error = null;
-    });
-    // Drop caret / focus ring so the card no longer looks mid-edit.
-    _contextController.selection = TextSelection.collapsed(
-      offset: _contextController.text.length,
-    );
-    _topicsController.selection = TextSelection.collapsed(
-      offset: _topicsController.text.length,
-    );
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.goalModeSaved)));
+    try {
+      await ref
+          .read(learnerRepositoryProvider)
+          .updateProfile(
+            goalMode: _goalMode,
+            goalContext: _goalMode == 'learning' ? '' : ctx,
+            goals: topics,
+            examDate: _goalMode == 'exam_prep' ? _examDate : null,
+            clearExamDate: _goalMode != 'exam_prep',
+            examType: _goalMode == 'exam_prep' ? _examType : null,
+            clearExamType: _goalMode != 'exam_prep' || _examType == null,
+            roleSeniority: _goalMode == 'career' ? _roleSeniority : null,
+            clearRoleSeniority: _goalMode != 'career' || _roleSeniority == null,
+          );
+      final profile = await ref
+          .read(learnerRepositoryProvider)
+          .getOrCreateProfile();
+      final goals = ref.read(learnerRepositoryProvider).goalsOf(profile);
+      await _bootstrapForMode(_goalMode, ctx, goals);
+      ref.invalidate(learnerProfileProvider);
+      GoalTopicResolver.clearCache();
+      await NotificationService.instance.scheduleDailyReminder();
+      await ExamNotificationScheduler.instance.reschedule();
+      await ref.read(dailyContentSchedulerProvider).resetAttemptState();
+      unawaited(ref.read(dailyContentSchedulerProvider).trySchedule(force: true));
+      if (!mounted) return;
+      refocusShellHomeAfterGoalChange(context, ref);
+      FocusScope.of(context).unfocus();
+      FocusManager.instance.primaryFocus?.unfocus();
+      SystemChannels.textInput.invokeMethod('TextInput.hide');
+      setState(() {
+        _lastSyncedAt = profile.updatedAt;
+        _goalMode = profile.goalMode;
+        _examDate = profile.examDate;
+        _examType = profile.examType;
+        _roleSeniority = profile.roleSeniority;
+        _contextController.text = profile.goalContext;
+        _topicsController.text = goals.join(', ');
+        _error = null;
+      });
+      // Drop caret / focus ring so the card no longer looks mid-edit.
+      _contextController.selection = TextSelection.collapsed(
+        offset: _contextController.text.length,
+      );
+      _topicsController.selection = TextSelection.collapsed(
+        offset: _topicsController.text.length,
+      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.goalModeSaved)));
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = l10n.settingsGoalSwitchFailed);
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   Future<void> _pickExamDate() async {

@@ -150,6 +150,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
         Row(
           children: [
             IconButton(
+              tooltip: l10n.examPlanPrevWeek,
               onPressed: () => setState(() {
                 _weekStart = _weekStart.subtract(const Duration(days: 7));
               }),
@@ -166,6 +167,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
               ),
             ),
             IconButton(
+              tooltip: l10n.examPlanNextWeek,
               onPressed: () => setState(() {
                 _weekStart = _weekStart.add(const Duration(days: 7));
               }),

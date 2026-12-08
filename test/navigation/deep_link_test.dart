@@ -75,5 +75,36 @@ void main() {
       await open(tester, 'learnanything://no-such-route');
       expect(find.textContaining('Page not found'), findsOneWidget);
     });
+
+    testWidgets('non-tab deep link pushes onto back stack; tab deep link switches tab (B80)',
+        (tester) async {
+      final router = GoRouter(
+        initialLocation: '/dashboard',
+        routes: [
+          GoRoute(path: '/dashboard', builder: (_, _) => const Text('dashboard')),
+          GoRoute(path: '/learn', builder: (_, _) => const Text('learn')),
+          GoRoute(path: '/quiz/create', builder: (_, _) => const Text('create quiz')),
+        ],
+      );
+      addTearDown(router.dispose);
+      DeepLinkHandler.instance.bindRouter(router);
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      DeepLinkHandler.instance.handleUriForTest(
+        Uri.parse('learnanything://quiz/create'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('create quiz'), findsOneWidget);
+      expect(router.canPop(), isTrue);
+
+      DeepLinkHandler.instance.handleUriForTest(
+        Uri.parse('learnanything://learn'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('learn'), findsOneWidget);
+      expect(router.canPop(), isFalse);
+    });
   });
 }

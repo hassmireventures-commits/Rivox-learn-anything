@@ -9,7 +9,10 @@ import '../../../core/locale/l10n_helpers.dart';
 import '../../../core/locale/locale_utils.dart';
 import '../../../core/network/network_service.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/theme/rivox_colors.dart';
+import '../../../core/theme/rivox_tokens.dart';
 import '../../../data/local/models/syllabus_unit.dart';
+import '../../../shared/design_system/rivox_alert.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/generation_overlay.dart';
@@ -39,6 +42,7 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
   String _examTitle = '';
   bool _loading = true;
   bool _generating = false;
+  int _generationSeq = 0;
   String? _error;
 
   @override
@@ -91,6 +95,7 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
 
   void _cancelGeneration() {
     if (!_generating) return;
+    _generationSeq++;
     setState(() => _generating = false);
   }
 
@@ -113,6 +118,7 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
         ? topicParts.first
         : 'Mock: ${topicParts.take(4).join(' · ')}';
 
+    final seq = ++_generationSeq;
     setState(() {
       _generating = true;
       _error = null;
@@ -121,9 +127,10 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
     try {
       await NetworkService.instance.ensureConnected();
     } on NoInternetException catch (e) {
-      await _showGenerationError(e);
+      if (seq == _generationSeq) await _showGenerationError(e);
       return;
     } catch (_) {}
+    if (seq != _generationSeq || !mounted) return;
 
     try {
       final settings = ref.read(settingsProvider).asData?.value;
@@ -148,6 +155,7 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
             attemptNumber: attempt,
           );
 
+      if (seq != _generationSeq || !mounted) return;
       await ref.read(telemetryServiceProvider).emit('mock_started', {
         'durationMinutes': _durationMinutes,
         'passPercent': _passPercent,
@@ -156,14 +164,16 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
         'attempt': attempt,
       });
 
-      if (!mounted) return;
+      if (seq != _generationSeq || !mounted) return;
       context.pushReplacement('/quiz/play/$quizId');
     } on AppException catch (e) {
-      await _showGenerationError(e);
+      if (seq == _generationSeq) await _showGenerationError(e);
     } catch (_) {
-      await _showGenerationError(UnknownException(l10n.createQuizGenerateFailed));
+      if (seq == _generationSeq) {
+        await _showGenerationError(UnknownException(l10n.createQuizGenerateFailed));
+      }
     } finally {
-      if (mounted) setState(() => _generating = false);
+      if (mounted && seq == _generationSeq) setState(() => _generating = false);
     }
   }
 
@@ -171,28 +181,31 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final status = context.rivoxColors;
     final coverage =
         ref.watch(personalizationProvider).asData?.value.syllabusCoveragePercent ?? 0;
 
     if (_loading) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(
           child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE8710A)),
+            valueColor: AlwaysStoppedAnimation<Color>(status.warning),
           ),
         ),
       );
     }
+
+    final canGenerate = _units.isNotEmpty && _selectedUnitIds.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.examMockConfigTitle)),
       body: Stack(
         children: [
           ListView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(RivoxSpace.xl),
             children: [
               AppCard(
-                color: const Color(0xFFE8710A).withValues(alpha: 0.08),
+                color: status.warningContainer.withValues(alpha: 0.35),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -202,7 +215,7 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
                       _examTitle.isNotEmpty ? _examTitle : l10n.goalModeExamPrep,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFFE8710A),
+                        color: status.warning,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -223,7 +236,7 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
                     selected: selected,
                     showCheckmark: false,
                     onSelected: (_) => setState(() => _durationMinutes = m),
-                    selectedColor: const Color(0xFFE8710A).withValues(alpha: 0.15),
+                    selectedColor: status.warningContainer,
                   );
                 }).toList(),
               ),
@@ -294,7 +307,7 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
                     subtitle: Text(
                       l10n.dashboardExamSyllabusCoverage((unit.mastery * 100).round()),
                     ),
-                    activeColor: const Color(0xFFE8710A),
+                    activeColor: status.warning,
                     onChanged: (v) {
                       setState(() {
                         if (v == true) {
@@ -308,20 +321,27 @@ class _MockCreateScreenState extends ConsumerState<MockCreateScreen> {
                   );
                 }),
               if (_error != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _error!,
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                const SizedBox(height: RivoxSpace.sm),
+                RivoxAlert(
+                  variant: RivoxAlertVariant.destructive,
+                  title: _error!,
                 ),
               ],
-              const SizedBox(height: 20),
+              if (!canGenerate) ...[
+                const SizedBox(height: RivoxSpace.sm),
+                RivoxAlert(
+                  variant: RivoxAlertVariant.info,
+                  title: _units.isEmpty
+                      ? l10n.examMockNoUnits
+                      : l10n.examMockUnitsHelper,
+                ),
+              ],
+              const SizedBox(height: RivoxSpace.xl),
               PrimaryButton(
                 label: l10n.examMockGenerate,
                 icon: Icons.timer_outlined,
                 isLoading: _generating,
-                onPressed: _units.isEmpty
-                    ? () {}
-                    : _generate,
+                onPressed: canGenerate ? _generate : null,
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(

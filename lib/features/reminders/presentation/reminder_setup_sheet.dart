@@ -63,7 +63,6 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
   ReminderPreferences _prefs = ReminderPreferencesStore.instance.current;
   bool _loading = true;
   bool _suggesting = false;
-  bool _saving = false;
   String _goalMode = 'learning';
 
   static const _days = [1, 2, 3, 4, 5, 6, 7];
@@ -93,24 +92,35 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
 
   Future<void> _save(ReminderPreferences next) async {
     await ReminderPreferencesStore.instance.save(next);
-    List<String>? weakTopics;
+    if (mounted) {
+      setState(() => _prefs = next);
+      ref.read(reminderPrefsTickProvider.notifier).bump();
+    }
     try {
-      final weak = await LearnerRepository(
-        IsarService.instance,
-      ).weakTopics(limit: 3);
-      weakTopics = weak.map((e) => e.topic).toList();
-    } catch (_) {}
-    await NotificationService.instance.scheduleDailyReminder(
-      weakTopics: weakTopics,
-      languageCode: mounted
-          ? Localizations.localeOf(context).languageCode
-          : null,
-    );
-    await ExamNotificationScheduler.instance.reschedule();
-    await NotificationService.instance.scheduleQuickQuestions();
-    await NotificationService.instance.scheduleLearningFacts();
-    if (next.learningFactEnabled) unawaited(refreshLearningFacts());
-    if (mounted) setState(() => _prefs = next);
+      List<String>? weakTopics;
+      try {
+        final weak = await LearnerRepository(
+          IsarService.instance,
+        ).weakTopics(limit: 3);
+        weakTopics = weak.map((e) => e.topic).toList();
+      } catch (_) {}
+      await NotificationService.instance.scheduleDailyReminder(
+        weakTopics: weakTopics,
+        languageCode: mounted
+            ? Localizations.localeOf(context).languageCode
+            : null,
+      );
+      await ExamNotificationScheduler.instance.reschedule();
+      await NotificationService.instance.scheduleQuickQuestions();
+      await NotificationService.instance.scheduleLearningFacts();
+      if (next.learningFactEnabled) unawaited(refreshLearningFacts());
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.errorSomethingWentWrong)),
+        );
+      }
+    }
   }
 
   /// Turning a notification on asks for the system permission first, so the
@@ -134,32 +144,6 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
       }
     }
     await _save(apply(on));
-  }
-
-  Future<void> _saveAndClose() async {
-    setState(() => _saving = true);
-    try {
-      if (_prefs.dailyReminderEnabled) {
-        final granted = await NotificationService.instance
-            .ensureNotificationPermission(context);
-        if (!granted) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(context.l10n.settingsReminderPermissionDenied),
-              ),
-            );
-          }
-          return;
-        }
-      }
-      await _save(_prefs);
-      if (!mounted) return;
-      ref.read(reminderPrefsTickProvider.notifier).bump();
-      Navigator.of(context).pop();
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
   }
 
   Future<void> _toggleEnabled(bool enabled) async {
@@ -682,13 +666,6 @@ class _ReminderSetupSheetState extends ConsumerState<ReminderSetupSheet> {
                 ),
               ),
             ],
-            const SizedBox(height: 20),
-            PrimaryButton(
-              label: l10n.commonSave,
-              icon: Icons.check_rounded,
-              isLoading: _saving,
-              onPressed: _saving ? null : _saveAndClose,
-            ),
           ],
         );
       },

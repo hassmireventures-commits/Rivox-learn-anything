@@ -23,6 +23,7 @@ import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../features/reminders/presentation/reminder_setup_sheet.dart';
+import '../../../shared/design_system/rivox_alert.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/dashboard/dashboard_page_scaffold.dart';
 import '../../../shared/widgets/dashboard/dashboard_section_header.dart';
@@ -211,6 +212,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   }
 
   Future<void> _finishOnboarding() async {
+    if (_saving) return;
     setState(() => _saving = true);
     try {
       await _persistOnboarding();
@@ -221,8 +223,38 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         NotificationService.instance.flushPendingNotificationRoute();
       });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      final l10n = context.l10n;
+      final retry = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: Icon(
+            Icons.error_outline_rounded,
+            color: Theme.of(ctx).colorScheme.error,
+          ),
+          title: Text(l10n.onboardingSaveFailedTitle),
+          content: Text(l10n.onboardingSaveFailedBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(l10n.errorTryAgain),
+            ),
+          ],
+        ),
+      );
+      if (retry == true && mounted) {
+        await _finishOnboarding();
+      }
+      return;
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted && _saving) setState(() => _saving = false);
     }
   }
 
@@ -842,9 +874,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       ),
                     if (_authError != null) ...[
                       const SizedBox(height: 10),
-                      Text(
-                        _authError!,
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                      RivoxAlert(
+                        variant: RivoxAlertVariant.destructive,
+                        title: _authError!,
                       ),
                     ],
                     const SizedBox(height: 16),
@@ -1046,9 +1078,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               ),
               if (_goalModeError != null) ...[
                 const SizedBox(height: 8),
-                Text(
-                  _goalModeError!,
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+                RivoxAlert(
+                  variant: RivoxAlertVariant.destructive,
+                  title: _goalModeError!,
                 ),
               ],
               const SizedBox(height: AppTheme.cardGap),

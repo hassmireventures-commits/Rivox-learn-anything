@@ -17,7 +17,7 @@ class TelemetryService {
 
   void startSession() {
     _sessionId = _uuid.v4();
-    emit('session_start');
+    emit('session_start').catchError((_) {});
   }
 
   Future<void> emit(String type, [Map<String, dynamic>? payload]) async {

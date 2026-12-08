@@ -40,6 +40,13 @@ class ChatRepository {
     });
   }
 
+  /// Clears all messages in the active chat thread (start a new conversation).
+  Future<void> clearHistory() async {
+    await _db.writeTxn(() async {
+      await _db.chatMessages.clear();
+    });
+  }
+
   /// Drops every turn newer than [createdAt], keeping that turn itself.
   Future<void> deleteAfter(DateTime createdAt) async {
     final newer = await _db.chatMessages.filter().createdAtGreaterThan(createdAt).findAll();

@@ -10,6 +10,13 @@ class BuiltInAiConfig {
   static const String displayName = 'Built-in AI';
 
   static const String baseUrl = 'https://integrate.api.nvidia.com/v1';
+  static const String _proxyUrlDefine = String.fromEnvironment('BUILTIN_AI_PROXY_URL');
+
+  /// Optional HTTPS proxy URL (`--dart-define=BUILTIN_AI_PROXY_URL=https://...`)
+  /// so shared NVIDIA keys can live behind a server proxy (B60).
+  static String get proxyUrl => _proxyUrlDefine.trim();
+  static bool get useProxy => proxyUrl.startsWith('https://');
+  static String get effectiveBaseUrl => useProxy ? proxyUrl : baseUrl;
   static const String defaultModel = 'meta/llama-3.2-11b-vision-instruct';
   /// Fallback when primary NIM model fails or returns unusable output.
   /// nemotron-3-nano-30b-a3b reached end of life on 2026-09-01 (410), which
@@ -21,7 +28,7 @@ class BuiltInAiConfig {
 
   static String get apiKey => _apiKeyDefine.trim();
 
-  static bool get hasApiKey => apiKey.isNotEmpty;
+  static bool get hasApiKey => apiKey.isNotEmpty || useProxy;
 
   /// Sampling aligned with classic BYOK quiz path (lower temp = shorter, stabler JSON).
   static const double temperature = 0.4;

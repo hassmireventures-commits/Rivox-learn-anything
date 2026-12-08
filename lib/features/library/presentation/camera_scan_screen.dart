@@ -8,6 +8,7 @@ import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/ai_platform/ai_consent_gate.dart';
 import '../../../core/services/nvidia/cloud_ocr_service.dart';
 import '../../../core/services/ocr_service.dart';
+import '../../../core/theme/rivox_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/primary_button.dart';
 
@@ -284,8 +285,12 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
                           right: -8,
                           top: -8,
                           child: IconButton(
+                            tooltip: context.l10n.commonDelete,
                             padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                            constraints: const BoxConstraints(
+                              minWidth: RivoxSize.minTapTarget,
+                              minHeight: RivoxSize.minTapTarget,
+                            ),
                             icon: const Icon(Icons.cancel_rounded, size: 20),
                             onPressed: () => _removePage(index),
                           ),

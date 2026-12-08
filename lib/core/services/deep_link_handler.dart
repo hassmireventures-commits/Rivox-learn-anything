@@ -59,12 +59,31 @@ class DeepLinkHandler {
     );
   }
 
+  static const Set<String> _tabRoutes = {
+    '/dashboard',
+    '/ask',
+    '/learn',
+    '/you',
+  };
+
+  static bool isTabLocation(String location) {
+    final path = Uri.parse(location).path;
+    return _tabRoutes.contains(path);
+  }
+
+  @visibleForTesting
+  void handleUriForTest(Uri uri) => _open(uri);
+
   void _open(Uri uri) {
     final router = _router;
     if (router == null) return;
     final location = customSchemeLocation(uri);
     if (location == null) return;
-    router.go(location);
+    if (isTabLocation(location)) {
+      router.go(location);
+    } else {
+      router.push(location);
+    }
   }
 
   Future<void> dispose() async {

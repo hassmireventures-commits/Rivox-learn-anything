@@ -16,6 +16,7 @@ import '../../../data/remote/ai/flashcard_generation_service.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
+import '../../../shared/widgets/confirm_destructive_dialog.dart';
 import '../../../shared/widgets/primary_button.dart';
 
 class MyLibraryScreen extends ConsumerStatefulWidget {
@@ -37,10 +38,15 @@ class _MyLibraryScreenState extends ConsumerState<MyLibraryScreen> {
   void initState() {
     super.initState();
     _goalMode = widget.initialGoalMode ?? 'learning';
-    _loadGoalFromProfile();
+    _consent = AiConsentGate.instance.current.piiUploadConsent;
+    _loadInitialState();
   }
 
-  Future<void> _loadGoalFromProfile() async {
+  Future<void> _loadInitialState() async {
+    await AiConsentGate.instance.load();
+    if (mounted) {
+      setState(() => _consent = AiConsentGate.instance.current.piiUploadConsent);
+    }
     if (widget.initialGoalMode != null) return;
     final profile = await ref.read(learnerRepositoryProvider).getOrCreateProfile();
     if (mounted) setState(() => _goalMode = profile.goalMode);
@@ -500,8 +506,19 @@ class _SourceTile extends ConsumerWidget {
                   await repo.indexSource(source.uuid);
                   ref.invalidate(knowledgeSourcesProvider(goalMode));
                 case 'delete':
+                  final confirmed = await confirmDestructiveAction(
+                    context,
+                    title: l10n.librarySourceDeleteTitle,
+                    message: l10n.librarySourceDeleteBody(source.title),
+                  );
+                  if (!confirmed || !context.mounted) return;
                   await repo.deleteSource(source.uuid);
                   ref.invalidate(knowledgeSourcesProvider(goalMode));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.librarySourceDeleted)),
+                    );
+                  }
                 case 'toggle':
                   await repo.setSourceEnabled(source.uuid, !source.enabled);
                   ref.invalidate(knowledgeSourcesProvider(goalMode));

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 
 import '../../../core/guidance/tour_steps.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/rivox_tokens.dart';
 
 void startCoachMarkTour(
   BuildContext context, {
@@ -23,15 +23,17 @@ void startCoachMarkTour(
             TargetContent(
               align: s.align,
               builder: (context, controller) {
+                final theme = Theme.of(context);
+                final scheme = theme.colorScheme;
                 return Container(
-                  padding: const EdgeInsets.all(16),
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.all(RivoxSpace.lg),
+                  margin: const EdgeInsets.symmetric(horizontal: RivoxSpace.lg),
                   decoration: BoxDecoration(
-                    color: AppTheme.cardSurface,
-                    borderRadius: BorderRadius.circular(16),
+                    color: scheme.inverseSurface,
+                    borderRadius: RivoxRadius.lgAll,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.12),
+                        color: scheme.shadow.withValues(alpha: 0.16),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
@@ -43,10 +45,18 @@ void startCoachMarkTour(
                     children: [
                       Text(
                         s.title,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: scheme.onInverseSurface,
+                        ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(s.description, style: const TextStyle(fontSize: 14)),
+                      const SizedBox(height: RivoxSpace.sm),
+                      Text(
+                        s.description,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onInverseSurface,
+                        ),
+                      ),
                     ],
                   ),
                 );

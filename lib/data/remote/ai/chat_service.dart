@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
+
 import '../../../core/ai_platform/ai_policy_registry.dart';
 import '../../../core/ai_platform/ai_request_pipeline.dart';
 import '../../../core/ai_platform/rag_context_builder.dart';
@@ -282,6 +284,7 @@ class ChatService {
     Map<String, String>? sourceTypes,
     String? learnerMemory,
     String? learnerName,
+    CancelToken? cancelToken,
   }) async {
     final resolved = await _llm.resolve();
     final isBuiltin = resolved.providerKey == BuiltInAiConfig.uuid;
@@ -361,6 +364,7 @@ class ChatService {
         // shared generation quota entirely so chat never touches it.
         skipQuota: true,
         recordBuiltinQuota: false,
+        cancelToken: cancelToken,
       );
       final result = parseReplyWithAction(
         raw,

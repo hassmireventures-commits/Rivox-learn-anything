@@ -29,6 +29,7 @@ import '../../../data/remote/ai/models/learning_pattern_context.dart';
 import '../../../data/remote/ai/youtube_transcript_fetcher.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/async_state_view.dart';
 import '../../../shared/widgets/generation_overlay.dart';
 import '../../../shared/widgets/in_app_youtube_player.dart';
 import '../../../shared/widgets/primary_button.dart';
@@ -514,6 +515,17 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
             ),
           );
         }
+        if (snapshot.hasError) {
+          return Scaffold(
+            appBar: AppBar(),
+            body: AsyncStateView(
+              loading: false,
+              error: snapshot.error,
+              onRetry: _refreshPath,
+              child: const SizedBox.shrink(),
+            ),
+          );
+        }
         final path = snapshot.data;
         if (path == null) {
           return Scaffold(
@@ -532,6 +544,17 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                 appBar: AppBar(title: Text(path.title)),
                 body: const Center(
                   child: CircularProgressIndicator(),
+                ),
+              );
+            }
+            if (stepsSnapshot.hasError && stepsSnapshot.data == null) {
+              return Scaffold(
+                appBar: AppBar(title: Text(path.title)),
+                body: AsyncStateView(
+                  loading: false,
+                  error: stepsSnapshot.error,
+                  onRetry: _refreshPath,
+                  child: const SizedBox.shrink(),
                 ),
               );
             }
@@ -744,6 +767,9 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                                         : l10n.pathModuleLocked,
                                   ),
                                   trailing: IconButton(
+                                    tooltip: expanded
+                                        ? l10n.pathModuleCollapse
+                                        : l10n.pathModuleExpand,
                                     icon: Icon(expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded),
                                     onPressed: () {
                                       if (!unlocked) {

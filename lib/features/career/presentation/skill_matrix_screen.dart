@@ -5,8 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/product_experience_flags.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/theme/rivox_colors.dart';
+import '../../../core/theme/rivox_tokens.dart';
 import '../../../data/local/models/career_skill.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/async_state_view.dart';
+import '../../../shared/widgets/confirm_destructive_dialog.dart';
 import '../../../shared/widgets/primary_button.dart';
 
 final careerSkillsProvider = FutureProvider.autoDispose((ref) {
@@ -21,6 +25,7 @@ class SkillMatrixScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final status = context.rivoxColors;
     final skillsAsync = ref.watch(careerSkillsProvider);
     final personalization = ref.watch(personalizationProvider).asData?.value;
     final readiness = personalization?.careerReadinessPercent ?? 0;
@@ -46,15 +51,20 @@ class SkillMatrixScreen extends ConsumerWidget {
         ],
       ),
       body: skillsAsync.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF27AE60)),
+            valueColor: AlwaysStoppedAnimation<Color>(status.success),
           ),
         ),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => AsyncStateView(
+          loading: false,
+          error: e,
+          onRetry: () => ref.invalidate(careerSkillsProvider),
+          child: const SizedBox.shrink(),
+        ),
         data: (skills) {
           return ListView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(RivoxSpace.xl),
             children: [
               AppCard(
                 onTap: () => context.push('/library?goal=career'),
@@ -65,9 +75,9 @@ class SkillMatrixScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right_rounded),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: RivoxSpace.md),
               AppCard(
-                color: const Color(0xFF27AE60).withValues(alpha: 0.08),
+                color: status.successContainer.withValues(alpha: 0.4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -75,7 +85,7 @@ class SkillMatrixScreen extends ConsumerWidget {
                       l10n.dashboardCareerReadiness,
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFF27AE60),
+                        color: status.success,
                       ),
                     ),
                     if (role.isNotEmpty) ...[
@@ -90,12 +100,12 @@ class SkillMatrixScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 6),
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: RivoxRadius.xsAll,
                         child: LinearProgressIndicator(
                           value: readiness / 100,
                           minHeight: 8,
-                          backgroundColor: const Color(0xFF27AE60).withValues(alpha: 0.15),
-                          color: const Color(0xFF27AE60),
+                          backgroundColor: status.success.withValues(alpha: 0.15),
+                          color: status.success,
                         ),
                       ),
                     ],
@@ -152,7 +162,7 @@ class SkillMatrixScreen extends ConsumerWidget {
                               Text(
                                 '${(ratio * 100).round()}%',
                                 style: theme.textTheme.labelLarge?.copyWith(
-                                  color: const Color(0xFF27AE60),
+                                  color: status.success,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -161,11 +171,22 @@ class SkillMatrixScreen extends ConsumerWidget {
                                   if (value == 'edit') {
                                     await _editSkill(context, ref, role: role, skill: skill);
                                   } else if (value == 'delete') {
+                                    final confirmed = await confirmDestructiveAction(
+                                      context,
+                                      title: l10n.skillDeleteConfirmTitle,
+                                      message: skill.title,
+                                    );
+                                    if (!confirmed || !context.mounted) return;
                                     await ref
                                         .read(goalProgressRepositoryProvider)
                                         .deleteCareerSkill(skill.uuid);
                                     ref.invalidate(careerSkillsProvider);
                                     ref.invalidate(personalizationProvider);
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text(l10n.skillDeleteSuccess)),
+                                      );
+                                    }
                                   } else if (value == 'practice') {
                                     final topic = Uri.encodeComponent(skill.evidenceTopic);
                                     if (context.mounted) {
@@ -199,12 +220,12 @@ class SkillMatrixScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 8),
                           ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: RivoxRadius.xsAll,
                             child: LinearProgressIndicator(
                               value: ratio,
                               minHeight: 6,
-                              backgroundColor: const Color(0xFF27AE60).withValues(alpha: 0.12),
-                              color: const Color(0xFF27AE60),
+                              backgroundColor: status.success.withValues(alpha: 0.12),
+                              color: status.success,
                             ),
                           ),
                           const SizedBox(height: 10),

@@ -11,13 +11,14 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get organizationTagline => 'The AI App for Learning Anything';
   @override
-  String splashByOrganization(String organizationName) => 'by ${organizationName}';
+  String splashByOrganization(String organizationName) =>
+      'by $organizationName';
   @override
-  String get navHome => 'Today';
+  String get navHome => 'Home';
   @override
   String get navAsk => 'Ask';
   @override
-  String get navLearn => 'Library';
+  String get navLearn => 'Learn';
   @override
   String get navPlay => 'Play';
   @override
@@ -34,7 +35,17 @@ class AppLocalizationsMr extends AppLocalizations {
   String get youSupportSubtitle => 'Rate the app or get help';
   @override
   String get settingsSupportNoInterstitialHint =>
-      'Support us from the Support screen � no ads while you change trust settings here.';
+      'Support us from the Support screen — no ads while you change trust settings here.';
+  @override
+  String get tourAskTitle => 'Ask Rivox';
+  @override
+  String get tourAskBody =>
+      'Chat is a full tab now. Attach notes, get quizzes, and edit your plan without hunting for a button.';
+  @override
+  String get tourYouTitle => 'You';
+  @override
+  String get tourYouBody =>
+      'Open settings, full history, and support from one place.';
   @override
   String get settingsTooltip => 'Settings';
   @override
@@ -90,31 +101,37 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get cameraScanReviewTitle => 'Review scanned text';
   @override
-  String get cameraScanReviewHint => "Edit anything OCR got wrong before adding it to your library.";
+  String get cameraScanReviewHint =>
+      'Edit anything OCR got wrong before adding it to your library.';
   @override
   String get cameraScanConfirmButton => 'Add to Library';
   @override
-  String get cameraScanPermissionDenied => 'Camera permission is needed to scan pages.';
+  String get cameraScanPermissionDenied =>
+      'Camera permission is needed to scan pages.';
   @override
   String get cameraScanNoCamera => 'No camera was found on this device.';
   @override
-  String get cameraScanInitFailed => "Couldn't start the camera. Try again.";
+  String get cameraScanInitFailed => 'Couldn\'t start the camera. Try again.';
   @override
-  String get cameraScanOcrFailed => "Couldn't read text from the scanned pages. Try again.";
+  String get cameraScanOcrFailed =>
+      'Couldn\'t read text from the scanned pages. Try again.';
   @override
-  String get cameraScanEmptyText => 'No text was found. You can still edit this box manually, or go back and retake the photos.';
+  String get cameraScanEmptyText =>
+      'No text was found. You can still edit this box manually, or go back and retake the photos.';
   @override
   String get rivoxShareModuleButton => 'Share module';
   @override
   String get rivoxSharePinTitle => 'Your share PIN';
   @override
-  String rivoxSharePinBody(String pin) => "Give this PIN to whoever you're sending the file to, separately from the file itself: $pin. They'll need it to open the pack in Rivox.";
+  String rivoxSharePinBody(String pin) =>
+      'Give this PIN to whoever you\'re sending the file to, separately from the file itself: $pin. They\'ll need it to open the pack in Rivox.';
   @override
   String get rivoxShareFileButton => 'Share file';
   @override
   String get rivoxImportButton => 'Import shared module';
   @override
-  String get rivoxImportPinPrompt => 'Enter the PIN whoever shared this pack gave you.';
+  String get rivoxImportPinPrompt =>
+      'Enter the PIN whoever shared this pack gave you.';
   @override
   String get rivoxImportPinLabel => '6-digit PIN';
   @override
@@ -122,21 +139,25 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String rivoxImportTitleFor(String title) => '"$title" was shared with you';
   @override
-  String get rivoxImportReplaceWarning => 'You already have an active learning path. Importing this pack will replace it.';
+  String get rivoxImportReplaceWarning =>
+      'You already have an active learning path. Importing this pack will replace it.';
   @override
   String get rivoxImportReplaceConfirmButton => 'Replace and import';
   @override
   String rivoxImportSuccess(String title) => 'Imported "$title".';
   @override
-  String get rivoxImportInvalidFile => "This doesn't look like a valid Rivox pack file.";
+  String get rivoxImportInvalidFile =>
+      'This doesn\'t look like a valid Rivox pack file.';
   @override
   String get rivoxImportWrongPin => 'Incorrect PIN, or the file is corrupted.';
   @override
-  String get quizBreakNudge => 'Halfway there. Feel free to take a short break before continuing.';
+  String get quizBreakNudge =>
+      'Halfway there. Feel free to take a short break before continuing.';
   @override
   String get settingsPacingTitle => 'Prefer shorter sessions';
   @override
-  String get settingsPacingSubtitle => 'Get a gentle halfway nudge to take a break during longer quizzes.';
+  String get settingsPacingSubtitle =>
+      'Get a gentle halfway nudge to take a break during longer quizzes.';
   @override
   String get shareCardQuizEyebrow => 'QUIZ RESULT';
   @override
@@ -150,7 +171,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get authOnboardTitle => 'Sign in to Rivox';
   @override
-  String get authOnboardSubtitle => 'Save your progress and sync across devices. You can skip this and sign in anytime from Settings.';
+  String get authOnboardSubtitle =>
+      'Save your progress and sync across devices. You can skip this and sign in anytime from Settings.';
   @override
   String get authContinueWithGoogle => 'Continue with Google';
   @override
@@ -178,19 +200,24 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get authForgotPasswordLink => 'Forgot password?';
   @override
-  String get authResetEmailSent => 'Password reset email sent. Check your inbox.';
+  String get authResetEmailSent =>
+      'Password reset email sent. Check your inbox.';
   @override
   String get authInvalidEmailError => 'Enter a valid email address.';
   @override
-  String get authWeakPasswordError => 'Password should be at least 6 characters.';
+  String get authWeakPasswordError =>
+      'Password should be at least 6 characters.';
   @override
-  String get authSignInError => 'Couldn\'t sign in. Check your email and password and try again.';
+  String get authSignInError =>
+      'Couldn\'t sign in. Check your email and password and try again.';
   @override
-  String get authEmailInUseError => 'An account already exists with this email. Try signing in instead.';
+  String get authEmailInUseError =>
+      'An account already exists with this email. Try signing in instead.';
   @override
   String get welcomeTitle => 'Welcome to Rivox';
   @override
-  String get welcomeSubtitle => 'Tell us a little so we can personalize your journey.';
+  String get welcomeSubtitle =>
+      'Tell us a little so we can personalize your journey.';
   @override
   String get welcomeNameLabel => 'Your name';
   @override
@@ -200,9 +227,9 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get welcomeGoalsHint => 'Flutter, Biology, AWS';
   @override
-  String welcomeDailyMinutes(int minutes) => 'Daily minutes: ${minutes}';
+  String welcomeDailyMinutes(int minutes) => 'Daily minutes: $minutes';
   @override
-  String welcomeMinutesShort(int minutes) => '${minutes} min';
+  String welcomeMinutesShort(int minutes) => '$minutes min';
   @override
   String get welcomePreferredLanguage => 'Preferred language';
   @override
@@ -214,20 +241,26 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get greetingEvening => 'Good evening';
   @override
-  String dashboardGreeting(String greeting, String name) => '${greeting}, ${name}';
+  String dashboardGreeting(String greeting, String name) => '$greeting, $name';
   @override
   String get dashboardLearnerFallback => 'learner';
   @override
-  String get dashboardAddProviderPrompt => 'Add an AI provider to unlock generation';
+  String get dashboardAddProviderPrompt =>
+      'Add an AI provider to unlock generation';
+  @override
   String get dashboardChatIntroTitle => 'Meet your AI study chat';
-  String get dashboardChatIntroBody => 'Ask questions about your library, quizzes, or progress. Find it on Home, Learn, and History.';
+  @override
+  String get dashboardChatIntroBody =>
+      'Ask questions about your library, quizzes, or progress. Find it on Home, Learn, and History.';
+  @override
   String get dashboardChatIntroAction => 'Try it';
   @override
-  String dashboardApiLimitBanner(int minutes, int seconds) => 'API limit active · retry in ${minutes}m ${seconds}s';
+  String dashboardApiLimitBanner(int minutes, int seconds) =>
+      'API limit active Â· retry in ${minutes}m ${seconds}s';
   @override
   String get dashboardLearningPulse => 'Learning pulse';
   @override
-  String dashboardSuggestedTopic(String topic) => 'Suggested: ${topic}';
+  String dashboardSuggestedTopic(String topic) => 'Suggested: $topic';
   @override
   String get dashboardContinueLearn => 'Continue on Learn';
   @override
@@ -235,17 +268,21 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get dashboardAiUsageToday => 'AI usage today';
   @override
-  String get dashboardUsageEmpty => 'Usage appears after your first AI generation.';
+  String get dashboardUsageEmpty =>
+      'Usage appears after your first AI generation.';
   @override
-  String dashboardProviderUsage(int count, int latency) => '${count} calls · last ${latency}ms';
+  String dashboardProviderUsage(int count, int latency) =>
+      '$count calls Â· last ${latency}ms';
   @override
-  String dashboardSystemHealth(String errorRate, String latency) => 'System health · errors ${errorRate}% · latency ${latency}ms';
+  String dashboardSystemHealth(String errorRate, String latency) =>
+      'System health Â· errors $errorRate% Â· latency ${latency}ms';
   @override
   String get dashboardRecentQuizActivity => 'Recent quiz activity';
   @override
   String get dashboardNoQuizzesYet => 'No quizzes yet';
   @override
-  String dashboardRecentQuizRow(String topic, String accuracy, String date) => '${topic} · ${accuracy}% · ${date}';
+  String dashboardRecentQuizRow(String topic, String accuracy, String date) =>
+      '$topic Â· $accuracy% Â· $date';
   @override
   String get dashboardSeeAllHistory => 'See all history';
   @override
@@ -263,11 +300,13 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get dashboardProgressHubNoStreak => 'Start a streak today';
   @override
-  String dashboardProgressHubSubtitle(int streak, int xp) => '$streak-day streak · $xp XP';
+  String dashboardProgressHubSubtitle(int streak, int xp) =>
+      '$streak-day streak · $xp XP';
   @override
   String get dashboardAskShortcutsTitle => 'Or ask Rivox';
   @override
-  String get dashboardAskShortcutsSubtitle => 'Quizzes, paths, and what to do next — in chat';
+  String get dashboardAskShortcutsSubtitle =>
+      'Quizzes, paths, and what to do next — in chat';
   @override
   String get dashboardAskShortcutToday => 'Plan my day';
   @override
@@ -277,7 +316,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get settingsHubStudyTitle => 'Study settings';
   @override
-  String get settingsHubStudySubtitle => 'Goals, daily minutes, reminders, support';
+  String get settingsHubStudySubtitle =>
+      'Goals, daily minutes, reminders, support';
   @override
   String get settingsHubAccountTitle => 'Account & app';
   @override
@@ -301,7 +341,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get statTopics => 'Topics';
   @override
-  String get learnFinishCurrentPathFirst => 'Finish your current path before starting a new one';
+  String get learnFinishCurrentPathFirst =>
+      'Finish your current path before starting a new one';
   @override
   String get learnYourLearningPath => 'Your learning path';
   @override
@@ -309,11 +350,12 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get learnContinuePath => 'Continue your path';
   @override
-  String learnPathProgress(String title, int current, int total) => '${title} · ${current}/${total} modules';
+  String learnPathProgress(String title, int current, int total) =>
+      '$title Â· $current/$total modules';
   @override
   String get learnGeneratePath => 'Generate my learning path';
   @override
-  String learnTopicLabel(String topic) => 'Topic: ${topic}';
+  String learnTopicLabel(String topic) => 'Topic: $topic';
   @override
   String get learnContinueLearning => 'Continue learning';
   @override
@@ -327,9 +369,11 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get learnLearningPaths => 'Learning paths';
   @override
-  String get learnPathsEmpty => 'Generate a path to see modules with videos and docs.';
+  String get learnPathsEmpty =>
+      'Generate a path to see modules with videos and docs.';
   @override
-  String learnModulesProgress(int current, int total) => '${current}/${total} modules';
+  String learnModulesProgress(int current, int total) =>
+      '$current/$total modules';
   @override
   String get learnPracticeFallback => 'Practice';
   @override
@@ -337,9 +381,11 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get pathNotFound => 'Path not found';
   @override
-  String pathProgressHeader(int current, int total, String source) => 'Progress ${current}/${total} · ${source}';
+  String pathProgressHeader(int current, int total, String source) =>
+      'Progress $current/$total Â· $source';
   @override
-  String pathModuleSubtitle(String difficulty, int minutes, String status) => '${difficulty} · ${minutes} min · ${status}';
+  String pathModuleSubtitle(String difficulty, int minutes, String status) =>
+      '$difficulty Â· $minutes min Â· $status';
   @override
   String get pathStatusCompleted => 'Completed';
   @override
@@ -351,7 +397,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get pathVideoUnavailable => 'Video unavailable in app';
   @override
-  String get pathVideoSearchSubtitle => 'Watch a tutorial video for this module';
+  String get pathVideoSearchSubtitle =>
+      'Watch a tutorial video for this module';
   @override
   String get pathVideoSearchButton => 'Search on YouTube';
   @override
@@ -361,7 +408,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get multiplayerHostTitle => 'Host a Quiz';
   @override
-  String get multiplayerHostSubtitle => 'Generate with your API key and invite friends';
+  String get multiplayerHostSubtitle =>
+      'Generate with your API key and invite friends';
   @override
   String get multiplayerJoinTitle => 'Join a Room';
   @override
@@ -369,7 +417,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get multiplayerHostDefaultName => 'Host';
   @override
-  String get multiplayerCreateRoomFailed => 'Failed to create room. Check Firebase configuration.';
+  String get multiplayerCreateRoomFailed =>
+      'Failed to create room. Check Firebase configuration.';
   @override
   String get multiplayerStartQuizFailed => 'Could not start quiz.';
   @override
@@ -377,7 +426,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get multiplayerUnableToCreateRoom => 'Unable to create room';
   @override
-  String multiplayerShareRoomText(String roomId) => 'Join my AI Quiz room!\nRoom ID: ${roomId}\nOpen the app and join with this code.\nDeep link: aiquiz://join/${roomId}';
+  String multiplayerShareRoomText(String roomId) =>
+      'Join my AI Quiz room!\nRoom ID: $roomId\nOpen the app and join with this code.\nDeep link: aiquiz://join/$roomId';
   @override
   String get multiplayerRoomReadyTitle => 'Room Ready';
   @override
@@ -385,7 +435,7 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get multiplayerCopyRoomId => 'Copy Room ID';
   @override
-  String multiplayerPlayersCount(int count) => 'Players (${count})';
+  String multiplayerPlayersCount(int count) => 'Players ($count)';
   @override
   String get multiplayerHostBadge => 'Host';
   @override
@@ -397,7 +447,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get multiplayerPlayerDefaultName => 'Player';
   @override
-  String get multiplayerJoinFailed => 'Could not join room. Check the ID and Firebase setup.';
+  String get multiplayerJoinFailed =>
+      'Could not join room. Check the ID and Firebase setup.';
   @override
   String get multiplayerJoinRoomTitle => 'Join Room';
   @override
@@ -411,15 +462,16 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get multiplayerScanQrCode => 'Scan QR code';
   @override
-  String multiplayerQuestionProgress(String topic, int current, int total) => '${topic} · ${current}/${total}';
+  String multiplayerQuestionProgress(String topic, int current, int total) =>
+      '$topic Â· $current/$total';
   @override
-  String multiplayerTimerSeconds(int seconds) => '${seconds} s';
+  String multiplayerTimerSeconds(int seconds) => '$seconds s';
   @override
   String get multiplayerSubmitAnswer => 'Submit Answer';
   @override
-  String multiplayerPlayerScore(String name, int score) => '${name}: ${score}';
+  String multiplayerPlayerScore(String name, int score) => '$name: $score';
   @override
-  String multiplayerRoomTitle(String roomId) => 'Room ${roomId}';
+  String multiplayerRoomTitle(String roomId) => 'Room $roomId';
   @override
   String get multiplayerWaitingForHost => 'Waiting for host to start...';
   @override
@@ -429,13 +481,15 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get multiplayerRankPrefix => '#';
   @override
-  String multiplayerShareResultsText(String topic, String results) => 'AI Quiz results for ${topic}\n${results}';
+  String multiplayerShareResultsText(String topic, String results) =>
+      'AI Quiz results for $topic\n$results';
   @override
   String get multiplayerShareResults => 'Share Results';
   @override
   String get historyClearTitle => 'Clear history?';
   @override
-  String get historyClearMessage => 'This permanently deletes all quiz history.';
+  String get historyClearMessage =>
+      'This permanently deletes all quiz history.';
   @override
   String get historyClearAllTooltip => 'Clear all';
   @override
@@ -443,13 +497,19 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get historyEmpty => 'No quizzes found';
   @override
-  String historyShowingCount(int loaded, int total) => 'Showing ${loaded} of ${total}';
+  String historyShowingCount(int loaded, int total) =>
+      'Showing $loaded of $total';
   @override
-  String historySessionCount(int count) => '${count} sessions';
+  String historySessionCount(int count) => '$count sessions';
   @override
-  String historyAccuracyBadge(String accuracy) => '${accuracy}%';
+  String historyAccuracyBadge(String accuracy) => '$accuracy%';
   @override
-  String historyItemSubtitle(String difficulty, int correct, int total, String date) => '${difficulty} · ${correct}/${total} · ${date}';
+  String historyItemSubtitle(
+    String difficulty,
+    int correct,
+    int total,
+    String date,
+  ) => '$difficulty Â· $correct/$total Â· $date';
   @override
   String get difficultyAll => 'All';
   @override
@@ -463,9 +523,11 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get quizNotFound => 'Quiz not found';
   @override
-  String quizQuestionProgress(int current, int total) => 'Question ${current}/${total}';
+  String quizQuestionProgress(int current, int total) =>
+      'Question $current/$total';
   @override
-  String quizOptionSemanticLabel(int index, String text) => 'Option ${index}: ${text}';
+  String quizOptionSemanticLabel(int index, String text) =>
+      'Option $index: $text';
   @override
   String get quizOpenAnswerLabel => 'Your written answer';
   @override
@@ -477,7 +539,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get quizSubmitFailed => 'Could not submit quiz. Please try again.';
   @override
-  String get quizModuleNotAdvanced => 'Score at least 60% to unlock the next module.';
+  String get quizModuleNotAdvanced =>
+      'Score at least 60% to unlock the next module.';
   @override
   String get quizNext => 'Next';
   @override
@@ -485,11 +548,14 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get createQuizNoProvider => 'Add an AI provider in Settings first.';
   @override
-  String get createQuizMissingApiKey => 'API key missing for the default provider.';
+  String get createQuizMissingApiKey =>
+      'API key missing for the default provider.';
   @override
-  String get createQuizGenerateFailed => 'Failed to generate quiz. Please try again.';
+  String get createQuizGenerateFailed =>
+      'Failed to generate quiz. Please try again.';
   @override
-  String get createQuizTimeout => 'Quiz generation timed out. Check your connection and try again.';
+  String get createQuizTimeout =>
+      'Quiz generation timed out. Check your connection and try again.';
   @override
   String get generationCancel => 'Cancel';
   @override
@@ -497,17 +563,20 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get generationContinueBackground => 'Continue in background';
   @override
-  String get generationBuiltinQuizClamped => 'Using Built-in AI without explanations for faster generation.';
+  String get generationBuiltinQuizClamped =>
+      'Using Built-in AI without explanations for faster generation.';
   @override
   String get shellTapAgainToExit => 'Tap again to exit';
   @override
   String get topicOffGoalTitle => 'Topic doesn\'t match your goal';
   @override
-  String topicOffGoalBody(String goal, String topic) => 'Your current goal is ${goal}. "${topic}" looks unrelated, so generation was blocked.';
+  String topicOffGoalBody(String goal, String topic) =>
+      'Your current goal is $goal. "$topic" looks unrelated, so generation was blocked.';
   @override
   String get topicBorderlineTitle => 'Is this on-goal?';
   @override
-  String topicBorderlineBody(String goal, String topic) => 'Your goal is ${goal}. "${topic}" may be only loosely related. Generate anyway?';
+  String topicBorderlineBody(String goal, String topic) =>
+      'Your goal is $goal. "$topic" may be only loosely related. Generate anyway?';
   @override
   String get topicBorderlineConfirm => 'Generate anyway';
   @override
@@ -517,15 +586,19 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get moduleSummaryLoading => 'Writing structured notes...';
   @override
-  String get moduleSummaryFailed => 'Could not summarize this module. Try again.';
+  String get moduleSummaryFailed =>
+      'Could not summarize this module. Try again.';
   @override
-  String get moduleNotesNoTranscriptFooter => 'Notes are based on the module summary and resources; video captions were unavailable.';
+  String get moduleNotesNoTranscriptFooter =>
+      'Notes are based on the module summary and resources; video captions were unavailable.';
   @override
-  String get moduleNotesFromTranscriptFooter => 'Notes are based on the video captions (transcript).';
+  String get moduleNotesFromTranscriptFooter =>
+      'Notes are based on the video captions (transcript).';
   @override
   String get moduleNotesRegenerate => 'Regenerate';
   @override
-  String get generationBuiltinPathClamped => 'Using 4 modules for faster Built-in AI.';
+  String get generationBuiltinPathClamped =>
+      'Using 4 modules for faster Built-in AI.';
   @override
   String get generationInProgressStrip => 'Generating in the background...';
   @override
@@ -539,11 +612,12 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get createQuizTopicHint => 'Flutter, AWS Bedrock, Cricket, Biology...';
   @override
-  String createQuizTopicHintFromGoals(String examples) => 'e.g. ${examples}';
+  String createQuizTopicHintFromGoals(String examples) => 'e.g. $examples';
   @override
   String get goalTopicsRequired => 'Add at least one topic (comma-separated).';
   @override
-  String get goalTooVague => 'Tell us a specific subject (for example Python, UPSC History, or product design) � not just �learning�.';
+  String get goalTooVague =>
+      'Tell us a specific subject (for example Python, UPSC History, or product design) — not just “learning”.';
   @override
   String get learnPastPathsTitle => 'Completed paths';
   @override
@@ -551,7 +625,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get settingsAlarmSound => 'Alarm sound';
   @override
-  String get settingsAlarmSoundPreviewHint => 'Tap play to preview a sound, then set it below.';
+  String get settingsAlarmSoundPreviewHint =>
+      'Tap play to preview a sound, then set it below.';
   @override
   String get settingsAlarmSoundPreviewPlay => 'Preview sound';
   @override
@@ -567,21 +642,24 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get interviewVoiceStop => 'Stop';
   @override
-  String get interviewVoiceRecording => 'Recording� tap Stop when finished';
+  String get interviewVoiceRecording => 'Recording… tap Stop when finished';
   @override
-  String get interviewVoiceTranscribing => 'Transcribing your answer�';
+  String get interviewVoiceTranscribing => 'Transcribing your answer…';
   @override
-  String get interviewVoiceNoKey => 'Voice interview is not available on this build.';
+  String get interviewVoiceNoKey =>
+      'Voice interview is not available on this build.';
   @override
-  String get interviewVoiceMicDenied => 'Microphone permission is required for voice answers.';
+  String get interviewVoiceMicDenied =>
+      'Microphone permission is required for voice answers.';
   @override
   String get voiceInterviewApiKeyMenuTooltip => 'Speech-to-text API key';
   @override
   String get voiceInterviewApiKeyTitle => 'Your speech-to-text API key';
   @override
-  String get voiceInterviewApiKeyDescription => 'Uses the same Whisper Large v3 model and endpoint as Built-in � only the key changes. Leave blank to use the built-in key when available.';
+  String get voiceInterviewApiKeyDescription =>
+      'Uses the same Whisper Large v3 model and endpoint as Built-in — only the key changes. Leave blank to use the built-in key when available.';
   @override
-  String get voiceInterviewApiKeyHint => 'Paste your NVIDIA API key (nvapi-�)';
+  String get voiceInterviewApiKeyHint => 'Paste your NVIDIA API key (nvapi-…)';
   @override
   String get voiceInterviewApiKeySave => 'Save';
   @override
@@ -589,47 +667,59 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get voiceInterviewApiKeySaved => 'API key saved.';
   @override
-  String get voiceInterviewApiKeyCleared => 'API key cleared � using built-in key.';
+  String get voiceInterviewApiKeyCleared =>
+      'API key cleared — using built-in key.';
   @override
-  String get interviewVoiceTranscribeFailed => 'Could not transcribe your answer. Tap Record to try again.';
+  String get interviewVoiceTranscribeFailed =>
+      'Could not transcribe your answer. Tap Record to try again.';
   @override
-  String get interviewVoiceAnswerRequired => 'Record your spoken answer before continuing.';
+  String get interviewVoiceAnswerRequired =>
+      'Record your spoken answer before continuing.';
   @override
   String get voiceInterviewHubTitle => 'Voice interview';
   @override
-  String get voiceInterviewHubSubtitle => 'Practice with a live mic, live captions, and AI rubric scoring. Pick your interviewer and speak your answers.';
+  String get voiceInterviewHubSubtitle =>
+      'Practice with a live mic, live captions, and AI rubric scoring. Pick your interviewer and speak your answers.';
   @override
-  String get voiceInterviewFreeOnce => 'Includes 1 free voice session per install';
+  String get voiceInterviewFreeOnce =>
+      'Includes 1 free voice session per install';
   @override
   String get voiceInterviewUsedTitle => 'Free voice session used';
   @override
-  String get voiceInterviewUsedBody => 'You have already used your complimentary voice interview on this device. Share feedback below or continue with text-based interview drills.';
+  String get voiceInterviewUsedBody =>
+      'You have already used your complimentary voice interview on this device. Share feedback below or continue with text-based interview drills.';
   @override
   String get voiceInterviewPickInterviewer => 'Choose your interviewer';
   @override
   String get voiceInterviewPersonaHr => 'HR interviewer';
   @override
-  String get voiceInterviewPersonaHrDesc => 'Behavioral STAR questions, culture fit, and leadership scenarios.';
+  String get voiceInterviewPersonaHrDesc =>
+      'Behavioral STAR questions, culture fit, and leadership scenarios.';
   @override
   String get voiceInterviewPersonaTech => 'Technical interviewer';
   @override
-  String get voiceInterviewPersonaTechDesc => 'Open technical questions on systems, architecture, and problem-solving.';
+  String get voiceInterviewPersonaTechDesc =>
+      'Open technical questions on systems, architecture, and problem-solving.';
   @override
   String get voiceInterviewBegin => 'Begin voice interview';
   @override
   String get voiceInterviewLiveCaptions => 'Live captions';
   @override
-  String get voiceInterviewListening => 'Listening� speak clearly, then tap Stop';
+  String get voiceInterviewListening =>
+      'Listening… speak clearly, then tap Stop';
   @override
-  String get voiceInterviewLiveCaptionsHint => 'Your speech will appear here as captions after you stop recording.';
+  String get voiceInterviewLiveCaptionsHint =>
+      'Your speech will appear here as captions after you stop recording.';
   @override
-  String get voiceInterviewCaptionReady => 'Caption ready � tap Next when you are finished.';
+  String get voiceInterviewCaptionReady =>
+      'Caption ready — tap Next when you are finished.';
   @override
   String get voiceInterviewResultsHrTitle => 'HR interview results';
   @override
   String get voiceInterviewResultsTechTitle => 'Technical interview results';
   @override
-  String voiceInterviewResultsSubtitle(int accuracy) => 'Overall rubric score ${accuracy}%. Review feedback per question below.';
+  String voiceInterviewResultsSubtitle(int accuracy) =>
+      'Overall rubric score $accuracy%. Review feedback per question below.';
   @override
   String get voiceInterviewFeedbackTitle => 'Help us improve voice interview';
   @override
@@ -637,27 +727,34 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get voiceInterviewReportIssue => 'Report an issue';
   @override
-  String get voiceInterviewFeedbackSubject => 'Rivox � Voice interview feedback';
+  String get voiceInterviewFeedbackSubject =>
+      'Rivox — Voice interview feedback';
   @override
-  String get voiceInterviewFeedbackBodyPrompt => 'Tell us what worked or what we should improve in voice interview:';
+  String get voiceInterviewFeedbackBodyPrompt =>
+      'Tell us what worked or what we should improve in voice interview:';
   @override
-  String get voiceInterviewReportSubject => 'Rivox � Voice interview issue';
+  String get voiceInterviewReportSubject => 'Rivox — Voice interview issue';
   @override
-  String get voiceInterviewReportBodyPrompt => 'Describe the issue you hit during voice interview:';
+  String get voiceInterviewReportBodyPrompt =>
+      'Describe the issue you hit during voice interview:';
   @override
-  String get goalSyllabusRequired => 'Add at least one syllabus topic (comma-separated).';
+  String get goalSyllabusRequired =>
+      'Add at least one syllabus topic (comma-separated).';
   @override
-  String get goalSkillsRequired => 'Add at least one skill to build (comma-separated).';
+  String get goalSkillsRequired =>
+      'Add at least one skill to build (comma-separated).';
   @override
-  String get topicLanguageNotAllowed => 'Please remove inappropriate language and try again.';
+  String get topicLanguageNotAllowed =>
+      'Please remove inappropriate language and try again.';
   @override
   String get goalRequiredTitle => 'Set your learning goal';
   @override
-  String get goalRequiredBody => 'Add your topics, syllabus, or skills in Settings so quizzes stay on-goal.';
+  String get goalRequiredBody =>
+      'Add your topics, syllabus, or skills in Settings so quizzes stay on-goal.';
   @override
   String get goalRequiredOpenSettings => 'Open goal settings';
   @override
-  String createQuizQuestionsCount(int count) => 'Questions: ${count}';
+  String createQuizQuestionsCount(int count) => 'Questions: $count';
   @override
   String get createQuizDifficulty => 'Difficulty';
   @override
@@ -673,9 +770,10 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get createQuizTimer => 'Timer';
   @override
-  String createQuizTimerOn(int seconds, int count, int total) => '${total}s for the whole quiz (${seconds}s � ${count} questions)';
+  String createQuizTimerOn(int seconds, int count, int total) =>
+      '${total}s for the whole quiz (${seconds}s × $count questions)';
   @override
-  String createQuizTimerOption(int value) => '${value} sec';
+  String createQuizTimerOption(int value) => '$value sec';
   @override
   String get createQuizRandomizeQuestions => 'Randomize Questions';
   @override
@@ -687,27 +785,39 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get createQuizLivePreview => 'Live Preview';
   @override
-  String createQuizPreviewEmpty(int count, String difficulty) => 'Topic · ${count} questions · ${difficulty}';
+  String createQuizPreviewEmpty(int count, String difficulty) =>
+      'Topic Â· $count questions Â· $difficulty';
   @override
-  String createQuizPreviewFilled(String topic, int count, String difficulty) => '${topic} · ${count} questions · ${difficulty}';
+  String createQuizPreviewFilled(String topic, int count, String difficulty) =>
+      '$topic Â· $count questions Â· $difficulty';
   @override
-  String createQuizPreviewDetails(String type, String timer, String language) => '${type} · ${timer} · ${language}';
+  String createQuizPreviewDetails(String type, String timer, String language) =>
+      '$type Â· $timer Â· $language';
   @override
   String get createQuizNoTimer => 'No timer';
   @override
   String createQuizTimerPreview(int seconds) => '${seconds}s total quiz timer';
   @override
-  String get pathGenerationTimeout => 'Learning path generation timed out. Check your connection and try again.';
+  String get pathGenerationTimeout =>
+      'Learning path generation timed out. Check your connection and try again.';
   @override
-  String get generationJobInProgress => 'Another generation is already in progress.';
+  String get generationJobInProgress =>
+      'Another generation is already in progress.';
   @override
-  String get generationRunningInBackground => 'Generation continues in the background. We\'ll notify you when it\'s ready.';
+  String get generationRunningInBackground =>
+      'Generation continues in the background. We\'ll notify you when it\'s ready.';
   @override
   String get createQuizGenerateButton => 'Generate Quiz';
   @override
-  String resultsShareText(int correct, int total, String accuracy, String topic) => 'I scored ${correct}/${total} (${accuracy}%) on "${topic}" in Rivox!';
+  String resultsShareText(
+    int correct,
+    int total,
+    String accuracy,
+    String topic,
+  ) => 'I scored $correct/$total ($accuracy%) on "$topic" in Rivox!';
   @override
-  String get resultsShareChallengeCta => 'Try this quiz and beat me! Open the link below to start a Quick Quiz with the same topic.';
+  String get resultsShareChallengeCta =>
+      'Try this quiz and beat me! Open the link below to start a Quick Quiz with the same topic.';
   @override
   String get resultsShareGetApp => 'Get Rivox:';
   @override
@@ -715,9 +825,10 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get resultsTitle => 'Results';
   @override
-  String resultsAccuracyDisplay(String accuracy) => '${accuracy}%';
+  String resultsAccuracyDisplay(String accuracy) => '$accuracy%';
   @override
-  String resultsMeta(String difficulty, int count) => '${difficulty} · ${count} questions';
+  String resultsMeta(String difficulty, int count) =>
+      '$difficulty Â· $count questions';
   @override
   String get resultsCorrect => 'Correct';
   @override
@@ -725,17 +836,19 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get resultsTime => 'Time';
   @override
-  String resultsTimeFormat(int minutes, int seconds) => '${minutes}m ${seconds}s';
+  String resultsTimeFormat(int minutes, int seconds) =>
+      '${minutes}m ${seconds}s';
   @override
   String get resultsExplanations => 'Explanations';
   @override
-  String resultsQuestionTitle(int number, String question) => 'Q${number}. ${question}';
+  String resultsQuestionTitle(int number, String question) =>
+      'Q$number. $question';
   @override
-  String resultsYourAnswer(String answer) => 'Your answer: ${answer}';
+  String resultsYourAnswer(String answer) => 'Your answer: $answer';
   @override
   String get resultsNoAnswer => 'Not answered';
   @override
-  String resultsCorrectAnswer(String answer) => 'Correct: ${answer}';
+  String resultsCorrectAnswer(String answer) => 'Correct: $answer';
   @override
   String get resultsGenerateNewQuiz => 'Generate New Quiz';
   @override
@@ -749,61 +862,70 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get settingsNoProviders => 'No providers configured';
   @override
-  String settingsProvidersSummary(int count, String name) => '${count} saved · default: ${name}';
+  String settingsProvidersSummary(int count, String name) =>
+      '$count saved Â· default: $name';
   @override
   String get settingsSupportTitle => 'Support Rivox';
   @override
   String get settingsSupportSubtitle => 'Watch an ad, donate, or send feedback';
   @override
-  String get settingsThanksForSupport => 'Rivox ?? ?????? ??????????? ???????!';
+  String get settingsThanksForSupport => 'Rivox ला समर्थन दिल्याबद्दल धन्यवाद!';
   @override
-  String get settingsLoadingAd => '??????? ??? ??? ???...';
+  String get settingsLoadingAd => 'जाहिरात लोड होत आहे...';
   @override
-  String get settingsWatchAdToSupport => '??????????? ??????? ???';
+  String get settingsWatchAdToSupport => 'समर्थनासाठी जाहिरात पहा';
   @override
   String get settingsHelpImproveTitle => 'Help improve Rivox';
   @override
-  String get settingsHelpImproveSubtitle => 'Share anonymized learning signals only';
+  String get settingsHelpImproveSubtitle =>
+      'Share anonymized learning signals only';
   @override
   String get settingsAppearance => 'Appearance';
   @override
   String get settingsLanguage => 'Language';
   @override
-  String get settingsLanguageSubtitle => 'App interface and AI content language';
+  String get settingsLanguageSubtitle =>
+      'App interface and AI content language';
   @override
   String get languageChangeConfirmTitle => 'Change language?';
   @override
-  String languageChangeConfirmBody(String language) => 'Switch the app interface to ${language}?';
+  String languageChangeConfirmBody(String language) =>
+      'Switch the app interface to $language?';
   @override
   String get languageChangeConfirmAction => 'Change';
   @override
-  String get languageFontDownloadTitle => '????? ??????? ???????';
+  String get languageFontDownloadTitle => 'फॉन्ट डाउनलोड करायचे?';
   @override
-  String get languageFontDownloadBody => '????? ?????? ??????????? ?? ?????? ???????? ????? ?????? (???? MB). ??? ??????? ???????';
+  String get languageFontDownloadBody =>
+      'मजकूर स्पष्ट दिसण्यासाठी या भाषेला अतिरिक्त फॉन्ट लागतात (काही MB). आता डाउनलोड करायचे?';
   @override
-  String get languageFontDownloadAction => '???????';
+  String get languageFontDownloadAction => 'डाउनलोड';
   @override
-  String get languageFontDownloadFailed => '????? ??????? ???? ?????. ??????? ????? ??? ?????? ??????? ???.';
+  String get languageFontDownloadFailed =>
+      'फॉन्ट डाउनलोड झाले नाहीत. कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.';
   @override
-  String get languageFontDownloadSuccess => '?? ???????? ????? ???? ????.';
+  String get languageFontDownloadSuccess => 'या भाषेसाठी फॉन्ट तयार आहेत.';
   @override
-  String get languageFontDownloadProgress => '????? ??????? ??? ????...';
+  String get languageFontDownloadProgress => 'फॉन्ट डाउनलोड होत आहेत...';
   @override
   String get settingsReminderPermissionTitle => 'Allow notifications';
   @override
-  String get settingsReminderPermissionRationale => 'Reminders need notification permission so we can alert you at the times you choose.';
+  String get settingsReminderPermissionRationale =>
+      'Reminders need notification permission so we can alert you at the times you choose.';
   @override
   String get settingsReminderPermissionContinue => 'Continue';
   @override
   String get settingsReminderPermissionOpenSettings => 'Open settings';
   @override
-  String get settingsReminderPermissionPermanentlyDenied => 'Notifications are blocked. Enable them in system settings to use reminders.';
+  String get settingsReminderPermissionPermanentlyDenied =>
+      'Notifications are blocked. Enable them in system settings to use reminders.';
   @override
   String get settingsHelpImproveLearnMoreTitle => 'About anonymized signals';
   @override
-  String get settingsHelpImproveLearnMoreBody => 'When enabled, Rivox may share anonymous usage signals (such as feature usage counts and crash-free metrics) to improve the app. This does not include your quizzes, API keys, personal library files, or identifiable account data.';
+  String get settingsHelpImproveLearnMoreBody =>
+      'When enabled, Rivox may share anonymous usage signals (such as feature usage counts and crash-free metrics) to improve the app. This does not include your quizzes, API keys, personal library files, or identifiable account data.';
   @override
-  String settingsAiTokensTodayLabel(int count) => '${count} tokens today';
+  String settingsAiTokensTodayLabel(int count) => '$count tokens today';
   @override
   String get themeSystem => 'System';
   @override
@@ -819,17 +941,20 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get settingsImportChallenge => 'Import challenge';
   @override
-  String get settingsImportChallengeSubtitle => 'Play a friend\'s shared quiz questions';
+  String get settingsImportChallengeSubtitle =>
+      'Play a friend\'s shared quiz questions';
   @override
   String get settingsImportChallengeReady => 'Challenge loaded - good luck!';
   @override
-  String settingsImportChallengeFailed(String error) => 'Could not import challenge: ${error}';
+  String settingsImportChallengeFailed(String error) =>
+      'Could not import challenge: $error';
   @override
   String get settingsResetApplication => 'Reset Application';
   @override
   String get settingsAbout => 'About';
   @override
-  String settingsAboutVersion(String appName, String version) => '${appName} v${version}';
+  String settingsAboutVersion(String appName, String version) =>
+      '$appName v$version';
   @override
   String get settingsPrivacyPolicy => 'Privacy Policy';
   @override
@@ -841,21 +966,24 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get settingsBackupShareText => 'AI Quiz backup';
   @override
-  String settingsExportFailed(String error) => 'Export failed: ${error}';
+  String settingsExportFailed(String error) => 'Export failed: $error';
   @override
-  String get settingsImportComplete => 'Import complete. Re-add API keys in AI Providers.';
+  String get settingsImportComplete =>
+      'Import complete. Re-add API keys in AI Providers.';
   @override
-  String settingsImportFailed(String error) => 'Import failed: ${error}';
+  String settingsImportFailed(String error) => 'Import failed: $error';
   @override
   String get settingsResetTitle => 'Reset Application?';
   @override
-  String get settingsResetMessage => 'This deletes all local data and API keys. This cannot be undone.';
+  String get settingsResetMessage =>
+      'This deletes all local data and API keys. This cannot be undone.';
   @override
   String get providersTitle => 'AI Providers';
   @override
   String get providersAddButton => 'Add Provider';
   @override
-  String get providersEmptyState => 'Add your first AI provider.\nYour API key stays on this device.';
+  String get providersEmptyState =>
+      'Add your first AI provider.\nYour API key stays on this device.';
   @override
   String get providersDefaultBadge => 'Default';
   @override
@@ -879,7 +1007,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get providersBaseUrlHint => 'Optional override';
   @override
-  String get providersBaseUrlRequired => 'Base URL required for custom providers';
+  String get providersBaseUrlRequired =>
+      'Base URL required for custom providers';
   @override
   String get providersDefaultModel => 'Default model';
   @override
@@ -887,7 +1016,7 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get providersSavedSnackbar => 'Provider saved on this device';
   @override
-  String providersSaveFailed(String error) => 'Could not save provider: ${error}';
+  String providersSaveFailed(String error) => 'Could not save provider: $error';
   @override
   String get providersTestConnection => 'Test connection';
   @override
@@ -903,21 +1032,24 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get supportAdNotReady => 'Ad not ready yet. Try again in a moment.';
   @override
-  String supportThanksReward(int amount, String type) => 'Thanks for your support! (+${amount} ${type})';
+  String supportThanksReward(int amount, String type) =>
+      'Thanks for your support! (+$amount $type)';
   @override
   String get supportTitle => 'Support';
   @override
   String get supportHeadline => 'Help keep Rivox free';
   @override
-  String get supportSubheadline => 'No forced ads. Support only if you want to.';
+  String get supportSubheadline =>
+      'No forced ads. Support only if you want to.';
   @override
-  String get supportWatchVideoTitle => '????????? ??????? ???';
+  String get supportWatchVideoTitle => 'प्रायोजित व्हिडिओ पहा';
   @override
-  String get supportLoadingAd => '??????? ??? ??? ???...';
+  String get supportLoadingAd => 'जाहिरात लोड होत आहे...';
   @override
-  String get supportAdReady => '??????? ??????? ???? ??? - ??????????? ??? ???';
+  String get supportAdReady => 'व्हिडिओ जाहिरात तयार आहे - पाहण्यासाठी टॅप करा';
   @override
-  String get supportAdUnavailable => '??????? ??? ??? ???... ?????? ?????? ?????? ??????? ???';
+  String get supportAdUnavailable =>
+      'जाहिरात लोड होत आहे... थोड्या वेळाने पुन्हा प्रयत्न करा';
   @override
   String get supportDonateTitle => 'Donate';
   @override
@@ -927,13 +1059,15 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get supportRateSubtitle => 'Share your feedback on the Play Store';
   @override
-  String get supportPlayStoreUnavailable => 'Play Store listing will be available after release.';
+  String get supportPlayStoreUnavailable =>
+      'Play Store listing will be available after release.';
   @override
   String get supportShareTitle => 'Share App';
   @override
   String get supportShareSubtitle => 'Tell a friend';
   @override
-  String get supportShareText => 'Check out Rivox - adaptive learning with your own AI keys!';
+  String get supportShareText =>
+      'Check out Rivox - adaptive learning with your own AI keys!';
   @override
   String get supportReportBugTitle => 'Report Bug';
   @override
@@ -955,29 +1089,34 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get supportFaqApiKeyQuestion => 'Where is my API key stored?';
   @override
-  String get supportFaqApiKeyAnswer => 'Only on your device using encrypted secure storage. Keys are never uploaded.';
+  String get supportFaqApiKeyAnswer =>
+      'Only on your device using encrypted secure storage. Keys are never uploaded.';
   @override
   String get supportFaqAccountQuestion => 'Do I need an account?';
   @override
-  String get supportFaqAccountAnswer => 'No. Solo quizzes work fully offline after generation. Multiplayer only needs a room ID.';
+  String get supportFaqAccountAnswer =>
+      'No. Solo quizzes work fully offline after generation. Multiplayer only needs a room ID.';
   @override
   String get supportFaqAdsQuestion => 'Are there forced ads?';
   @override
-  String get supportFaqAdsAnswer => '??????? ???-??????? ???????? ?????. ????? ????????? ???? ???? ???? ????. ???????? ????? ?????????? ?????? ??????? ????? ????.';
+  String get supportFaqAdsAnswer =>
+      'सक्तीचे फुल-स्क्रीन जाहिराती नाहीत. क्विझ निकालांवर छोटा बॅनर दिसू शकतो. सेटिंग्ज किंवा सपोर्टमधून ऐच्छिक जाहिरात पाहता येते.';
   @override
   String get supportFaqProvidersQuestion => 'Which AI providers work?';
   @override
-  String get supportFaqProvidersAnswer => 'OpenAI, Gemini, Claude, Grok, DeepSeek, OpenRouter, and any OpenAI-compatible endpoint.';
+  String get supportFaqProvidersAnswer =>
+      'OpenAI, Gemini, Claude, Grok, DeepSeek, OpenRouter, and any OpenAI-compatible endpoint.';
   @override
   String get apiLimitBarrierLabel => 'API limit';
   @override
   String get apiLimitTitle => 'API limit reached';
   @override
-  String apiLimitTryAgainIn(String duration) => 'Try again in ${duration}';
+  String apiLimitTryAgainIn(String duration) => 'Try again in $duration';
   @override
   String get apiLimitTryAgainNow => 'You can try again now';
   @override
-  String durationMinutesSeconds(int minutes, int seconds) => '${minutes}m ${seconds}s';
+  String durationMinutesSeconds(int minutes, int seconds) =>
+      '${minutes}m ${seconds}s';
   @override
   String durationSecondsOnly(int seconds) => '${seconds}s';
   @override
@@ -1009,7 +1148,7 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get generationPathBuilding => 'Building your personalized path...';
   @override
-  String routerPageNotFound(String uri) => 'Page not found: ${uri}';
+  String routerPageNotFound(String uri) => 'Page not found: $uri';
   @override
   String get quizKindQuick => 'Quick Quiz';
   @override
@@ -1025,11 +1164,12 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get historyFilterAll => 'All';
   @override
-  String historyEmptyFiltered(String kind) => 'No ${kind} quizzes yet';
+  String historyEmptyFiltered(String kind) => 'No $kind quizzes yet';
   @override
   String get historyEmptyCta => 'Start a quiz';
   @override
-  String get createQuizQuickSubtitle => 'Ad-hoc practice on any topic - not tied to your learning path.';
+  String get createQuizQuickSubtitle =>
+      'Ad-hoc practice on any topic - not tied to your learning path.';
   @override
   String get pathModuleQuiz => 'Module quiz';
   @override
@@ -1053,7 +1193,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get resourceBlocked => 'This resource cannot be opened in the app.';
   @override
-  String dashboardProviderUsageDetailed(int count, int tokens, int latency) => '${count} calls | ${tokens} tokens | last ${latency}ms';
+  String dashboardProviderUsageDetailed(int count, int tokens, int latency) =>
+      '$count calls | $tokens tokens | last ${latency}ms';
   @override
   String get dashboardChartsTitle => 'Learning insights';
   @override
@@ -1063,11 +1204,13 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get dashboardDailyStudyGoal => 'Today\'s study goal';
   @override
-  String dashboardDailyStudyProgress(int today, int goal) => 'Today: ${today} / ${goal} min';
+  String dashboardDailyStudyProgress(int today, int goal) =>
+      'Today: $today / $goal min';
   @override
   String get dashboardNoChartData => 'Complete a quiz to see charts';
   @override
-  String get settingsResetChoose => 'Choose what to reset. Both options cannot be undone.';
+  String get settingsResetChoose =>
+      'Choose what to reset. Both options cannot be undone.';
   @override
   String get settingsResetLearningOnly => 'Clear learning data';
   @override
@@ -1077,11 +1220,13 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get settingsDailyGoalTitle => 'Daily study goal';
   @override
-  String settingsDailyGoalMinutes(int minutes) => 'Goal: ${minutes} minutes per day';
+  String settingsDailyGoalMinutes(int minutes) =>
+      'Goal: $minutes minutes per day';
   @override
   String get settingsDailyReminder => 'Daily reminder';
   @override
-  String settingsDailyReminderTime(int hour, int minute) => 'Reminder at ${hour}:${minute}';
+  String settingsDailyReminderTime(int hour, int minute) =>
+      'Reminder at $hour:$minute';
   @override
   String get settingsChangeReminderTime => 'Change reminder time';
   @override
@@ -1089,7 +1234,7 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get settingsReminderActiveDays => 'Active days';
   @override
-  String settingsReminderDefaultTime(String time) => 'Default time: ${time}';
+  String settingsReminderDefaultTime(String time) => 'Default time: $time';
   @override
   String get settingsReminderSuggest => 'Suggest best times';
   @override
@@ -1097,7 +1242,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get settingsReminderSuggestNone => 'Not enough session history yet';
   @override
-  String get settingsReminderPerDayHint => 'Long-press a day to set a custom time';
+  String get settingsReminderPerDayHint =>
+      'Long-press a day to set a custom time';
   @override
   String get settingsReminderNoActiveDays => 'Select at least one day';
   @override
@@ -1115,25 +1261,30 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get settingsReminderDaySun => 'Sun';
   @override
-  String get settingsReminderSheetSubtitle => 'Pick days and times for study reminders. Enable alarm mode for exact-time notifications.';
+  String get settingsReminderSheetSubtitle =>
+      'Pick days and times for study reminders. Enable alarm mode for exact-time notifications.';
   @override
   String get settingsReminderEnabled => 'Daily study reminders';
   @override
-  String get settingsReminderEnabledSubtitle => 'Get nudges on your chosen days';
+  String get settingsReminderEnabledSubtitle =>
+      'Get nudges on your chosen days';
   @override
   String get settingsReminderAlarmMode => 'Alarm mode';
   @override
-  String get settingsReminderAlarmModeSubtitle => 'Exact-time notification with sound and snooze';
+  String get settingsReminderAlarmModeSubtitle =>
+      'Exact-time notification with sound and snooze';
   @override
-  String get settingsReminderAlarmExactDenied => 'Exact alarms are blocked. Reminders will still fire, but timing may be approximate.';
+  String get settingsReminderAlarmExactDenied =>
+      'Exact alarms are blocked. Reminders will still fire, but timing may be approximate.';
   @override
   String get settingsReminderNotifTitleAlarm => 'Study alarm';
   @override
   String get settingsReminderNotifTitleDaily => 'Time to learn';
   @override
-  String settingsReminderNotifBodyWeak(String topics) => 'Focus on: ${topics}';
+  String settingsReminderNotifBodyWeak(String topics) => 'Focus on: $topics';
   @override
-  String get settingsReminderNotifBodyDefault => 'A short study session keeps your streak alive.';
+  String get settingsReminderNotifBodyDefault =>
+      'A short study session keeps your streak alive.';
   @override
   String get settingsReminderNotifActionSnooze => 'Snooze 10 min';
   @override
@@ -1141,21 +1292,25 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get settingsSetReminderButton => 'Set reminder';
   @override
-  String settingsReminderSummaryOn(int days, String time) => '${days} days | ${time}';
+  String settingsReminderSummaryOn(int days, String time) =>
+      '$days days | $time';
   @override
   String get settingsReminderSummaryOff => 'Reminders off';
   @override
-  String get settingsReminderPermissionDenied => 'Notification permission is required for reminders.';
+  String get settingsReminderPermissionDenied =>
+      'Notification permission is required for reminders.';
   @override
   String get dashboardMoreInsights => 'More insights';
   @override
-  String get dashboardMoreInsightsProviderHint => 'Open Settings for detailed AI provider usage.';
+  String get dashboardMoreInsightsProviderHint =>
+      'Open Settings for detailed AI provider usage.';
   @override
   String get dashboardSeeAll => 'See all';
   @override
   String get dashboardRecommendationsTitle => 'Recommended for you';
   @override
-  String get dashboardNoRecommendations => 'No recommendations right now. Complete a quiz to get personalised suggestions.';
+  String get dashboardNoRecommendations =>
+      'No recommendations right now. Complete a quiz to get personalised suggestions.';
   @override
   String get dashboardFilterAll => 'All';
   @override
@@ -1183,13 +1338,15 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get goalAddSaved => 'Goal saved';
   @override
-  String goalSecondaryCount(int count) => '${count} additional goals saved';
+  String goalSecondaryCount(int count) => '$count additional goals saved';
   @override
   String get onboardingHabitsTitle => 'Build your habit';
   @override
-  String get onboardingHabitsSubtitle => 'Set a daily target and optional study reminders.';
+  String get onboardingHabitsSubtitle =>
+      'Set a daily target and optional study reminders.';
   @override
-  String onboardingStepProgress(int current, int total) => 'Step ${current} of ${total}';
+  String onboardingStepProgress(int current, int total) =>
+      'Step $current of $total';
   @override
   String get settingsReminderTimeOverrideSet => 'Custom time set';
   @override
@@ -1199,11 +1356,13 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get onboardingConnectAiTitle => 'How should AI run?';
   @override
-  String get onboardingConnectAiSubtitle => 'Use Built-in AI by default, or add your own cloud provider with an API key. You can change this anytime in Settings.';
+  String get onboardingConnectAiSubtitle =>
+      'Use Built-in AI by default, or add your own cloud provider with an API key. You can change this anytime in Settings.';
   @override
   String get onboardingLegalTitle => 'Almost done';
   @override
-  String get onboardingLegalSubtitle => 'Please confirm you agree to the Terms and Privacy Policy. Built-in AI is ready when you continue.';
+  String get onboardingLegalSubtitle =>
+      'Please confirm you agree to the Terms and Privacy Policy. Built-in AI is ready when you continue.';
   @override
   String get onboardingConnectAiContinue => 'Save & continue';
   @override
@@ -1211,11 +1370,13 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get onboardingEngineLocalTitle => 'Use on-device LLM';
   @override
-  String get onboardingEngineLocalSubtitle => 'Runs locally on this phone. May download a model. Needs about 6 GB RAM. Works offline once ready.';
+  String get onboardingEngineLocalSubtitle =>
+      'Runs locally on this phone. May download a model. Needs about 6 GB RAM. Works offline once ready.';
   @override
   String get onboardingEngineCloudTitle => 'Add a cloud provider';
   @override
-  String get onboardingEngineCloudSubtitle => 'Use OpenAI, Claude, Gemini, or another API with your own key. Key stays on this device.';
+  String get onboardingEngineCloudSubtitle =>
+      'Use OpenAI, Claude, Gemini, or another API with your own key. Key stays on this device.';
   @override
   String get onboardingEngineLocalContinue => 'Continue with on-device LLM';
   @override
@@ -1223,11 +1384,14 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get onboardingEngineLocalDownloading => 'Preparing on-device model...';
   @override
-  String get onboardingEngineLocalRamError => 'This device does not have enough RAM for the on-device LLM (needs about 6 GB). Please add a cloud provider instead.';
+  String get onboardingEngineLocalRamError =>
+      'This device does not have enough RAM for the on-device LLM (needs about 6 GB). Please add a cloud provider instead.';
   @override
-  String get onboardingEngineLocalComingSoonSubtitle => 'Coming soon - use a cloud provider for now.';
+  String get onboardingEngineLocalComingSoonSubtitle =>
+      'Coming soon - use a cloud provider for now.';
   @override
-  String get localLlmComingSoonSnackbar => 'On-device LLM is coming soon. Use a cloud provider for now.';
+  String get localLlmComingSoonSnackbar =>
+      'On-device LLM is coming soon. Use a cloud provider for now.';
   @override
   String get providersEngineSectionTitle => 'AI engine';
   @override
@@ -1237,37 +1401,47 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get providersEngineCloud => 'Cloud provider';
   @override
-  String get providersEngineHint => 'The app asks which path to use - it will not switch just because an API key exists.';
+  String get providersEngineHint =>
+      'The app asks which path to use - it will not switch just because an API key exists.';
   @override
-  String get providersBuiltinEngineHint => 'Built-in AI is used by default. You can optionally add your own cloud provider for faster models.';
+  String get providersBuiltinEngineHint =>
+      'Built-in AI is used by default. You can optionally add your own cloud provider for faster models.';
   @override
   String get providersBuiltinName => 'Built-in AI';
   @override
   String get providersBuiltinSubtitle => 'Default AI for this app';
   @override
-  String providersBuiltinQuotaRemaining(int count) => '${count} Built-in AI generations left today';
+  String providersBuiltinQuotaRemaining(int count) =>
+      '$count Built-in AI generations left today';
   @override
   String get providersAddOwnButton => 'Add your provider';
   @override
   String get builtinQuotaTitle => 'Daily AI limit reached';
   @override
-  String get builtinQuotaBody => 'You\'ve used today\'s Built-in AI generations. Watch a rewarded ad for +1 more � watch as many as you like � or add your own provider in Settings.';
+  String get builtinQuotaBody =>
+      'You\'ve used today\'s Built-in AI generations. Watch a rewarded ad for +1 more — watch as many as you like — or add your own provider in Settings.';
   @override
   String get builtinQuotaWatchAd => 'Watch ad for more';
   @override
   String get builtinQuotaUseOwnProvider => 'Use your own provider';
   @override
-  String get builtinQuotaAdFailed => 'Ad could not be shown. Try again in a moment.';
+  String get builtinQuotaAdFailed =>
+      'Ad could not be shown. Try again in a moment.';
   @override
-  String get builtinQuotaAdNotConfigured => 'Rewarded ads are not configured for this build. Add a provider key, or rebuild with PROD_REWARDED_AD_UNIT_ID.';
+  String get builtinQuotaAdNotConfigured =>
+      'Rewarded ads are not configured for this build. Add a provider key, or rebuild with PROD_REWARDED_AD_UNIT_ID.';
   @override
-  String get builtinQuotaAdTimeout => 'Ad took too long to load. Check your connection and try again.';
+  String get builtinQuotaAdTimeout =>
+      'Ad took too long to load. Check your connection and try again.';
   @override
-  String get builtinQuotaAdDismissed => 'Watch the full ad to unlock bonus generations.';
+  String get builtinQuotaAdDismissed =>
+      'Watch the full ad to unlock bonus generations.';
   @override
-  String get builtinQuotaAdsExhausted => 'No more ad unlocks left today. Try again tomorrow or add your own provider.';
+  String get builtinQuotaAdsExhausted =>
+      'No more ad unlocks left today. Try again tomorrow or add your own provider.';
   @override
-  String get onboardingConnectAiSubtitleComingSoon => 'Add a cloud provider with your own key, or skip for now and use Built-in AI.';
+  String get onboardingConnectAiSubtitleComingSoon =>
+      'Add a cloud provider with your own key, or skip for now and use Built-in AI.';
   @override
   String get providersLocalStatusReady => 'On-device model ready';
   @override
@@ -1281,27 +1455,33 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get providersLocalDeleteConfirmTitle => 'Delete on-device model?';
   @override
-  String get providersLocalDeleteConfirmBody => 'This removes downloaded weights from this device. You can download them again later.';
+  String get providersLocalDeleteConfirmBody =>
+      'This removes downloaded weights from this device. You can download them again later.';
   @override
   String get providersLocalDeleted => 'On-device model deleted';
   @override
   String get providersLocalPathLabel => 'Stored at';
   @override
-  String get providersLocalRuntimeMissing => 'Model files incomplete or present, but native MLC runtime is not packaged in this build. Use cloud, or install an MLC-enabled APK.';
+  String get providersLocalRuntimeMissing =>
+      'Model files incomplete or present, but native MLC runtime is not packaged in this build. Use cloud, or install an MLC-enabled APK.';
   @override
-  String get providersLocalIncompleteWeights => 'Download finished but weights are incomplete (need a full MLC zip with mlc-chat-config.json). See docs/MLC_ANDROID_SETUP.md.';
+  String get providersLocalIncompleteWeights =>
+      'Download finished but weights are incomplete (need a full MLC zip with mlc-chat-config.json). See docs/MLC_ANDROID_SETUP.md.';
   @override
   String get providersLocalStatusOnline => 'Online - on-device ready';
   @override
   String get providersLocalStatusOffline => 'Offline - on-device not ready';
   @override
-  String get providersLocalStatusLowRam => 'Device RAM below 6 GB for on-device LLM';
+  String get providersLocalStatusLowRam =>
+      'Device RAM below 6 GB for on-device LLM';
   @override
   String get multiplayerUnavailableTitle => 'Multiplayer unavailable';
   @override
-  String get multiplayerUnavailableMessage => 'Live multiplayer requires Firebase to be configured for this build.';
+  String get multiplayerUnavailableMessage =>
+      'Live multiplayer requires Firebase to be configured for this build.';
   @override
-  String get multiplayerUnavailableHint => 'Solo quizzes and learning paths still work with your own API keys.';
+  String get multiplayerUnavailableHint =>
+      'Solo quizzes and learning paths still work with your own API keys.';
   @override
   String get dashboardQuizOfTheDay => 'Quiz of the day';
   @override
@@ -1311,25 +1491,32 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get dashboardQuizOfTheDayCompleted => 'You completed today\'s quiz!';
   @override
-  String get dashboardQuizOfTheDayEmpty => 'Generate a short daily challenge from your topics.';
+  String get dashboardQuizOfTheDayEmpty =>
+      'Generate a short daily challenge from your topics.';
   @override
   String get dashboardQuizOfTheDayGenerate => 'Generate today\'s quiz';
   @override
   String get dashboardQuizOfTheDayGenerating => 'Generating today\'s quiz...';
   @override
-  String get dashboardQuizOfTheDayWaiting => 'Your daily quiz will appear when AI is ready.';
+  String get dashboardQuizOfTheDayWaiting =>
+      'Your daily quiz will appear when AI is ready.';
   @override
-  String dashboardDailyQuizSlot(int current, int total) => 'Daily quiz ${current} of ${total}';
+  String dashboardDailyQuizSlot(int current, int total) =>
+      'Daily quiz $current of $total';
   @override
-  String dashboardDailyQuizGenerateSlot(int current, int total) => 'Generate daily quiz ${current} of ${total}';
+  String dashboardDailyQuizGenerateSlot(int current, int total) =>
+      'Generate daily quiz $current of $total';
   @override
-  String dashboardDailyQuizCompletedSlot(int completed, int total) => 'You completed ${completed} of ${total} daily quizzes';
+  String dashboardDailyQuizCompletedSlot(int completed, int total) =>
+      'You completed $completed of $total daily quizzes';
   @override
-  String get settingsHelpImproveUnavailable => 'Requires Firebase analytics configuration';
+  String get settingsHelpImproveUnavailable =>
+      'Requires Firebase analytics configuration';
   @override
   String get settingsGoalModeTitle => 'Your goal';
   @override
-  String get settingsGoalModeSubtitle => 'Shapes your recommendations, UI, and reminders';
+  String get settingsGoalModeSubtitle =>
+      'Shapes your recommendations, UI, and reminders';
   @override
   String get goalModeLearning => 'Learn something new';
   @override
@@ -1357,7 +1544,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get goalModeSkipConfirmTitle => 'Set this later?';
   @override
-  String get goalModeSkipConfirmBody => 'You can add exam or role details anytime in Settings. Continue without them?';
+  String get goalModeSkipConfirmBody =>
+      'You can add exam or role details anytime in Settings. Continue without them?';
   @override
   String get goalModeSkipConfirmContinue => 'Continue anyway';
   @override
@@ -1381,27 +1569,34 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get onboardingGoalTitle => 'What brings you here?';
   @override
-  String get onboardingGoalSubtitle => 'We\'ll shape your experience around your goal.';
+  String get onboardingGoalSubtitle =>
+      'We\'ll shape your experience around your goal.';
   @override
   String get onboardingExamPlanTitle => 'Set up your exam plan';
   @override
-  String get onboardingExamPlanSubtitle => 'Tell us what you\'re preparing for so we can pace your study.';
+  String get onboardingExamPlanSubtitle =>
+      'Tell us what you\'re preparing for so we can pace your study.';
   @override
   String get onboardingCareerPlanTitle => 'Map your target role';
   @override
-  String get onboardingCareerPlanSubtitle => 'We\'ll focus practice on the skills this role needs.';
+  String get onboardingCareerPlanSubtitle =>
+      'We\'ll focus practice on the skills this role needs.';
   @override
   String get onboardingSyllabusLabel => 'Syllabus topics';
   @override
-  String get onboardingSyllabusHint => 'Subjects or units - e.g. Algorithms, OS, Networks';
+  String get onboardingSyllabusHint =>
+      'Subjects or units - e.g. Algorithms, OS, Networks';
   @override
   String get onboardingSkillsLabel => 'Skills to build';
   @override
-  String get onboardingSkillsHint => 'Skills and gaps - e.g. System design, SQL, Communication';
+  String get onboardingSkillsHint =>
+      'Skills and gaps - e.g. System design, SQL, Communication';
   @override
-  String onboardingDailyMinutesExam(int minutes) => 'Study budget: ${minutes} min / day';
+  String onboardingDailyMinutesExam(int minutes) =>
+      'Study budget: $minutes min / day';
   @override
-  String onboardingDailyMinutesCareer(int minutes) => 'Prep time: ${minutes} min / day';
+  String onboardingDailyMinutesCareer(int minutes) =>
+      'Prep time: $minutes min / day';
   @override
   String get goalModeSaved => 'Goal updated';
   @override
@@ -1411,17 +1606,18 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get examMockComingSoonTitle => 'Mock exams coming next';
   @override
-  String get examMockComingSoonBody => 'Full timed mocks with pass marks land in the next update. Run a practice quiz for now, scored against your syllabus topics.';
+  String get examMockComingSoonBody =>
+      'Full timed mocks with pass marks land in the next update. Run a practice quiz for now, scored against your syllabus topics.';
   @override
   String get examMockConfigTitle => 'Configure mock exam';
   @override
   String get examMockDurationLabel => 'Exam duration';
   @override
-  String examMockDurationMinutes(int minutes) => '${minutes} min';
+  String examMockDurationMinutes(int minutes) => '$minutes min';
   @override
   String get examMockPassMarkLabel => 'Pass mark';
   @override
-  String examMockPassMarkValue(int pct) => '${pct}%';
+  String examMockPassMarkValue(int pct) => '$pct%';
   @override
   String get examMockUnitsLabel => 'Syllabus units';
   @override
@@ -1437,41 +1633,47 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get examMockGenerating => 'Building your mock paper...';
   @override
-  String get examMockNoUnits => 'Add syllabus topics in Settings or onboarding first.';
+  String get examMockNoUnits =>
+      'Add syllabus topics in Settings or onboarding first.';
   @override
-  String get examMockNoProvider => 'Add an AI provider in Settings to generate a mock.';
+  String get examMockNoProvider =>
+      'Add an AI provider in Settings to generate a mock.';
   @override
-  String examMockGlobalTimeLeft(int minutes, String seconds) => '${minutes}:${seconds}';
+  String examMockGlobalTimeLeft(int minutes, String seconds) =>
+      '$minutes:$seconds';
   @override
-  String get examMockTimeUp => 'Time�s up - submitting your mock';
+  String get examMockTimeUp => 'Time’s up - submitting your mock';
   @override
-  String examMockPassed(int pct, int pass) => 'Passed - ${pct}% (need ${pass}%)';
+  String examMockPassed(int pct, int pass) => 'Passed - $pct% (need $pass%)';
   @override
-  String examMockFailed(int pct, int pass) => 'Below pass mark - ${pct}% (need ${pass}%)';
+  String examMockFailed(int pct, int pass) =>
+      'Below pass mark - $pct% (need $pass%)';
   @override
   String get examMockTrendTitle => 'Recent mock scores';
   @override
-  String examMockAttemptLabel(int n) => 'Attempt ${n}';
+  String examMockAttemptLabel(int n) => 'Attempt $n';
   @override
   String get examMockRetake => 'Retake mock';
   @override
-  String get examWeeklyFocusTitle => 'This week�s focus';
+  String get examWeeklyFocusTitle => 'This week’s focus';
   @override
   String get recMockTitle => 'Sit a timed mock';
   @override
-  String get recMockReason => 'Exam mode - full-length practice builds stamina and surfaces syllabus gaps.';
+  String get recMockReason =>
+      'Exam mode - full-length practice builds stamina and surfaces syllabus gaps.';
   @override
   String get careerMatrixTitle => 'Skill matrix';
   @override
   String get careerSkillsSection => 'Skills for this role';
   @override
-  String get careerMatrixEmpty => 'Add skills during onboarding or in Settings so we can track readiness.';
+  String get careerMatrixEmpty =>
+      'Add skills during onboarding or in Settings so we can track readiness.';
   @override
-  String careerGapLabel(String skill) => 'Gap: ${skill}';
+  String careerGapLabel(String skill) => 'Gap: $skill';
   @override
   String get careerSkillOnTrack => 'On track for your target';
   @override
-  String careerReadinessPct(int pct) => '${pct}% role ready';
+  String careerReadinessPct(int pct) => '$pct% role ready';
   @override
   String get careerOpenMatrix => 'Open skill matrix';
   @override
@@ -1483,13 +1685,14 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get careerEvidenceTopicLabel => 'Practice topic';
   @override
-  String get careerEvidenceTopicHint => 'Topic used for quizzes (defaults to skill name)';
+  String get careerEvidenceTopicHint =>
+      'Topic used for quizzes (defaults to skill name)';
   @override
   String get careerCategoryLabel => 'Category';
   @override
-  String careerTargetLevelLabel(int pct) => 'Target level: ${pct}%';
+  String careerTargetLevelLabel(int pct) => 'Target level: $pct%';
   @override
-  String careerCurrentLevelLabel(int pct) => 'Current level: ${pct}%';
+  String careerCurrentLevelLabel(int pct) => 'Current level: $pct%';
   @override
   String get careerPracticeGap => 'Practice this gap';
   @override
@@ -1497,11 +1700,13 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get careerDrillTitle => 'Interview drill';
   @override
-  String get careerDrillSubtitle => 'Mixed MCQ + open answers scored with an AI rubric - practice for your target role.';
+  String get careerDrillSubtitle =>
+      'Mixed MCQ + open answers scored with an AI rubric - practice for your target role.';
   @override
   String get careerDrillThemeLabel => 'Drill theme';
   @override
-  String get careerDrillThemeHint => 'e.g. System design, Behavioral leadership';
+  String get careerDrillThemeHint =>
+      'e.g. System design, Behavioral leadership';
   @override
   String get careerDrillThemeRequired => 'Choose or enter a drill theme';
   @override
@@ -1511,23 +1716,24 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get careerShortAnswerHint => 'Type your interview answer...';
   @override
-  String careerAiScoreLabel(int pct) => 'AI rubric score: ${pct}%';
+  String careerAiScoreLabel(int pct) => 'AI rubric score: $pct%';
   @override
-  String dashboardExamDaysLeft(int days) => '${days} days to exam';
+  String dashboardExamDaysLeft(int days) => '$days days to exam';
   @override
-  String dashboardExamSyllabusCoverage(int pct) => '${pct}% syllabus covered';
+  String dashboardExamSyllabusCoverage(int pct) => '$pct% syllabus covered';
   @override
   String get dashboardExamRunPractice => 'Run practice test';
   @override
   String get dashboardCareerReadiness => 'Role readiness';
   @override
-  String dashboardCareerRole(String role) => 'Target: ${role}';
+  String dashboardCareerRole(String role) => 'Target: $role';
   @override
   String get dashboardSkillGapCta => 'Find skill gaps';
   @override
-  String dashboardUrgencyExam(int days) => 'Exam in ${days} days - stay focused!';
+  String dashboardUrgencyExam(int days) => 'Exam in $days days - stay focused!';
   @override
-  String get goalAgentSeededSnackbar => 'Your AI tutor has personalised your plan';
+  String get goalAgentSeededSnackbar =>
+      'Your AI tutor has personalised your plan';
   @override
   String get goalAgentSeeding => 'Setting up your personalised plan...';
   @override
@@ -1569,7 +1775,7 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get aiStudyPulseTapRetry => 'Tap to refresh';
   @override
-  String aiStatusCheckedAt(String time) => 'Checked: ${time}';
+  String aiStatusCheckedAt(String time) => 'Checked: $time';
   @override
   String get aiStatusNoProvider => 'No provider configured';
   @override
@@ -1581,33 +1787,35 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get examPlanSubtitle => 'Daily focus until your exam';
   @override
-  String get examPlanEmpty => 'Set an exam date in Settings to generate your plan.';
+  String get examPlanEmpty =>
+      'Set an exam date in Settings to generate your plan.';
   @override
   String get examPlanOpen => 'Study plan';
   @override
-  String examPlanWeekRange(String start, String end) => '${start} - ${end}';
+  String examPlanWeekRange(String start, String end) => '$start - $end';
   @override
-  String examPlanToday(String day) => 'Today | ${day}';
+  String examPlanToday(String day) => 'Today | $day';
   @override
   String get examPlanRestDay => 'No scheduled block - light review or rest.';
   @override
-  String examPlanDayMinutes(int done, int planned) => '${done} / ${planned} min';
+  String examPlanDayMinutes(int done, int planned) => '$done / $planned min';
   @override
   String get examPlanKindMock => 'Timed mock exam';
   @override
   String get examPlanKindReview => 'Review';
   @override
-  String examPlanKindReviewUnit(String unit) => 'Review: ${unit}';
+  String examPlanKindReviewUnit(String unit) => 'Review: $unit';
   @override
-  String examPlanKindStudyUnit(String unit) => 'Study: ${unit}';
+  String examPlanKindStudyUnit(String unit) => 'Study: $unit';
   @override
   String get reminderExamEnabled => 'Exam countdown reminders';
   @override
-  String get reminderExamEnabledHint => 'Notify at 30, 14, 7, and 1 day before your exam';
+  String get reminderExamEnabledHint =>
+      'Notify at 30, 14, 7, and 1 day before your exam';
   @override
-  String reminderExamInDays(int days, String exam) => '${days} days until ${exam}';
+  String reminderExamInDays(int days, String exam) => '$days days until $exam';
   @override
-  String providerGuideTitle(String provider) => 'Get an API key for ${provider}';
+  String providerGuideTitle(String provider) => 'Get an API key for $provider';
   @override
   String get providerGuideGetKey => 'Get API key';
   @override
@@ -1615,35 +1823,48 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get providerGuideHowTo => 'How to get a key';
   @override
-  String get providerGuideOpenAiSummary => 'Create an API key on the OpenAI platform. Your key stays on this device and is sent only to OpenAI when you generate content.';
+  String get providerGuideOpenAiSummary =>
+      'Create an API key on the OpenAI platform. Your key stays on this device and is sent only to OpenAI when you generate content.';
   @override
-  String get providerGuideGeminiSummary => 'Create an API key in Google AI Studio. Your key stays on this device and is sent only to Google when you generate content.';
+  String get providerGuideGeminiSummary =>
+      'Create an API key in Google AI Studio. Your key stays on this device and is sent only to Google when you generate content.';
   @override
-  String get providerGuideClaudeSummary => 'Create an API key in the Anthropic Console. Your key stays on this device and is sent only to Anthropic when you generate content.';
+  String get providerGuideClaudeSummary =>
+      'Create an API key in the Anthropic Console. Your key stays on this device and is sent only to Anthropic when you generate content.';
   @override
-  String get providerGuideGrokSummary => 'Create an API key on the xAI console. Your key stays on this device and is sent only to xAI when you generate content.';
+  String get providerGuideGrokSummary =>
+      'Create an API key on the xAI console. Your key stays on this device and is sent only to xAI when you generate content.';
   @override
-  String get providerGuideDeepSeekSummary => 'Create an API key on the DeepSeek platform. Your key stays on this device and is sent only to DeepSeek when you generate content.';
+  String get providerGuideDeepSeekSummary =>
+      'Create an API key on the DeepSeek platform. Your key stays on this device and is sent only to DeepSeek when you generate content.';
   @override
-  String get providerGuideOpenRouterSummary => 'Create an API key on OpenRouter to access multiple models through one key.';
+  String get providerGuideOpenRouterSummary =>
+      'Create an API key on OpenRouter to access multiple models through one key.';
   @override
-  String get providerGuideCustomSummary => 'Use an API key from your OpenAI-compatible endpoint provider.';
+  String get providerGuideCustomSummary =>
+      'Use an API key from your OpenAI-compatible endpoint provider.';
   @override
-  String get providerGuideStepSignUp => 'Sign up or log in to the provider\'s website.';
+  String get providerGuideStepSignUp =>
+      'Sign up or log in to the provider\'s website.';
   @override
-  String get providerGuideStepBilling => 'Add billing or credits if the provider requires it.';
+  String get providerGuideStepBilling =>
+      'Add billing or credits if the provider requires it.';
   @override
-  String get providerGuideStepGoogleAccount => 'Sign in with your Google account.';
+  String get providerGuideStepGoogleAccount =>
+      'Sign in with your Google account.';
   @override
   String get providerGuideStepCreateKey => 'Create a new API key and copy it.';
   @override
-  String get providerGuideStepPaste => 'Paste the key in Rivox - we never upload it to our servers.';
+  String get providerGuideStepPaste =>
+      'Paste the key in Rivox - we never upload it to our servers.';
   @override
-  String get providerGuideStepCustomEndpoint => 'Obtain an API key from your endpoint provider\'s dashboard.';
+  String get providerGuideStepCustomEndpoint =>
+      'Obtain an API key from your endpoint provider\'s dashboard.';
   @override
   String get externalLinkTitle => 'Opening your browser';
   @override
-  String externalLinkBody(String provider) => 'You\'ll visit ${provider}\'s website to create an API key. Rivox does not collect your key until you paste it here.';
+  String externalLinkBody(String provider) =>
+      'You\'ll visit $provider\'s website to create an API key. Rivox does not collect your key until you paste it here.';
   @override
   String get externalLinkContinue => 'Continue';
   @override
@@ -1653,9 +1874,10 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get legalTermsTitle => 'Terms of Use';
   @override
-  String legalLastUpdated(String date) => 'Last updated: ${date}';
+  String legalLastUpdated(String date) => 'Last updated: $date';
   @override
-  String get legalAgreeCheckbox => 'I agree to the Terms of Use and Privacy Policy';
+  String get legalAgreeCheckbox =>
+      'I agree to the Terms of Use and Privacy Policy';
   @override
   String get legalViewTerms => 'Terms';
   @override
@@ -1671,11 +1893,13 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get tourHomeTitle => 'Your adaptive home';
   @override
-  String get tourHomeBody => 'Home adapts to your goal - daily quizzes, learning pulse, and recommendations.';
+  String get tourHomeBody =>
+      'Home adapts to your goal - daily quizzes, learning pulse, and recommendations.';
   @override
   String get tourLearnTitle => 'Structured learning';
   @override
-  String get tourLearnBody => 'Follow AI-built paths with videos, docs, and module quizzes.';
+  String get tourLearnBody =>
+      'Follow AI-built paths with videos, docs, and module quizzes.';
   @override
   String get tourPlayTitle => 'Play with friends';
   @override
@@ -1685,36 +1909,34 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get tourHistoryBody => 'Review past quizzes and see how you improve.';
   @override
-  String get tourAskTitle => 'Ask Rivox';
-  @override
-  String get tourAskBody =>
-      'Chat is a full tab now. Attach notes, get quizzes, and edit your plan without hunting for a button.';
-  @override
-  String get tourYouTitle => 'You';
-  @override
-  String get tourYouBody => 'Open settings, full history, and support from one place.';
-  @override
   String get tourSettingsTitle => 'Settings & help';
   @override
-  String get tourSettingsBody => 'Manage goals, providers, reminders, and replay this tour anytime.';
+  String get tourSettingsBody =>
+      'Manage goals, providers, reminders, and replay this tour anytime.';
   @override
   String get dynamicAppTitle => 'Your app adapts to you';
   @override
-  String get dynamicAppBody => 'Rivox rearranges your home, suggestions, and study focus based on your goal - learning, exam prep, or career growth.';
+  String get dynamicAppBody =>
+      'Rivox rearranges your home, suggestions, and study focus based on your goal - learning, exam prep, or career growth.';
   @override
-  String get dynamicAppLearning => 'Learning mode prioritises daily quizzes and new topics.';
+  String get dynamicAppLearning =>
+      'Learning mode prioritises daily quizzes and new topics.';
   @override
-  String get dynamicAppExam => 'Exam mode surfaces countdown, syllabus coverage, and mocks.';
+  String get dynamicAppExam =>
+      'Exam mode surfaces countdown, syllabus coverage, and mocks.';
   @override
-  String get dynamicAppCareer => 'Career mode highlights skill gaps and interview practice.';
+  String get dynamicAppCareer =>
+      'Career mode highlights skill gaps and interview practice.';
   @override
   String get dynamicAppSeeHow => 'See how it works';
   @override
   String get whatsNewTitle => 'What\'s new';
   @override
-  String get whatsNewDashboard => 'Refreshed dashboard with personalised cards and recommendations.';
+  String get whatsNewDashboard =>
+      'Refreshed dashboard with personalised cards and recommendations.';
   @override
-  String get whatsNewGuidance => 'In-app help for API keys, legal docs, and a guided tour.';
+  String get whatsNewGuidance =>
+      'In-app help for API keys, legal docs, and a guided tour.';
   @override
   String get helpCenterTitle => 'Help center';
   @override
@@ -1732,7 +1954,7 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get pathDepthDeep => 'Deep';
   @override
-  String pathDepthLessons(int count) => '${count} lessons';
+  String pathDepthLessons(int count) => '$count lessons';
   @override
   String get goalModeShortLearning => 'Learning';
   @override
@@ -1740,7 +1962,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get goalModeShortCareer => 'Career';
   @override
-  String learnAdaptiveBanner(String goal) => 'Your Learn tab complements your ${goal} goal on Home.';
+  String learnAdaptiveBanner(String goal) =>
+      'Your Learn tab complements your $goal goal on Home.';
   @override
   String get gettingStartedTitle => 'Getting started';
   @override
@@ -1752,17 +1975,21 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get libraryTitle => 'My library';
   @override
-  String get librarySubtitle => 'Upload study materials to ground quizzes and paths in your own content.';
+  String get librarySubtitle =>
+      'Upload study materials to ground quizzes and paths in your own content.';
   @override
-  String get libraryRightsConsent => 'I confirm I have the right to use this material for personal study.';
+  String get libraryRightsConsent =>
+      'I confirm I have the right to use this material for personal study.';
   @override
-  String get libraryConsentRequired => 'Please confirm you have rights to use uploaded material.';
+  String get libraryConsentRequired =>
+      'Please confirm you have rights to use uploaded material.';
   @override
   String get libraryUploadResume => 'Upload resume';
   @override
   String get resumeUploadConsentTitle => 'Upload resume for AI processing?';
   @override
-  String get resumeUploadConsentBody => 'Your resume will be uploaded and processed by AI to personalize career learning. It may contain personal information such as your name, contact details, and work history.';
+  String get resumeUploadConsentBody =>
+      'Your resume will be uploaded and processed by AI to personalize career learning. It may contain personal information such as your name, contact details, and work history.';
   @override
   String get resumeUploadConsentAccept => 'I agree, upload';
   @override
@@ -1782,7 +2009,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get libraryYourSources => 'Your sources';
   @override
-  String get libraryEmpty => 'No sources yet. Upload files or add a website to get started.';
+  String get libraryEmpty =>
+      'No sources yet. Upload files or add a website to get started.';
   @override
   String get libraryReindex => 'Re-index';
   @override
@@ -1790,7 +2018,7 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get libraryDisable => 'Disable';
   @override
-  String libraryIndexed(String title) => 'Indexed ${title}';
+  String libraryIndexed(String title) => 'Indexed $title';
   @override
   String get libraryUserSiteBadge => 'Your site';
   @override
@@ -1806,7 +2034,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get settingsAiEconomyMode => 'Economy mode';
   @override
-  String get settingsAiEconomyHint => 'Prefer shorter prompts and fewer modules';
+  String get settingsAiEconomyHint =>
+      'Prefer shorter prompts and fewer modules';
   @override
   String get settingsAiSendChunks => 'Send library excerpts to AI provider';
   @override
@@ -1822,15 +2051,18 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get resultsGroundedInLibrary => 'Grounded in your library';
   @override
-  String resultsSourceCitation(String label) => 'From: ${label}';
+  String resultsSourceCitation(String label) => 'From: $label';
   @override
   String get supportRequestSponsoredTitle => 'Request sponsored ads';
   @override
-  String get supportRequestSponsoredSubtitle => 'Email us if you want to advertise with Rivox';
+  String get supportRequestSponsoredSubtitle =>
+      'Email us if you want to advertise with Rivox';
   @override
-  String get supportRequestSponsoredEmailSubject => 'Sponsored ads request - Rivox';
+  String get supportRequestSponsoredEmailSubject =>
+      'Sponsored ads request - Rivox';
   @override
-  String get supportRequestSponsoredEmailBody => 'Hi, I would like to discuss sponsored ads / partnerships for Rivox.\n\nCompany:\nWebsite:\nMessage:\n';
+  String get supportRequestSponsoredEmailBody =>
+      'Hi, I would like to discuss sponsored ads / partnerships for Rivox.\n\nCompany:\nWebsite:\nMessage:\n';
   @override
   String get settingsReminderPlaySound => 'Play sound';
   @override
@@ -1840,15 +2072,18 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get historySegmentNotifications => 'Daily study';
   @override
-  String get historyNotificationsEmpty => 'No daily study picks yet. Validated articles and videos will appear here.';
+  String get historyNotificationsEmpty =>
+      'No daily study picks yet. Validated articles and videos will appear here.';
   @override
   String get dailyContentReadyTitle => 'Today\'s learning pick';
   @override
-  String get dailyContentReadyBody => 'A free article and video for your goals are ready.';
+  String get dailyContentReadyBody =>
+      'A free article and video for your goals are ready.';
   @override
   String get dailyContentDetailTitle => 'Today\'s learning pick';
   @override
-  String get dailyContentCardSubtitle => 'Open today\'s validated article and video';
+  String get dailyContentCardSubtitle =>
+      'Open today\'s validated article and video';
   @override
   String get dailyContentTypeArticle => 'Article';
   @override
@@ -1858,15 +2093,18 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get dailyContentOpenExternally => 'Open externally';
   @override
-  String get dailyContentEmpty => 'No learning pick yet. Generate one when AI is online.';
+  String get dailyContentEmpty =>
+      'No learning pick yet. Generate one when AI is online.';
   @override
   String get dailyContentGenerating => 'Finding free article and video...';
   @override
   String get dailyContentGenerate => 'Generate today\'s pick';
   @override
-  String dailyContentVideoSubtitle(String topic) => 'Watch a relevant video for ${topic}';
+  String dailyContentVideoSubtitle(String topic) =>
+      'Watch a relevant video for $topic';
   @override
-  String get dailyContentVideoSubtitleForGoal => 'Watch a relevant video for your goal';
+  String get dailyContentVideoSubtitleForGoal =>
+      'Watch a relevant video for your goal';
   @override
   String get resultsAnswerReferences => 'References';
   @override
@@ -1876,27 +2114,34 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get libraryErrorEmptyPage => 'That page has no readable text.';
   @override
-  String get libraryErrorNotEnoughText => 'Not enough text to index this source.';
+  String get libraryErrorNotEnoughText =>
+      'Not enough text to index this source.';
   @override
   String get libraryErrorNoContent => 'No content found to index.';
   @override
-  String get libraryErrorInvalidUpload => 'Could not read that file. Try PDF or plain text.';
+  String get libraryErrorInvalidUpload =>
+      'Could not read that file. Try PDF or plain text.';
   @override
   String get libraryErrorNotResume => 'This file does not look like a resume.';
   @override
-  String get libraryErrorNotJd => 'This file does not look like a job description.';
+  String get libraryErrorNotJd =>
+      'This file does not look like a job description.';
   @override
-  String get libraryErrorIndexFailed => 'Indexing failed. Try again or use a different file.';
+  String get libraryErrorIndexFailed =>
+      'Indexing failed. Try again or use a different file.';
   @override
   String get learnFromMyContentTitle => 'From my content';
   @override
-  String get learnFromMyContentSubtitle => 'Build a path grounded in your indexed library sources.';
+  String get learnFromMyContentSubtitle =>
+      'Build a path grounded in your indexed library sources.';
   @override
-  String get learnFromMyContentNeedLibrary => 'Add and index sources in My library first.';
+  String get learnFromMyContentNeedLibrary =>
+      'Add and index sources in My library first.';
   @override
   String get pathCompletedGenerateAnotherTitle => 'Path complete';
   @override
-  String get pathCompletedGenerateAnotherBody => 'Start a new learning path when you are ready.';
+  String get pathCompletedGenerateAnotherBody =>
+      'Start a new learning path when you are ready.';
   @override
   String get pathCompletedGenerateAnotherCta => 'Generate another path';
   @override
@@ -1906,7 +2151,8 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get providersInsecureEndpointTitle => 'Insecure endpoint';
   @override
-  String get providersInsecureEndpointBody => 'This custom URL uses http:// instead of https://. Your API key could be exposed on the network. Continue only if you trust this endpoint.';
+  String get providersInsecureEndpointBody =>
+      'This custom URL uses http:// instead of https://. Your API key could be exposed on the network. Continue only if you trust this endpoint.';
   @override
   String get providersInsecureUseAnyway => 'Use anyway';
   @override
@@ -1916,13 +2162,15 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get errorTryAgain => 'Try again';
   @override
-  String librarySourceMeta(String type, String status) => '${type} � ${status}';
+  String librarySourceMeta(String type, String status) => '$type · $status';
   @override
   String get savedArticlesTitle => 'Saved articles';
   @override
-  String get savedArticlesSubtitle => 'Articles you bookmarked from daily picks and learning paths';
+  String get savedArticlesSubtitle =>
+      'Articles you bookmarked from daily picks and learning paths';
   @override
-  String get savedArticlesEmpty => 'No saved articles yet. Tap the bookmark icon while reading an article.';
+  String get savedArticlesEmpty =>
+      'No saved articles yet. Tap the bookmark icon while reading an article.';
   @override
   String get articleBookmarkSave => 'Save article';
   @override
@@ -1934,11 +2182,13 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get flashcardsTitle => 'Flashcards';
   @override
-  String flashcardsDueCount(int count) => '${count} due for review';
+  String flashcardsDueCount(int count) => '$count due for review';
   @override
-  String get flashcardsEmpty => 'No cards due right now. Great job staying on top of your reviews!';
+  String get flashcardsEmpty =>
+      'No cards due right now. Great job staying on top of your reviews!';
   @override
   String get flashcardShowAnswer => 'Show answer';
+  @override
   String get flashcardExplanationLabel => 'Why';
   @override
   String get flashcardAgain => 'Again';
@@ -1949,15 +2199,17 @@ class AppLocalizationsMr extends AppLocalizations {
   @override
   String get flashcardEasy => 'Easy';
   @override
-  String resultsReviewMistakesAsFlashcards(int count) => 'Review ${count} mistakes as flashcards';
+  String resultsReviewMistakesAsFlashcards(int count) =>
+      'Review $count mistakes as flashcards';
   @override
-  String flashcardsCreatedSnackbar(int count) => '${count} flashcards created';
+  String flashcardsCreatedSnackbar(int count) => '$count flashcards created';
   @override
   String get libraryGenerateFlashcards => 'Generate flashcards from my library';
   @override
   String get settingsPaletteTitle => 'Colour palette';
   @override
-  String get settingsPaletteHint => 'Changes the app colours, in light and dark.';
+  String get settingsPaletteHint =>
+      'Changes the app colours, in light and dark.';
   @override
   String get paletteIndigo => 'Indigo';
   @override
@@ -1970,16 +2222,251 @@ class AppLocalizationsMr extends AppLocalizations {
   String get paletteFuchsia => 'Fuchsia';
   @override
   String get paletteTeal => 'Teal';
-
   @override
   String get paletteGraphite => 'Graphite';
-
   @override
   String get homeNotifications => 'Notifications';
-
   @override
   String get homeOpenPath => 'Open your learning path';
-
   @override
   String get homeViewAll => 'View all';
+  @override
+  String get commonUndo => 'Undo';
+  @override
+  String get errorShowDetails => 'Show details';
+  @override
+  String get errorHideDetails => 'Hide details';
+  @override
+  String get errorNoInternet =>
+      'No internet connection. Check your network and try again.';
+  @override
+  String get errorRateLimit =>
+      'Rate limit reached. Please wait a moment and try again.';
+  @override
+  String get errorTimeout => 'This request timed out. Please try again.';
+  @override
+  String get errorStorage =>
+      'Could not read or save local data. Please try again.';
+  @override
+  String get offlineBannerMessage =>
+      'You appear to be offline. Some features need an internet connection.';
+  @override
+  String get quizPlayExitTooltip => 'Exit quiz';
+  @override
+  String get quizPlayExitConfirmTitle => 'Leave quiz?';
+  @override
+  String get quizPlayExitConfirmBody =>
+      'Your answers in this session will be lost.';
+  @override
+  String get quizPlayExitLeave => 'Leave';
+  @override
+  String get quizPlaySubmitConfirmTitle => 'Submit quiz?';
+  @override
+  String quizPlaySubmitUnanswered(int count) =>
+      'You still have $count unanswered questions. Submit anyway?';
+  @override
+  String get quizPlayTimerUrgent => 'Low time';
+  @override
+  String get onboardingSaveFailedTitle => 'Could not finish setup';
+  @override
+  String get onboardingSaveFailedBody =>
+      'Your preferences could not be saved right now. Please try again.';
+  @override
+  String get settingsGoalSwitchFailed =>
+      'Could not switch goal. Your current goal was kept.';
+  @override
+  String get settingsResetFailed =>
+      'Could not reset app data. Please try again.';
+  @override
+  String get examMockUnitsHelper =>
+      'Select at least one unit above to start a mock exam.';
+  @override
+  String get historyDeleteSuccess => 'Quiz deleted';
+  @override
+  String get librarySourceDeleteTitle => 'Remove source?';
+  @override
+  String librarySourceDeleteBody(String title) =>
+      'Remove "$title" and its indexed notes from your library?';
+  @override
+  String get librarySourceDeleted => 'Source removed';
+  @override
+  String get skillDeleteConfirmTitle => 'Remove skill?';
+  @override
+  String get skillDeleteSuccess => 'Skill removed';
+  @override
+  String get providerDeleteConfirmTitle => 'Delete AI provider?';
+  @override
+  String providerDeleteConfirmBody(String name) =>
+      'Remove "$name" and its stored API key from this device?';
+  @override
+  String get settingsImportConfirmTitle => 'Import backup data?';
+  @override
+  String get settingsImportConfirmBody =>
+      'This will overwrite your profile, settings, and matching quiz or stats data.';
+  @override
+  String get settingsImportConfirmButton => 'Import';
+  @override
+  String get legalDocNotFound => 'Document not found';
+  @override
+  String get flashcardsSessionCompleteTitle => 'Session complete';
+  @override
+  String flashcardsSessionCompleteBody(int count) =>
+      'You reviewed $count cards in this session.';
+  @override
+  String get flashcardsBackToLearn => 'Back to Path';
+  @override
+  String get examPlanPrevWeek => 'Previous week';
+  @override
+  String get examPlanNextWeek => 'Next week';
+  @override
+  String get commonShow => 'Show';
+  @override
+  String get commonHide => 'Hide';
+  @override
+  String get pathModuleExpand => 'Expand module';
+  @override
+  String get pathModuleCollapse => 'Collapse module';
+  @override
+  String get chatNewConversation => 'New conversation';
+  @override
+  String get chatNewConversationTitle => 'Start a new conversation?';
+  @override
+  String get chatNewConversationBody =>
+      'This clears the current chat messages from this screen. Your saved quizzes and library stay safe.';
+  @override
+  String get chatMicUnavailableTitle => 'Voice input needs a Whisper key';
+  @override
+  String get chatMicUnavailableBody =>
+      'Configure speech-to-text in AI Settings to use voice input.';
+  @override
+  String get chatMicPermissionTitle => 'Microphone permission required';
+  @override
+  String get chatMicPermissionBody =>
+      'Allow microphone access in your device settings to record voice messages.';
+  @override
+  String get chatOpenSettings => 'Open settings';
+  @override
+  String get chatOpenAiSettings => 'AI settings';
+  @override
+  String supportEmailCopied(String email) => 'Copied $email to clipboard';
+  @override
+  String get spokenPracticeOpen => 'Spoken & written practice';
+  @override
+  String get splashLoadFailedTitle => 'Could not load your profile';
+  @override
+  String get splashLoadFailedBody =>
+      'Something went wrong while opening your local data. Please try again.';
+  @override
+  String get resumeScreenerTitle => 'Resume screener';
+  @override
+  String get resumeScreenerIntroTitle => 'Prepare for a new role';
+  @override
+  String get resumeScreenerIntroBody =>
+      'Free. Get your resume rated out of 10, checked the way an ATS reads it, and rewritten from the review.';
+  @override
+  String get resumeScreenerRoleLabel => 'Role you are aiming for (optional)';
+  @override
+  String get resumeScreenerRoleHint => 'For example: Credit Analyst';
+  @override
+  String get resumeScreenerResumeLabel => 'Your resume (paste the text)';
+  @override
+  String get resumeScreenerImportFile => 'Import a file';
+  @override
+  String get resumeScreenerClear => 'Clear';
+  @override
+  String get resumeScreenerHideJd => 'Hide the job description';
+  @override
+  String get resumeScreenerAddJd => 'Add a job description (optional)';
+  @override
+  String get resumeScreenerJdLabel => 'Job description';
+  @override
+  String get resumeScreenerJdHelper =>
+      'Paste the posting to check your resume against its words.';
+  @override
+  String get resumeScreenerReviewing => 'Reviewing...';
+  @override
+  String get resumeScreenerReviewButton => 'Review my resume';
+  @override
+  String get resumeScreenerReading => 'Reading your resume...';
+  @override
+  String resumeScreenerMinCharsHint(int count) =>
+      'Paste more of your resume: at least $count characters are needed.';
+  @override
+  String get resumeScreenerOfflineTitle => 'Offline check';
+  @override
+  String get resumeScreenerOfflineBody =>
+      'The AI review was not available, so this score comes from the measured checks only. Run it again when you are online for a read of the content itself.';
+  @override
+  String get resumeScreenerHowItScores => 'How it scores';
+  @override
+  String get resumeScreenerWhatWorks => 'What works';
+  @override
+  String get resumeScreenerWhatToFix => 'What to fix';
+  @override
+  String get resumeScreenerNothingToFix => 'Nothing left to fix.';
+  @override
+  String get resumeScreenerPriorityHigh => 'High';
+  @override
+  String get resumeScreenerPriorityMedium => 'Medium';
+  @override
+  String get resumeScreenerPriorityLow => 'Low';
+  @override
+  String get resumeScreenerAtsCheck => 'ATS check';
+  @override
+  String get resumeScreenerAtsSubtitle =>
+      'Measured from your text, the same way every time.';
+  @override
+  String get resumeScreenerKeywords => 'Keywords from the role';
+  @override
+  String get resumeScreenerConclusion => 'Conclusion';
+  @override
+  String get resumeScreenerDoTheseFirst => 'Do these first';
+  @override
+  String get resumeScreenerWriting => 'Writing your resume...';
+  @override
+  String get resumeScreenerImproveButton => 'Create an improved resume';
+  @override
+  String get resumeScreenerImproveFailed =>
+      'The improved resume could not be written right now. Try again, or use the template below.';
+  @override
+  String get resumeScreenerImprovedTitle => 'Your improved resume';
+  @override
+  String resumeScreenerAtsSingle(String score) =>
+      'ATS check of this version: $score / 10.';
+  @override
+  String resumeScreenerAtsCompare(String before, String after) =>
+      'ATS check: $before before, $after now (out of 10).';
+  @override
+  String get resumeScreenerVerifyTitle => 'Check every line before you send it';
+  @override
+  String get resumeScreenerVerifyBody =>
+      'Where you see [add number], add your real figure. Keep nothing that is not true. Then run the review again to see the new rating.';
+  @override
+  String get resumeScreenerWhatChanged => 'What changed';
+  @override
+  String get resumeScreenerCopy => 'Copy';
+  @override
+  String get resumeScreenerShare => 'Share';
+  @override
+  String get resumeScreenerReviewVersion => 'Review this version';
+  @override
+  String get resumeScreenerTemplateTitle => 'Common ATS template';
+  @override
+  String get resumeScreenerShowTemplate => 'Show the template';
+  @override
+  String get resumeScreenerHideTemplate => 'Hide the template';
+  @override
+  String get resumeScreenerTemplateSubtitle =>
+      'The one-column layout that every applicant tracking system reads correctly.';
+  @override
+  String get resumeScreenerCopyTemplate => 'Copy the template';
+  @override
+  String resumeScreenerCopied(String what) => '$what copied';
+  @override
+  String get resumeScreenerResumeLabelShort => 'Resume';
+  @override
+  String get resumeScreenerTemplateLabelShort => 'Template';
+  @override
+  String resumeScreenerScanPdfHint(String error) =>
+      '$error. A PDF made from a scan has no text to read: paste the text instead.';
 }

@@ -1,5 +1,15 @@
 # Bug Fix Log
 
+## 2026-12-07 - Track A reliability, destructive-action safety, and colour-blindness fixes
+
+- **Type:** bugfix
+- **Area:** quiz, ux, reliability, settings, onboarding, l10n
+- **Files:** `lib/shared/widgets/{async_state_view,confirm_destructive_dialog,undo_snack_bar,built_in_quota_dialog}.dart`, `lib/features/quiz/presentation/{quiz_play_screen,results_screen,create_quiz_screen}.dart`, `lib/features/exam/presentation/mock_create_screen.dart`, `lib/features/onboarding/presentation/welcome_screen.dart`, `lib/features/settings/presentation/{settings_screen,providers_screen}.dart`, `lib/features/chat/presentation/chat_screen.dart`, `lib/features/history/presentation/history_screen.dart`, `lib/features/learn/presentation/{flashcard_review_screen,saved_articles_screen,path_detail_screen}.dart`, `lib/features/library/presentation/my_library_screen.dart`, `lib/features/career/presentation/skill_matrix_screen.dart`, `lib/features/videos/presentation/video_search_screen.dart`, `lib/features/legal/presentation/legal_document_screen.dart`, `lib/core/services/article_bookmark_store.dart`, `test/{shared/,ux_reliability_test.dart,design_system_lint_allowlist.txt}`
+- **Problem / Goal:** Prevent silent data loss and endless spinners across failure paths (`B65`-`B68`, `B72`, `B76`, `B83`, `B87`, `B-palette`).
+- **Solution:** Added `PopScope` exit confirmation (`B65`) and user-tap unanswered submit confirmation (`B83`) in Quiz Play; replaced uncaught spinner states with `AsyncStateView` error + Retry across Chat, Flashcards, Video Search, Quiz Play, Results, History, Path Detail, Skill Matrix, and Providers, plus `mounted` check in Legal (`B66`); added Retry dialog on onboarding failure (`B67`) and `try/catch/finally` error reporting on Settings goal switch/save/reset (`B68`); disabled Mock Create Generate CTA with helper alert when units are empty/unselected (`B72`); added confirmation dialogs or undo snackbars for 6 destructive actions (`B76`); switched Create Quiz Retry visibility to typed non-retryable checks instead of matching English strings (`B87`); replaced colour-only status/timer indicators with `RivoxAlert` and urgent icon/badge tokens (`B-palette`), and removed legacy orange/green literals from touched screens.
+- **Regression risks:** Auto-advance and exam timer expiry intentionally bypass submit confirmation; offline/live device error paths require Step 3 QA pass.
+- **Verified:** Targeted Flutter widget/unit tests, `design_system_lint_test.dart`, and `dart analyze` on modified files.
+
 ## 2026-10-31 — Remove onboarding demo quiz; blank tabs after reset + goal switch
 
 - **Type:** bugfix

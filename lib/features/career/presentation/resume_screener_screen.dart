@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/error/app_exception.dart';
+import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/services/resume/ats_checker.dart';
 import '../../../core/services/resume/resume_review.dart';
@@ -77,9 +78,7 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            '$e. A PDF made from a scan has no text to read: paste the text instead.',
-          ),
+          content: Text(context.l10n.resumeScreenerScanPdfHint('$e')),
         ),
       );
     }
@@ -122,7 +121,7 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
       if (!mounted) return;
       await showAppErrorDialog(
         context,
-        e is AppException ? e : 'The improved resume could not be written right now. Try again, or use the template below.',
+        e is AppException ? e : context.l10n.resumeScreenerImproveFailed,
       );
     } finally {
       if (mounted) setState(() => _improving = false);
@@ -132,18 +131,21 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
   Future<void> _copy(String text, String what) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$what copied')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.resumeScreenerCopied(what))),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final review = _review;
     return Scaffold(
       body: Column(
         children: [
           GeometricWavyHeader(
-            title: 'Resume screener',
+            title: l10n.resumeScreenerTitle,
             leading: IconButton(
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
               icon: const Icon(Icons.arrow_back_rounded),
@@ -161,7 +163,7 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
                   const SizedBox(height: RivoxSpace.lg),
                   const LinearProgressIndicator(),
                   const SizedBox(height: RivoxSpace.sm),
-                  Text('Reading your resume...', style: theme.textTheme.bodyMedium),
+                  Text(l10n.resumeScreenerReading, style: theme.textTheme.bodyMedium),
                 ],
                 if (review != null) ...[
                   const SizedBox(height: RivoxSpace.lg),
@@ -176,7 +178,9 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
                   _conclusionCard(theme, review),
                   const SizedBox(height: RivoxSpace.lg),
                   GradientPrimaryButton(
-                    label: _improving ? 'Writing your resume...' : 'Create an improved resume',
+                    label: _improving
+                        ? l10n.resumeScreenerWriting
+                        : l10n.resumeScreenerImproveButton,
                     icon: Icons.auto_fix_high_rounded,
                     onPressed: _improving ? null : _runImprove,
                   ),
@@ -196,6 +200,7 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
   }
 
   Widget _intro(ThemeData theme) {
+    final l10n = context.l10n;
     return AppCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,11 +211,10 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Prepare for a new role', style: theme.textTheme.titleMedium),
+                Text(l10n.resumeScreenerIntroTitle, style: theme.textTheme.titleMedium),
                 const SizedBox(height: RivoxSpace.xs),
                 Text(
-                  'Free. Get your resume rated out of 10, checked the way an ATS reads it, '
-                  'and rewritten from the review.',
+                  l10n.resumeScreenerIntroBody,
                   style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
               ],
@@ -222,6 +226,7 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
   }
 
   Widget _inputs(ThemeData theme) {
+    final l10n = context.l10n;
     final length = _resume.text.trim().length;
     return AppCard(
       child: Column(
@@ -230,9 +235,9 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
           TextField(
             controller: _role,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Role you are aiming for (optional)',
-              hintText: 'For example: Credit Analyst',
+            decoration: InputDecoration(
+              labelText: l10n.resumeScreenerRoleLabel,
+              hintText: l10n.resumeScreenerRoleHint,
             ),
           ),
           const SizedBox(height: RivoxSpace.md),
@@ -242,8 +247,8 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
             maxLines: 14,
             maxLength: ResumeService.maxChars,
             keyboardType: TextInputType.multiline,
-            decoration: const InputDecoration(
-              labelText: 'Your resume (paste the text)',
+            decoration: InputDecoration(
+              labelText: l10n.resumeScreenerResumeLabel,
               alignLabelWithHint: true,
             ),
           ),
@@ -252,7 +257,7 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
               TextButton.icon(
                 onPressed: _importFile,
                 icon: const Icon(Icons.upload_file_rounded),
-                label: const Text('Import a file'),
+                label: Text(l10n.resumeScreenerImportFile),
               ),
               const Spacer(),
               if (length > 0)
@@ -262,37 +267,37 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
                     _review = null;
                     _improved = null;
                   }),
-                  child: const Text('Clear'),
+                  child: Text(l10n.resumeScreenerClear),
                 ),
             ],
           ),
           TextButton.icon(
             onPressed: () => setState(() => _showJd = !_showJd),
             icon: Icon(_showJd ? Icons.expand_less_rounded : Icons.expand_more_rounded),
-            label: Text(_showJd ? 'Hide the job description' : 'Add a job description (optional)'),
+            label: Text(_showJd ? l10n.resumeScreenerHideJd : l10n.resumeScreenerAddJd),
           ),
           if (_showJd) ...[
             TextField(
               controller: _jd,
               minLines: 4,
               maxLines: 8,
-              decoration: const InputDecoration(
-                labelText: 'Job description',
-                helperText: 'Paste the posting to check your resume against its words.',
+              decoration: InputDecoration(
+                labelText: l10n.resumeScreenerJdLabel,
+                helperText: l10n.resumeScreenerJdHelper,
                 alignLabelWithHint: true,
               ),
             ),
             const SizedBox(height: RivoxSpace.md),
           ],
           GradientPrimaryButton(
-            label: _reviewing ? 'Reviewing...' : 'Review my resume',
+            label: _reviewing ? l10n.resumeScreenerReviewing : l10n.resumeScreenerReviewButton,
             icon: Icons.fact_check_rounded,
             onPressed: _canReview ? _runReview : null,
           ),
           if (length > 0 && length < ResumeService.minChars) ...[
             const SizedBox(height: RivoxSpace.sm),
             Text(
-              'Paste more of your resume: at least ${ResumeService.minChars} characters are needed.',
+              l10n.resumeScreenerMinCharsHint(ResumeService.minChars),
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ],
@@ -315,18 +320,17 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
       };
 
   Widget _scoreCard(ThemeData theme, ResumeReview review) {
+    final l10n = context.l10n;
     final scheme = theme.colorScheme;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!review.aiReviewed) ...[
-            const RivoxAlert(
+            RivoxAlert(
               variant: RivoxAlertVariant.info,
-              title: 'Offline check',
-              description:
-                  'The AI review was not available, so this score comes from the measured checks only. '
-                  'Run it again when you are online for a read of the content itself.',
+              title: l10n.resumeScreenerOfflineTitle,
+              description: l10n.resumeScreenerOfflineBody,
             ),
             const SizedBox(height: RivoxSpace.md),
           ],
@@ -365,12 +369,13 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
   }
 
   Widget _partsCard(ThemeData theme, ResumeReview review) {
+    final l10n = context.l10n;
     final scheme = theme.colorScheme;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('How it scores', style: theme.textTheme.titleMedium),
+          Text(l10n.resumeScreenerHowItScores, style: theme.textTheme.titleMedium),
           const SizedBox(height: RivoxSpace.md),
           for (final d in review.dimensions) ...[
             Row(
@@ -404,13 +409,14 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
   }
 
   Widget _findingsCard(ThemeData theme, ResumeReview review) {
+    final l10n = context.l10n;
     final scheme = theme.colorScheme;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (review.strengths.isNotEmpty) ...[
-            Text('What works', style: theme.textTheme.titleMedium),
+            Text(l10n.resumeScreenerWhatWorks, style: theme.textTheme.titleMedium),
             const SizedBox(height: RivoxSpace.sm),
             for (final s in review.strengths)
               Padding(
@@ -426,10 +432,10 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
               ),
             const SizedBox(height: RivoxSpace.sm),
           ],
-          Text('What to fix', style: theme.textTheme.titleMedium),
+          Text(l10n.resumeScreenerWhatToFix, style: theme.textTheme.titleMedium),
           const SizedBox(height: RivoxSpace.sm),
           if (review.fixes.isEmpty)
-            Text('Nothing left to fix.', style: theme.textTheme.bodyMedium)
+            Text(l10n.resumeScreenerNothingToFix, style: theme.textTheme.bodyMedium)
           else
             for (final f in review.fixes)
               Padding(
@@ -439,10 +445,10 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
                   children: [
                     RivoxBadge(
                       f.priority == 'high'
-                          ? 'High'
+                          ? l10n.resumeScreenerPriorityHigh
                           : f.priority == 'medium'
-                              ? 'Medium'
-                              : 'Low',
+                              ? l10n.resumeScreenerPriorityMedium
+                              : l10n.resumeScreenerPriorityLow,
                       variant: f.priority == 'high'
                           ? RivoxBadgeVariant.destructive
                           : f.priority == 'medium'
@@ -460,6 +466,7 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
   }
 
   Widget _atsCard(ThemeData theme, AtsReport ats) {
+    final l10n = context.l10n;
     final scheme = theme.colorScheme;
     return AppCard(
       child: Column(
@@ -467,7 +474,7 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
         children: [
           Row(
             children: [
-              Expanded(child: Text('ATS check', style: theme.textTheme.titleMedium)),
+              Expanded(child: Text(l10n.resumeScreenerAtsCheck, style: theme.textTheme.titleMedium)),
               Text(
                 '${ats.score.toStringAsFixed(1)} / 10',
                 style: theme.textTheme.titleMedium?.copyWith(color: _scoreColor(scheme, ats.score)),
@@ -476,7 +483,7 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
           ),
           const SizedBox(height: RivoxSpace.xs),
           Text(
-            'Measured from your text, the same way every time.',
+            l10n.resumeScreenerAtsSubtitle,
             style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
           const SizedBox(height: RivoxSpace.md),
@@ -508,7 +515,7 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
               ),
             ),
           if (ats.keywordCoverage != null) ...[
-            Text('Keywords from the role', style: theme.textTheme.titleSmall),
+            Text(l10n.resumeScreenerKeywords, style: theme.textTheme.titleSmall),
             const SizedBox(height: RivoxSpace.sm),
             Wrap(
               spacing: RivoxSpace.sm,
@@ -533,23 +540,24 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
   }
 
   Widget _conclusionCard(ThemeData theme, ResumeReview review) {
+    final l10n = context.l10n;
     final scheme = theme.colorScheme;
     final steps = review.nextSteps;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Conclusion', style: theme.textTheme.titleMedium),
+          Text(l10n.resumeScreenerConclusion, style: theme.textTheme.titleMedium),
           const SizedBox(height: RivoxSpace.sm),
           Text(
-            'Rating: ${review.overall.toStringAsFixed(1)} / 10, ${review.verdictLabel}.',
+            '${review.overall.toStringAsFixed(1)} / 10, ${review.verdictLabel}.',
             style: theme.textTheme.titleSmall?.copyWith(color: _scoreColor(scheme, review.overall)),
           ),
           const SizedBox(height: RivoxSpace.xs),
           Text(review.summary, style: theme.textTheme.bodyMedium),
           if (steps.isNotEmpty) ...[
             const SizedBox(height: RivoxSpace.md),
-            Text('Do these first', style: theme.textTheme.titleSmall),
+            Text(l10n.resumeScreenerDoTheseFirst, style: theme.textTheme.titleSmall),
             const SizedBox(height: RivoxSpace.xs),
             for (var i = 0; i < steps.length; i++)
               Padding(
@@ -563,30 +571,32 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
   }
 
   Widget _improvedCard(ThemeData theme, GeneratedResume improved, ResumeReview? before) {
+    final l10n = context.l10n;
     final scheme = theme.colorScheme;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Your improved resume', style: theme.textTheme.titleMedium),
+          Text(l10n.resumeScreenerImprovedTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: RivoxSpace.xs),
           Text(
             before == null
-                ? 'ATS check of this version: ${improved.ats.score.toStringAsFixed(1)} / 10.'
-                : 'ATS check: ${before.ats.score.toStringAsFixed(1)} before, ${improved.ats.score.toStringAsFixed(1)} now (out of 10).',
+                ? l10n.resumeScreenerAtsSingle(improved.ats.score.toStringAsFixed(1))
+                : l10n.resumeScreenerAtsCompare(
+                    before.ats.score.toStringAsFixed(1),
+                    improved.ats.score.toStringAsFixed(1),
+                  ),
             style: theme.textTheme.titleSmall?.copyWith(color: _scoreColor(scheme, improved.ats.score)),
           ),
           const SizedBox(height: RivoxSpace.sm),
-          const RivoxAlert(
+          RivoxAlert(
             variant: RivoxAlertVariant.warning,
-            title: 'Check every line before you send it',
-            description:
-                'Where you see [add number], add your real figure. Keep nothing that is not true. '
-                'Then run the review again to see the new rating.',
+            title: l10n.resumeScreenerVerifyTitle,
+            description: l10n.resumeScreenerVerifyBody,
           ),
           if (improved.changes.isNotEmpty) ...[
             const SizedBox(height: RivoxSpace.md),
-            Text('What changed', style: theme.textTheme.titleSmall),
+            Text(l10n.resumeScreenerWhatChanged, style: theme.textTheme.titleSmall),
             const SizedBox(height: RivoxSpace.xs),
             for (final c in improved.changes)
               Padding(
@@ -608,14 +618,14 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
             spacing: RivoxSpace.sm,
             children: [
               OutlinedButton.icon(
-                onPressed: () => _copy(improved.text, 'Resume'),
+                onPressed: () => _copy(improved.text, l10n.resumeScreenerResumeLabelShort),
                 icon: const Icon(Icons.copy_rounded),
-                label: const Text('Copy'),
+                label: Text(l10n.resumeScreenerCopy),
               ),
               OutlinedButton.icon(
                 onPressed: () => SharePlus.instance.share(ShareParams(text: improved.text)),
                 icon: const Icon(Icons.ios_share_rounded),
-                label: const Text('Share'),
+                label: Text(l10n.resumeScreenerShare),
               ),
               TextButton.icon(
                 onPressed: () => setState(() {
@@ -624,7 +634,7 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
                   _improved = null;
                 }),
                 icon: const Icon(Icons.replay_rounded),
-                label: const Text('Review this version'),
+                label: Text(l10n.resumeScreenerReviewVersion),
               ),
             ],
           ),
@@ -634,6 +644,7 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
   }
 
   Widget _templateCard(ThemeData theme) {
+    final l10n = context.l10n;
     final scheme = theme.colorScheme;
     return AppCard(
       child: Column(
@@ -643,16 +654,18 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
             children: [
               const TonalIcon(Icons.article_rounded),
               const SizedBox(width: RivoxSpace.md),
-              Expanded(child: Text('Common ATS template', style: theme.textTheme.titleMedium)),
+              Expanded(child: Text(l10n.resumeScreenerTemplateTitle, style: theme.textTheme.titleMedium)),
               IconButton(
-                tooltip: _showTemplate ? 'Hide the template' : 'Show the template',
+                tooltip: _showTemplate
+                    ? l10n.resumeScreenerHideTemplate
+                    : l10n.resumeScreenerShowTemplate,
                 onPressed: () => setState(() => _showTemplate = !_showTemplate),
                 icon: Icon(_showTemplate ? Icons.expand_less_rounded : Icons.expand_more_rounded),
               ),
             ],
           ),
           Text(
-            'The one-column layout that every applicant tracking system reads correctly.',
+            l10n.resumeScreenerTemplateSubtitle,
             style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
           if (_showTemplate) ...[
@@ -676,9 +689,9 @@ class _ResumeScreenerScreenState extends ConsumerState<ResumeScreenerScreen> {
             ),
             const SizedBox(height: RivoxSpace.sm),
             OutlinedButton.icon(
-              onPressed: () => _copy(ResumeTemplate.text, 'Template'),
+              onPressed: () => _copy(ResumeTemplate.text, l10n.resumeScreenerTemplateLabelShort),
               icon: const Icon(Icons.copy_rounded),
-              label: const Text('Copy the template'),
+              label: Text(l10n.resumeScreenerCopyTemplate),
             ),
           ],
         ],

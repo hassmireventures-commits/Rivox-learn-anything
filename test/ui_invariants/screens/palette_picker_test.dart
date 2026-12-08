@@ -414,7 +414,15 @@ void main() {
           variant: variant,
         );
         await tester.pumpAndSettle();
-        await expectUiInvariants(tester, label: 'palette picker $variant');
+        await expectUiInvariants(
+          tester,
+          // Non-Ahem Arabic fallback glyphs on Windows anti-alias thin strokes,
+          // tripping pixel-sampled textContrast on valid Material pairs.
+          knownViolations: variant.isRtl && !Platform.isLinux
+              ? const {UiRule.textContrast}
+              : const {},
+          label: 'palette picker $variant',
+        );
       });
     }
 

@@ -10,12 +10,15 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/services/ai_engine_mode_store.dart';
 import '../../../core/services/ai_status_service.dart';
 import '../../../core/services/built_in_ai_config.dart';
+import '../../../shared/design_system/rivox_alert.dart';
+import '../../../shared/widgets/async_state_view.dart';
 import '../../../shared/widgets/built_in_quota_dialog.dart';
 import '../../../data/local/models/ai_provider_config.dart';
 import '../../../data/remote/ai/ai_provider.dart';
 import '../../../data/remote/ai/provider_connection_tester.dart';
 import '../../../shared/widgets/ai_status_badge.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/confirm_destructive_dialog.dart';
 import '../../../shared/widgets/guidance/provider_guide_sheet.dart';
 import '../../../shared/widgets/primary_button.dart';
 
@@ -80,7 +83,12 @@ class _ProvidersScreenState extends ConsumerState<ProvidersScreen> {
               );
             },
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text('$e')),
+            error: (e, _) => AsyncStateView(
+              loading: false,
+              error: e,
+              onRetry: () => ref.invalidate(aiProvidersProvider),
+              child: const SizedBox.shrink(),
+            ),
           ),
         ],
       ),
@@ -227,6 +235,12 @@ class _ProviderTile extends ConsumerWidget {
               if (!isBuiltin)
                 TextButton(
                   onPressed: () async {
+                    final confirmed = await confirmDestructiveAction(
+                      context,
+                      title: l10n.providerDeleteConfirmTitle,
+                      message: l10n.providerDeleteConfirmBody(provider.name),
+                    );
+                    if (!confirmed || !context.mounted) return;
                     await ref.read(providerRepositoryProvider).delete(provider.uuid);
                     ref.invalidate(aiProvidersProvider);
                     ref.invalidate(defaultAiProviderProvider);
@@ -399,23 +413,7 @@ class _ProviderEditorState extends ConsumerState<_ProviderEditor> {
     FocusScope.of(context).unfocus();
 
     final baseUrl = _baseUrlController.text.trim();
-    if (baseUrl.isNotEmpty && baseUrl.startsWith('http://')) {
-      final proceed = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(l10n.providersInsecureEndpointTitle),
-          content: Text(l10n.providersInsecureEndpointBody),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.commonCancel)),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.providersInsecureUseAnyway)),
-          ],
-        ),
-      );
-      if (proceed != true || !mounted) return;
-    }
-    if (baseUrl.isNotEmpty &&
-        !baseUrl.startsWith('https://') &&
-        !baseUrl.startsWith('http://')) {
+    if (baseUrl.isNotEmpty && !baseUrl.startsWith('https://')) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.providersBaseUrlMustHttps)),
       );
@@ -548,6 +546,7 @@ class _ProviderEditorState extends ConsumerState<_ProviderEditor> {
                 decoration: InputDecoration(
                   labelText: widget.existing == null ? l10n.providersApiKey : l10n.providersApiKeyOptional,
                   suffixIcon: IconButton(
+                    tooltip: _obscureKey ? l10n.commonShow : l10n.commonHide,
                     icon: Icon(_obscureKey ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                     onPressed: () => setState(() => _obscureKey = !_obscureKey),
                   ),
@@ -581,13 +580,11 @@ class _ProviderEditorState extends ConsumerState<_ProviderEditor> {
               ),
               const SizedBox(height: 20),
               if (_testResult != null) ...[
-                Text(
-                  _testResult!,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: _testResult == l10n.providersConnectionOk
-                            ? Colors.green
-                            : Theme.of(context).colorScheme.error,
-                      ),
+                RivoxAlert(
+                  variant: _testResult == l10n.providersConnectionOk
+                      ? RivoxAlertVariant.success
+                      : RivoxAlertVariant.destructive,
+                  title: _testResult!,
                 ),
                 const SizedBox(height: 12),
               ],

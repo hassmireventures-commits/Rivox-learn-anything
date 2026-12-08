@@ -41,13 +41,27 @@ import 'home_progress_sheet.dart';
 /// mechanism, dismissed the moment they either close it or tap through.
 const _chatIntroHintId = 'chat_intro';
 
-class DashboardScreen extends ConsumerWidget {
+class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    GenerationLimitReminder.schedule(context, ref);
-    syncStreakReminder(ref);
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      GenerationLimitReminder.schedule(context, ref);
+      syncStreakReminder(ref);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(dashboardStatsProvider, (_, _) => syncStreakReminder(ref));
     final l10n = context.l10n;
     final profileAsync = ref.watch(profileProvider);
     final personalization = ref.watch(personalizationProvider);

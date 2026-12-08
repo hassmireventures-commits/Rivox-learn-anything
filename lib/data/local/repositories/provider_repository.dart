@@ -175,15 +175,16 @@ class ProviderRepository {
         await _secureStorage.saveApiKey(BuiltInAiConfig.uuid, key);
       }
       // Refresh model/URL/name so Built-in upgrades apply without reinstall.
+      final targetBaseUrl = BuiltInAiConfig.effectiveBaseUrl;
       final needsRefresh = existing.defaultModel != BuiltInAiConfig.defaultModel ||
-          existing.baseUrl != BuiltInAiConfig.baseUrl ||
+          existing.baseUrl != targetBaseUrl ||
           existing.name != BuiltInAiConfig.displayName ||
           existing.providerType != AiProviderType.builtin.name;
       if (needsRefresh) {
         existing
           ..name = BuiltInAiConfig.displayName
           ..providerType = AiProviderType.builtin.name
-          ..baseUrl = BuiltInAiConfig.baseUrl
+          ..baseUrl = targetBaseUrl
           ..defaultModel = BuiltInAiConfig.defaultModel;
         await _db.writeTxn(() async {
           await _db.aiProviderConfigs.put(existing);
@@ -200,7 +201,7 @@ class ProviderRepository {
       ..uuid = BuiltInAiConfig.uuid
       ..name = BuiltInAiConfig.displayName
       ..providerType = AiProviderType.builtin.name
-      ..baseUrl = BuiltInAiConfig.baseUrl
+      ..baseUrl = BuiltInAiConfig.effectiveBaseUrl
       ..defaultModel = BuiltInAiConfig.defaultModel
       ..isDefault = makeDefault
       ..createdAt = DateTime.now();

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -62,7 +63,21 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
     final uri = Uri.parse(
       'mailto:${AppConstants.supportEmail}?subject=${enc(subject)}&body=${enc(body)}',
     );
-    await launchUrl(uri);
+    var launched = false;
+    try {
+      launched = await launchUrl(uri);
+    } catch (_) {
+      launched = false;
+    }
+    if (!launched && mounted) {
+      await Clipboard.setData(const ClipboardData(text: AppConstants.supportEmail));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.l10n.supportEmailCopied(AppConstants.supportEmail)),
+        ),
+      );
+    }
   }
 
   Future<void> _openPlayStore() async {

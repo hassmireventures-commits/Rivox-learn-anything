@@ -47,9 +47,9 @@ class _ChatComposerToolbarState extends State<ChatComposerToolbar> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final quiet = IconButton.styleFrom(
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      tapTargetSize: MaterialTapTargetSize.padded,
       fixedSize: const Size.square(ChatComposerToolbar.toolSize),
-      minimumSize: const Size.square(ChatComposerToolbar.toolSize),
+      minimumSize: const Size.square(48),
       padding: EdgeInsets.zero,
       foregroundColor: theme.colorScheme.onSurfaceVariant,
     );
@@ -70,9 +70,9 @@ class _ChatComposerToolbarState extends State<ChatComposerToolbar> {
             IconButton.filled(
               tooltip: widget.sending ? 'Stop' : 'Send',
               style: IconButton.styleFrom(
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                tapTargetSize: MaterialTapTargetSize.padded,
                 fixedSize: const Size.square(ChatComposerToolbar.toolSize),
-                minimumSize: const Size.square(ChatComposerToolbar.toolSize),
+                minimumSize: const Size.square(48),
                 padding: EdgeInsets.zero,
               ),
               onPressed: widget.sending ? widget.onStop : widget.onSend,

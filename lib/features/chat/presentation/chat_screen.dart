@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
@@ -42,7 +44,9 @@ import '../../../data/remote/ai/chat_service.dart';
 import '../../../data/remote/ai/path_request.dart';
 import '../../../data/remote/ai/quiz_fix_request.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
+import '../../../shared/widgets/async_state_view.dart';
 import '../../../shared/widgets/built_in_chat_quota_dialog.dart';
+import '../../../shared/widgets/confirm_destructive_dialog.dart';
 import '../../../shared/widgets/dashboard/geometric_wavy_header.dart';
 import 'chat_action_chip.dart';
 import 'chat_generation_status.dart';
@@ -83,8 +87,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   List<ChatMessage> _messages = const [];
   bool _loading = true;
+  Object? _loadError;
   bool _sending = false;
   int _generation = 0;
+  CancelToken? _activeRequestCancelToken;
   String? _attachmentText;
   String? _attachmentLabel;
   String? _chatQuotaLabel;
@@ -133,6 +139,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       job.continueInBackground();
     }
     unawaited(_tts.stop());
+    _activeRequestCancelToken?.cancel('Disposed');
+    _activeRequestCancelToken = null;
     if (_recording) unawaited(ref.read(whisperSttServiceProvider).cancelRecording());
     _controller.dispose();
     _scrollController.dispose();
@@ -140,14 +148,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _load() async {
-    final history = await ref.read(chatRepositoryProvider).getHistory();
-    if (!mounted) return;
-    setState(() {
-      _messages = history;
-      _loading = false;
-    });
-    _applyPromptFromRoute();
-    _scrollToBottom();
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _loadError = null;
+      });
+    }
+    try {
+      final history = await ref.read(chatRepositoryProvider).getHistory();
+      if (!mounted) return;
+      setState(() {
+        _messages = history;
+        _loading = false;
+      });
+      _applyPromptFromRoute();
+      _scrollToBottom();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = e;
+        _loading = false;
+      });
+    }
   }
 
   /// BYOK providers aren't limited by chat quota at all — hide the label
@@ -230,12 +252,33 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   void _stop() {
     _generation++;
+    _activeRequestCancelToken?.cancel('Stopped by user');
+    _activeRequestCancelToken = null;
     unawaited(_tts.stop());
     if (!mounted) return;
     setState(() {
       _sending = false;
       _recording = false;
       _speakingUuid = null;
+    });
+  }
+
+  Future<void> _startNewConversation() async {
+    if (_sending || _messages.isEmpty) return;
+    final l10n = context.l10n;
+    final confirmed = await confirmDestructiveAction(
+      context,
+      title: l10n.chatNewConversationTitle,
+      message: l10n.chatNewConversationBody,
+      confirmLabel: l10n.chatNewConversation,
+    );
+    if (!confirmed || !mounted) return;
+    await ref.read(chatRepositoryProvider).clearHistory();
+    if (!mounted) return;
+    setState(() {
+      _messages = const [];
+      _attachmentText = null;
+      _attachmentLabel = null;
     });
   }
 
@@ -404,17 +447,86 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  Future<void> _showMicUnavailableSheet() async {
+    final l10n = context.l10n;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.chatMicUnavailableTitle,
+                style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              Text(l10n.chatMicUnavailableBody),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  context.push('/settings/ai');
+                },
+                icon: const Icon(Icons.settings_rounded),
+                label: Text(l10n.chatOpenAiSettings),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showMicPermissionDialog() async {
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.chatMicPermissionTitle),
+        content: Text(l10n.chatMicPermissionBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              unawaited(openAppSettings());
+            },
+            child: Text(l10n.chatOpenSettings),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Tap to record, tap again to transcribe into the composer (NVIDIA
   /// Whisper). The text is left for review rather than sent automatically.
   Future<void> _toggleVoice() async {
     final stt = ref.read(whisperSttServiceProvider);
+    if (!await stt.hasAnyApiKey()) {
+      if (mounted) await _showMicUnavailableSheet();
+      return;
+    }
     try {
       if (!_recording) {
+        if (!await stt.ensureMicPermission()) {
+          if (mounted) await _showMicPermissionDialog();
+          return;
+        }
         await stt.startRecording();
         if (mounted) setState(() => _recording = true);
         return;
       }
-      if (mounted) setState(() => _recording = false);
+      if (!mounted) return;
+      setState(() => _recording = false);
       final language = whisperLanguageCode(Localizations.localeOf(context).languageCode);
       final text = await stt.stopAndTranscribe(language: language);
       if (!mounted) return;
@@ -518,6 +630,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final memorySection = (await memoryScheduler.readCached())?.toPromptSection();
 
       if (generation != _generation) return;
+      _activeRequestCancelToken?.cancel('Superseded');
+      final cancelToken = CancelToken();
+      _activeRequestCancelToken = cancelToken;
       final sent = await chatService.sendMessage(
             latestUserMessage: text,
             goalMode: profile.goalMode,
@@ -525,7 +640,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             sourceTypes: sourceTypes,
             learnerMemory: memorySection,
             learnerName: userProfile?.name,
+            cancelToken: cancelToken,
           );
+      if (identical(_activeRequestCancelToken, cancelToken)) {
+        _activeRequestCancelToken = null;
+      }
       final fixed = await _withQuizFix(sent, text, quizRepository);
       final result = _withPathRequest(
         fixed,
@@ -629,6 +748,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         setState(() => _sending = true);
         await _requestReply(text, chatRepository);
       }
+    } on DioException catch (e) {
+      if (e.type == DioExceptionType.cancel || !mounted || generation != _generation) return;
+      setState(() => _sending = false);
+      await showAppErrorDialog(context, e);
     } catch (e) {
       if (!mounted || generation != _generation) return;
       setState(() => _sending = false);
@@ -996,7 +1119,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Scaffold(
       body: Column(
         children: [
-          GeometricWavyHeader(title: context.l10n.navAsk),
+          GeometricWavyHeader(
+            title: context.l10n.navAsk,
+            actions: [
+              if (_messages.isNotEmpty)
+                IconButton(
+                  tooltip: context.l10n.chatNewConversation,
+                  icon: const Icon(Icons.edit_square),
+                  onPressed: _sending ? null : _startNewConversation,
+                ),
+            ],
+          ),
           Expanded(
             child: SafeArea(
               top: false,
@@ -1015,8 +1148,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
               ),
             Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+              child: (_loading || _loadError != null)
+                  ? AsyncStateView(
+                      loading: _loading,
+                      error: _loadError,
+                      onRetry: _load,
+                      child: const SizedBox.shrink(),
+                    )
                   : _messages.isEmpty
                       ? _EmptyState(
                           theme: theme,
@@ -1076,7 +1214,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               onStop: _stop,
               onCamera: _openCamera,
               onFile: _attachFile,
-              onMic: _speechAvailable ? _toggleVoice : null,
+              onMic: _speechAvailable ? _toggleVoice : _showMicUnavailableSheet,
               onLive: () => context.push('/career/voice-interview'),
               onGallery: _attachGallery,
               onScan: _attachScan,
@@ -1311,10 +1449,9 @@ class _ChatBubble extends StatelessWidget {
     );
 
     final quietStyle = TextButton.styleFrom(
-      visualDensity: VisualDensity.compact,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      minimumSize: Size.zero,
+      tapTargetSize: MaterialTapTargetSize.padded,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      minimumSize: const Size(48, 48),
       foregroundColor: theme.colorScheme.onSurfaceVariant,
       textStyle: theme.textTheme.labelSmall,
     );

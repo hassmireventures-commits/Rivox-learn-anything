@@ -48,7 +48,7 @@ class WhisperSttService {
   bool get isConfigured => BuiltInWhisperConfig.hasApiKey;
   bool get isLiveActive => _liveActive;
 
-  /// True if either a user-provided key or the build-time key is available.
+  /// True if either a user-provided key, build-time key, or proxy is available.
   Future<bool> hasAnyApiKey() async {
     final user = await getUserApiKey();
     return (user != null && user.isNotEmpty) || BuiltInWhisperConfig.hasApiKey;
@@ -354,7 +354,7 @@ class WhisperSttService {
     final apiKey = await _resolveApiKey();
     final dio = Dio(
       BaseOptions(
-        baseUrl: BuiltInWhisperConfig.baseUrl,
+        baseUrl: BuiltInWhisperConfig.effectiveBaseUrl,
         connectTimeout: BuiltInWhisperConfig.requestTimeout,
         receiveTimeout: BuiltInWhisperConfig.requestTimeout,
         sendTimeout: BuiltInWhisperConfig.requestTimeout,

@@ -31,6 +31,7 @@ class _DrillCreateScreenState extends ConsumerState<DrillCreateScreen> {
   String _difficulty = 'medium';
   bool _loading = true;
   bool _generating = false;
+  int _generationSeq = 0;
   String? _error;
 
   @override
@@ -98,6 +99,7 @@ class _DrillCreateScreenState extends ConsumerState<DrillCreateScreen> {
 
   void _cancelGeneration() {
     if (!_generating) return;
+    _generationSeq++;
     setState(() => _generating = false);
   }
 
@@ -115,6 +117,7 @@ class _DrillCreateScreenState extends ConsumerState<DrillCreateScreen> {
       return;
     }
 
+    final seq = ++_generationSeq;
     setState(() {
       _generating = true;
       _error = null;
@@ -123,9 +126,10 @@ class _DrillCreateScreenState extends ConsumerState<DrillCreateScreen> {
     try {
       await NetworkService.instance.ensureConnected();
     } on NoInternetException catch (e) {
-      await _showGenerationError(e);
+      if (seq == _generationSeq) await _showGenerationError(e);
       return;
     } catch (_) {}
+    if (!mounted || seq != _generationSeq) return;
 
     try {
       final settings = ref.read(settingsProvider).asData?.value;
@@ -160,21 +164,24 @@ class _DrillCreateScreenState extends ConsumerState<DrillCreateScreen> {
             voiceInterviewOnly: voice,
           );
 
+      if (!mounted || seq != _generationSeq) return;
       await ref.read(telemetryServiceProvider).emit('drill_started', {
         'theme': theme,
         'questions': _questionCount,
         'role': role,
       });
 
-      if (!mounted) return;
+      if (!mounted || seq != _generationSeq) return;
       final voiceQuery = voice ? '?voice=1' : '';
       context.pushReplacement('/quiz/play/$quizId$voiceQuery');
     } on AppException catch (e) {
-      await _showGenerationError(e);
+      if (seq == _generationSeq) await _showGenerationError(e);
     } catch (_) {
-      await _showGenerationError(UnknownException(l10n.createQuizGenerateFailed));
+      if (seq == _generationSeq) {
+        await _showGenerationError(UnknownException(l10n.createQuizGenerateFailed));
+      }
     } finally {
-      if (mounted) setState(() => _generating = false);
+      if (mounted && seq == _generationSeq) setState(() => _generating = false);
     }
   }
 
@@ -284,6 +291,12 @@ class _DrillCreateScreenState extends ConsumerState<DrillCreateScreen> {
                 onPressed: _generating ? null : () => context.push('/career/voice-interview'),
                 icon: const Icon(Icons.mic_rounded),
                 label: Text(l10n.interviewVoiceStart),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _generating ? null : () => context.push('/career/spoken-practice'),
+                icon: const Icon(Icons.record_voice_over_outlined),
+                label: Text(l10n.spokenPracticeOpen),
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(

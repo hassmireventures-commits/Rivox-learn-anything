@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 
 import '../error/app_exception.dart';
+import 'monetization_entitlements.dart';
 
 class BuiltInChatQuotaSnapshot {
   const BuiltInChatQuotaSnapshot({
@@ -149,6 +150,7 @@ class BuiltInChatQuota {
   }
 
   Future<void> ensureCanSend() async {
+    if (EntitlementService.instance.hasUnlimitedBuiltInAi) return;
     await restoreIfExpired();
     final snap = await load();
     if (!snap.canSend) {

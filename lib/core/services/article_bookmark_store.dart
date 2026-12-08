@@ -104,6 +104,14 @@ class ArticleBookmarkStore extends ChangeNotifier {
     await _persist();
   }
 
+  /// Restores a previously removed bookmark (used by Undo).
+  Future<void> restore(ArticleBookmark bookmark) async {
+    if (bookmark.url.isEmpty || isBookmarked(bookmark.url)) return;
+    _items.add(bookmark);
+    _items.sort((a, b) => b.savedAtMs.compareTo(a.savedAtMs));
+    await _persist();
+  }
+
   /// Clears all bookmarks and deletes the on-disk store (Settings reset).
   Future<void> clear() async {
     _items = [];

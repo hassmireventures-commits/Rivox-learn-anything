@@ -23,6 +23,7 @@ class AiJsonClient {
     int? maxTokens,
     Duration? timeout,
     bool Function(String content)? validateContent,
+    CancelToken? cancelToken,
   }) async {
     final type = AiProviderType.fromId(config.providerType);
     try {
@@ -31,21 +32,25 @@ class AiJsonClient {
             config, apiKey, systemPrompt, userPrompt,
             maxTokens: maxTokens, timeout: timeout,
             validateContent: validateContent,
+            cancelToken: cancelToken,
           ),
         AiProviderType.claude => _claude(
             config, apiKey, systemPrompt, userPrompt,
             maxTokens: maxTokens, timeout: timeout,
             validateContent: validateContent,
+            cancelToken: cancelToken,
           ),
         _ => _openAiCompatible(
             config, apiKey, systemPrompt, userPrompt, type,
             maxTokens: maxTokens, timeout: timeout,
             validateContent: validateContent,
+            cancelToken: cancelToken,
           ),
       };
     } on AppException {
       rethrow;
     } on DioException catch (e) {
+      if (e.type == DioExceptionType.cancel) rethrow;
       throw ProviderErrorMapper.map(e, providerName: config.name, task: 'path');
     }
   }
@@ -59,6 +64,7 @@ class AiJsonClient {
     int? maxTokens,
     Duration? timeout,
     bool Function(String content)? validateContent,
+    CancelToken? cancelToken,
   }) async {
     final base = config.baseUrl;
     final root = AiResponseUtils.normalizeBaseUrl(
@@ -117,7 +123,11 @@ class AiJsonClient {
         payload['response_format'] = {'type': 'json_object'};
       }
       payload.addAll(AiOutputGate.requestExtrasForModel(model));
-      return dio.post<Map<String, dynamic>>('/chat/completions', data: payload);
+      return dio.post<Map<String, dynamic>>(
+        '/chat/completions',
+        data: payload,
+        cancelToken: cancelToken,
+      );
     }
 
     Future<String> completeWithModel(String model) async {
@@ -176,6 +186,7 @@ class AiJsonClient {
     int? maxTokens,
     Duration? timeout,
     bool Function(String content)? validateContent,
+    CancelToken? cancelToken,
   }) async {
     final model = config.defaultModel;
     final dio = DioClient.create(
@@ -199,6 +210,7 @@ class AiJsonClient {
       if (maxTokens != null) genConfig['maxOutputTokens'] = maxTokens;
       final response = await dio.post<Map<String, dynamic>>(
         '/models/$model:generateContent',
+        cancelToken: cancelToken,
         data: {
           'contents': [
             {
@@ -231,6 +243,7 @@ class AiJsonClient {
     int? maxTokens,
     Duration? timeout,
     bool Function(String content)? validateContent,
+    CancelToken? cancelToken,
   }) async {
     final model = config.defaultModel;
     final dio = DioClient.create(
@@ -252,6 +265,7 @@ class AiJsonClient {
       final user = AiOutputGate.adaptUserPrompt(userPrompt, model);
       final response = await dio.post<Map<String, dynamic>>(
         '/messages',
+        cancelToken: cancelToken,
         data: {
           'model': model,
           'max_tokens': maxTokens ?? 4096,

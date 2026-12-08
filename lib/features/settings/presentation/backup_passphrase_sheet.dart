@@ -135,6 +135,7 @@ class _BackupPassphraseSheetState extends State<BackupPassphraseSheet> {
                 labelText: 'Passphrase',
                 border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
+                  tooltip: _obscure ? 'Show passphrase' : 'Hide passphrase',
                   icon: Icon(_obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded),
                   onPressed: () => setState(() => _obscure = !_obscure),
                 ),

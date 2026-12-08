@@ -16,13 +16,18 @@ import '../../../core/guidance/guidance_controller.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/providers/home_refresh.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/rivox_colors.dart';
+import '../../../core/theme/rivox_tokens.dart';
 import '../../../data/local/models/question.dart';
 import '../../../data/local/models/quiz_session.dart';
 import '../../../data/local/repositories/learner_repository.dart';
 import '../../../data/local/repositories/quiz_repository.dart';
 import '../../../data/remote/ai/interview_rubric_scorer.dart';
+import '../../../shared/design_system/rivox_badge.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/async_state_view.dart';
+import '../../../shared/widgets/confirm_destructive_dialog.dart';
 import '../../../shared/widgets/report_issue_button.dart';
 import '../../../data/remote/ai/fill_blank_stem.dart';
 import 'fill_blank_text.dart';
@@ -70,6 +75,8 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
   DateTime? _questionStartedAt;
   DateTime? _quizStartedAt;
   bool _loading = true;
+  Object? _loadError;
+  bool _allowPop = false;
   bool _preferShorterSessions = false;
   bool _breakNudgeShownThisSession = false;
   bool _submitting = false;
@@ -168,33 +175,48 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
   }
 
   Future<void> _load() async {
-    final repo = ref.read(quizRepositoryProvider);
-    final session = await repo.getSession(widget.quizId);
-    var questions = await repo.getQuestions(widget.quizId);
-    await repo.reconcileStimulusAnswers(questions: questions, session: session);
-    if (_voiceInterview) {
-      questions = questions.where(_isOpenQuestion).toList();
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _loadError = null;
+      });
     }
-    final learnerProfile = await ref.read(learnerRepositoryProvider).getOrCreateProfile();
-    if (!mounted) return;
-    setState(() {
-      _session = session;
-      _questions = questions;
-      _loading = false;
-      _quizStartedAt = DateTime.now();
-      _preferShorterSessions = learnerProfile.preferShorterSessions;
-    });
-    if (_isTimedMock) {
-      _startExamTimer();
-    } else {
-      _startQuestionTimer();
+    try {
+      final repo = ref.read(quizRepositoryProvider);
+      final session = await repo.getSession(widget.quizId);
+      var questions = await repo.getQuestions(widget.quizId);
+      await repo.reconcileStimulusAnswers(questions: questions, session: session);
+      if (_voiceInterview) {
+        questions = questions.where(_isOpenQuestion).toList();
+      }
+      final learnerProfile =
+          await ref.read(learnerRepositoryProvider).getOrCreateProfile();
+      if (!mounted) return;
+      setState(() {
+        _session = session;
+        _questions = questions;
+        _loading = false;
+        _quizStartedAt = DateTime.now();
+        _preferShorterSessions = learnerProfile.preferShorterSessions;
+      });
+      if (_isTimedMock) {
+        _startExamTimer();
+      } else {
+        _startQuestionTimer();
+      }
+      if (widget.voiceMode && session?.quizKind == QuizKind.interview) {
+        await VoiceInterviewEntitlement.instance.markFreeSessionUsed(
+          personaId: widget.interviewPersona ?? InterviewPersona.tech.id,
+        );
+      }
+      _speakCurrentQuestionIfNeeded();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = e;
+        _loading = false;
+      });
     }
-    if (widget.voiceMode && session?.quizKind == QuizKind.interview) {
-      await VoiceInterviewEntitlement.instance.markFreeSessionUsed(
-        personaId: widget.interviewPersona ?? InterviewPersona.tech.id,
-      );
-    }
-    _speakCurrentQuestionIfNeeded();
   }
 
   /// B2 follow-up — reads the current question aloud once per index, so
@@ -354,6 +376,67 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(context.l10n.quizBreakNudge)),
     );
+  }
+
+  int _unansweredCount() {
+    var unanswered = 0;
+    for (var i = 0; i < _questions.length; i++) {
+      final q = _questions[i];
+      if (_isOpenQuestion(q) || _isFillBlank(q)) {
+        final raw = (i == _index && !_voiceInterview)
+            ? _controllerFor(i).text
+            : (_textAnswers[i] ?? '');
+        if (raw.trim().isEmpty) unanswered++;
+      } else if (_answers[i] == null) {
+        unanswered++;
+      }
+    }
+    return unanswered;
+  }
+
+  Future<void> _confirmAndSubmit() async {
+    if (_submitting || _session == null) return;
+    final unanswered = _unansweredCount();
+    if (unanswered > 0) {
+      final l10n = context.l10n;
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.quizPlaySubmitConfirmTitle),
+          content: Text(l10n.quizPlaySubmitUnanswered(unanswered)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l10n.quizSubmit),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true || !mounted) return;
+    }
+    await _submit();
+  }
+
+  Future<void> _handleExitRequested() async {
+    if (_allowPop || _submitting) return;
+    final l10n = context.l10n;
+    final leave = await confirmDestructiveAction(
+      context,
+      title: l10n.quizPlayExitConfirmTitle,
+      message: l10n.quizPlayExitConfirmBody,
+      confirmLabel: l10n.quizPlayExitLeave,
+    );
+    if (!leave || !mounted) return;
+    setState(() => _allowPop = true);
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/dashboard');
+    }
   }
 
   Future<void> _submit() async {
@@ -630,8 +713,16 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (_loading || _loadError != null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: AsyncStateView(
+          loading: _loading,
+          error: _loadError,
+          onRetry: _load,
+          child: const SizedBox.shrink(),
+        ),
+      );
     }
     if (_session == null || _questions.isEmpty) {
       return Scaffold(
@@ -665,14 +756,25 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final scaffold = Scaffold(
+    final scaffold = PopScope(
+      canPop: _allowPop || _submitting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_handleExitRequested());
+      },
+      child: Scaffold(
       backgroundColor: _voiceInterview
           ? VoiceInterviewTheme.background
-          : (isDark ? const Color(0xFF12121C) : const Color(0xFFF4F1FF)),
+          : (isDark ? scheme.surface : scheme.surfaceContainerLowest),
       appBar: AppBar(
         backgroundColor: _voiceInterview ? Colors.transparent : null,
         elevation: _voiceInterview ? 0 : null,
-        foregroundColor: _voiceInterview ? Colors.white : null,
+        foregroundColor:
+            _voiceInterview ? VoiceInterviewTheme.questionText : null,
+        leading: IconButton(
+          tooltip: l10n.quizPlayExitTooltip,
+          icon: const Icon(Icons.close_rounded),
+          onPressed: _handleExitRequested,
+        ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -709,7 +811,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
               onPressed: _toggleTtsMuted,
             ),
           TextButton(
-            onPressed: _submitting ? null : _submit,
+            onPressed: _submitting ? null : _confirmAndSubmit,
             child: Text(l10n.quizSubmit),
           ),
         ],
@@ -780,14 +882,33 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                         CircularProgressIndicator(
                           value: remaining / _session!.timerSeconds!,
                           strokeWidth: 6,
-                          color: remaining <= 5 ? Colors.red : Theme.of(context).colorScheme.primary,
+                          color: remaining <= 5
+                              ? scheme.error
+                              : scheme.primary,
                         ),
                         Center(
-                          child: Text(
-                            '$remaining',
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (remaining <= 5)
+                                Icon(
+                                  Icons.warning_amber_rounded,
+                                  size: 14,
+                                  color: scheme.error,
                                 ),
+                              Text(
+                                '$remaining',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: remaining <= 5
+                                          ? scheme.error
+                                          : null,
+                                    ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -913,11 +1034,12 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                           Builder(
                             builder: (context) {
                               final selected = _selectedIndex == i;
+                              final status = context.rivoxColors;
                               final optionColors = [
-                                Theme.of(context).colorScheme.primary,
-                                Theme.of(context).colorScheme.tertiary,
-                                AppTheme.accentPink,
-                                AppTheme.accentGreen,
+                                scheme.primary,
+                                scheme.tertiary,
+                                scheme.secondary,
+                                status.success,
                               ];
                               final optionColor = optionColors[i % optionColors.length];
                               final letter = String.fromCharCode(65 + (i % 26));
@@ -1031,7 +1153,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                           ? null
                           : () {
                               if (_index == _questions.length - 1) {
-                                _submit();
+                                _confirmAndSubmit();
                               } else {
                                 _goTo(_index + 1);
                               }
@@ -1054,6 +1176,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
             ),
           ],
         ),
+      ),
       ),
       ),
     );
@@ -1086,38 +1209,48 @@ class _ExamCountdownBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final status = context.rivoxColors;
     final minutes = remaining ~/ 60;
     final seconds = (remaining % 60).toString().padLeft(2, '0');
     final urgent = remaining <= 60;
     final ratio = total <= 0 ? 0.0 : remaining / total;
+    final barColor = urgent ? scheme.error : status.warning;
 
     return Column(
       children: [
         Row(
           children: [
             Icon(
-              Icons.timer_outlined,
+              urgent ? Icons.warning_amber_rounded : Icons.timer_outlined,
               size: 18,
-              color: urgent ? Colors.red : const Color(0xFFE8710A),
+              color: barColor,
             ),
-            const SizedBox(width: 8),
-            Text(
-              l10n.examMockGlobalTimeLeft(minutes, seconds),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: urgent ? Colors.red : const Color(0xFFE8710A),
-                  ),
+            const SizedBox(width: RivoxSpace.sm),
+            Expanded(
+              child: Text(
+                l10n.examMockGlobalTimeLeft(minutes, seconds),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: barColor,
+                    ),
+              ),
             ),
+            if (urgent)
+              RivoxBadge(
+                l10n.quizPlayTimerUrgent,
+                variant: RivoxBadgeVariant.destructive,
+              ),
           ],
         ),
         const SizedBox(height: 6),
         ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: RivoxRadius.xsAll,
           child: LinearProgressIndicator(
             value: ratio.clamp(0.0, 1.0),
             minHeight: 6,
-            backgroundColor: const Color(0xFFE8710A).withValues(alpha: 0.15),
-            color: urgent ? Colors.red : const Color(0xFFE8710A),
+            backgroundColor: barColor.withValues(alpha: 0.15),
+            color: barColor,
           ),
         ),
       ],

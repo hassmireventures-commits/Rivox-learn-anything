@@ -12,7 +12,7 @@ import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/locale/l10n_helpers.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/providers/ai_platform_providers.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/rivox_colors.dart';
 import '../../../data/local/models/document_chunk.dart';
 import '../../../data/local/models/question.dart';
 import '../../../data/local/models/quiz_session.dart';
@@ -21,6 +21,8 @@ import '../../../data/local/repositories/quiz_repository.dart';
 import '../../../data/local/repositories/stats_repository.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/async_state_view.dart';
+import '../../../shared/widgets/guidance/external_link_confirm_dialog.dart';
 import '../../../shared/widgets/report_issue_button.dart';
 import '../../../data/remote/ai/fill_blank_stem.dart';
 import 'fill_blank_text.dart';
@@ -59,6 +61,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
   List<QuizSession> _mockTrend = [];
   List<String> _citationLabels = [];
   bool _loading = true;
+  Object? _loadError;
   bool _newTopicBest = false;
   DashboardStats? _stats;
   bool _creatingFlashcards = false;
@@ -86,64 +89,78 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
   }
 
   Future<void> _load() async {
-    final repo = ref.read(quizRepositoryProvider);
-    final session = await repo.getSession(widget.quizId);
-    final questions = await repo.getQuestions(widget.quizId);
-    await repo.reconcileStimulusAnswers(questions: questions, session: session);
-    List<QuizSession> trend = const [];
-    List<String> citationLabels = const [];
-    if (session?.quizKind == QuizKind.mock) {
-      trend = await repo.getRecentMocks(
-        syllabusUuid: session?.syllabusUuid,
-        limit: 8,
-      );
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _loadError = null;
+      });
     }
-    if (session?.citationChunkIdsJson != null &&
-        session!.citationChunkIdsJson!.isNotEmpty) {
-      try {
-        final ids = (jsonDecode(session.citationChunkIdsJson!) as List).cast<String>();
-        if (ids.isNotEmpty) {
-          final chunks = await ref.read(knowledgeRepositoryProvider).chunksForIds(ids);
-          citationLabels = chunks
-              .map((DocumentChunk c) {
-                final label = c.citationLabel ?? 'Source';
-                if (c.page != null) return '$label (p.${c.page})';
-                return label;
-              })
-              .toSet()
-              .toList();
-        }
-      } catch (_) {}
-    }
-    var newBest = false;
-    DashboardStats? stats;
-    if (session != null && session.completedAt != null) {
-      final accuracy = session.accuracy ?? 0;
-      newBest = await TopicBestStore.recordBest(topic: session.topic, accuracy: accuracy);
-      stats = await ref.read(statsRepositoryProvider).getDashboardStats();
-      final leveled = await LevelSnapshotStore.noteLevel(stats.level.level);
-      if (leveled && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Level ${stats.level.level} — nice.'),
-            behavior: SnackBarBehavior.floating,
-          ),
+    try {
+      final repo = ref.read(quizRepositoryProvider);
+      final session = await repo.getSession(widget.quizId);
+      final questions = await repo.getQuestions(widget.quizId);
+      await repo.reconcileStimulusAnswers(questions: questions, session: session);
+      List<QuizSession> trend = const [];
+      List<String> citationLabels = const [];
+      if (session?.quizKind == QuizKind.mock) {
+        trend = await repo.getRecentMocks(
+          syllabusUuid: session?.syllabusUuid,
+          limit: 8,
         );
       }
-    }
-    if (!mounted) return;
-    setState(() {
-      _session = session;
-      _questions = questions;
-      _mockTrend = trend;
-      _citationLabels = citationLabels;
-      _newTopicBest = newBest;
-      _stats = stats;
-      _loading = false;
-    });
-    _controller.forward();
-    if (session != null) {
-      await celebrateAchievementsIfAny(ref, context);
+      if (session?.citationChunkIdsJson != null &&
+          session!.citationChunkIdsJson!.isNotEmpty) {
+        try {
+          final ids = (jsonDecode(session.citationChunkIdsJson!) as List).cast<String>();
+          if (ids.isNotEmpty) {
+            final chunks = await ref.read(knowledgeRepositoryProvider).chunksForIds(ids);
+            citationLabels = chunks
+                .map((DocumentChunk c) {
+                  final label = c.citationLabel ?? 'Source';
+                  if (c.page != null) return '$label (p.${c.page})';
+                  return label;
+                })
+                .toSet()
+                .toList();
+          }
+        } catch (_) {}
+      }
+      var newBest = false;
+      DashboardStats? stats;
+      if (session != null && session.completedAt != null) {
+        final accuracy = session.accuracy ?? 0;
+        newBest = await TopicBestStore.recordBest(topic: session.topic, accuracy: accuracy);
+        stats = await ref.read(statsRepositoryProvider).getDashboardStats();
+        final leveled = await LevelSnapshotStore.noteLevel(stats.level.level);
+        if (leveled && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Level ${stats.level.level} - nice.'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _session = session;
+        _questions = questions;
+        _mockTrend = trend;
+        _citationLabels = citationLabels;
+        _newTopicBest = newBest;
+        _stats = stats;
+        _loading = false;
+      });
+      _controller.forward();
+      if (session != null) {
+        await celebrateAchievementsIfAny(ref, context);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = e;
+        _loading = false;
+      });
     }
   }
 
@@ -233,8 +250,18 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final scheme = theme.colorScheme;
+    final status = context.rivoxColors;
+    if (_loading || _loadError != null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: AsyncStateView(
+          loading: _loading,
+          error: _loadError,
+          onRetry: _load,
+          child: const SizedBox.shrink(),
+        ),
+      );
     }
     final session = _session;
     if (session == null) {
@@ -342,8 +369,8 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                       style: Theme.of(context).textTheme.displayMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: isMock
-                                ? (passedMock ? AppTheme.accentGreen : const Color(0xFFE8710A))
-                                : Theme.of(context).colorScheme.primary,
+                                ? (passedMock ? status.success : status.warning)
+                                : scheme.primary,
                           ),
                     );
                   },
@@ -356,7 +383,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                         : l10n.examMockFailed(accuracy.round(), passMark),
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: passedMock ? AppTheme.accentGreen : const Color(0xFFE8710A),
+                          color: passedMock ? status.success : status.warning,
                         ),
                     textAlign: TextAlign.center,
                   ),
@@ -371,7 +398,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                     'Best score you\'ve posted on this topic.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.accentGreen,
+                          color: status.success,
                           fontWeight: FontWeight.w600,
                         ),
                   ),
@@ -416,7 +443,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                 child: _MiniStat(
                   label: l10n.resultsCorrect,
                   value: '${session.correctCount ?? 0}',
-                  color: AppTheme.accentGreen,
+                  color: status.success,
                 ),
               ),
               const SizedBox(width: 12),
@@ -424,7 +451,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                 child: _MiniStat(
                   label: l10n.resultsWrong,
                   value: '${session.wrongCount ?? 0}',
-                  color: AppTheme.accentPink,
+                  color: scheme.error,
                 ),
               ),
             ],
@@ -436,7 +463,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                 child: _MiniStat(
                   label: l10n.resultsTime,
                   value: _formatTime(l10n, session.timeTakenSeconds ?? 0),
-                  color: AppTheme.accentBlue,
+                  color: scheme.primary,
                 ),
               ),
               const SizedBox(width: 12),
@@ -444,7 +471,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                 child: _MiniStat(
                   label: l10n.statAccuracy,
                   value: l10n.resultsAccuracyDisplay(accuracy.toStringAsFixed(0)),
-                  color: AppTheme.accentOrange,
+                  color: status.warning,
                 ),
               ),
             ],
@@ -522,10 +549,10 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
             final unanswered = yourAnswer == l10n.resultsNoAnswer;
             final correct = q.isCorrect == true;
             final answerColor = unanswered
-                ? Theme.of(context).colorScheme.onSurfaceVariant
+                ? scheme.onSurfaceVariant
                 : correct
-                    ? AppTheme.accentGreen
-                    : AppTheme.accentPink;
+                    ? status.success
+                    : scheme.error;
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: AppCard(
@@ -580,8 +607,8 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             color: (q.aiScore ?? 0) >= 0.6
-                                ? AppTheme.accentGreen
-                                : const Color(0xFFE8710A),
+                                ? status.success
+                                : status.warning,
                           ),
                         ),
                       ),
@@ -614,17 +641,56 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
                           style: Theme.of(context).textTheme.labelLarge,
                         ),
                       ),
-                      ..._parseReferences(q.referencesJson!).map(
-                        (ref) => Align(
+                      ..._parseReferences(q.referencesJson!).map((item) {
+                        final rawUrl = item['url'] ?? '';
+                        final uri = rawUrl.isNotEmpty ? Uri.tryParse(rawUrl) : null;
+                        final validWebUri = uri != null &&
+                            (uri.scheme == 'https' || uri.scheme == 'http') &&
+                            uri.host.isNotEmpty;
+                        final label = item['title']!.isNotEmpty ? item['title']! : rawUrl;
+                        if (!validWebUri) {
+                          return Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              rawUrl.isNotEmpty ? '- $label ($rawUrl)' : '- $label',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          );
+                        }
+                        return Align(
                           alignment: Alignment.centerLeft,
-                          child: Text(
-                            ref['url']!.isNotEmpty
-                                ? '• ${ref['title']} (${ref['url']})'
-                                : '• ${ref['title']}',
-                            style: Theme.of(context).textTheme.bodySmall,
+                          child: InkWell(
+                            onTap: () => confirmAndLaunchExternalUrl(
+                              context,
+                              providerName: uri.host,
+                              url: uri,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.open_in_new_rounded,
+                                    size: 14,
+                                    color: scheme.primary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      label,
+                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                            color: scheme.primary,
+                                            decoration: TextDecoration.underline,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      }),
                     ],
                   ],
                 ),
@@ -792,7 +858,7 @@ class _MockTrendChart extends StatelessWidget {
             .map((a) => (a.scorePercent ?? a.accuracy ?? 0).toDouble())
             .toList(),
         maxY: maxY,
-        color: const Color(0xFFE8710A),
+        color: context.rivoxColors.warning,
       ),
       child: const SizedBox.expand(),
     );

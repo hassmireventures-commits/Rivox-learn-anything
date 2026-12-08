@@ -16,12 +16,15 @@ import '../../../core/router/app_navigation.dart';
 import '../../../core/services/notification_history_store.dart';
 import '../../../core/services/notification_quick_question.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/rivox_tokens.dart';
 import '../../../data/local/models/quiz_session.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/async_state_view.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
 import '../../../shared/widgets/dashboard/dashboard_page_scaffold.dart';
 import '../../../shared/widgets/quick_question_dialog.dart';
+import '../../../shared/widgets/undo_snack_bar.dart';
 
 enum _HistorySegment { quizzes, notifications }
 
@@ -44,9 +47,12 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   List<NotificationHistoryItem> _notifications = [];
   int _total = 0;
   bool _loading = true;
+  Object? _loadError;
   bool _loadingMore = false;
   bool _hasMore = true;
   _HistorySegment _segment = _HistorySegment.quizzes;
+  final Map<String, Timer> _pendingDeleteTimers = {};
+  final Set<String> _pendingDeleteIds = {};
 
   @override
   void initState() {
@@ -72,24 +78,44 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   void dispose() {
     _debounce?.cancel();
     _searchController.dispose();
+    for (final t in _pendingDeleteTimers.values) {
+      t.cancel();
+    }
+    for (final uuid in _pendingDeleteIds) {
+      unawaited(ref.read(quizRepositoryProvider).deleteQuiz(uuid));
+    }
     super.dispose();
   }
 
   Future<void> _load({required bool reset}) async {
     if (_segment == _HistorySegment.notifications) {
-      setState(() => _loading = true);
-      final items = await NotificationHistoryStore.instance.list();
-      if (!mounted) return;
-      setState(() {
-        _notifications = items;
-        _loading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _loading = true;
+          _loadError = null;
+        });
+      }
+      try {
+        final items = await NotificationHistoryStore.instance.list();
+        if (!mounted) return;
+        setState(() {
+          _notifications = items;
+          _loading = false;
+        });
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _loadError = e;
+          _loading = false;
+        });
+      }
       return;
     }
 
     if (reset) {
       setState(() {
         _loading = true;
+        _loadError = null;
         _hasMore = true;
       });
     } else {
@@ -97,34 +123,45 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       setState(() => _loadingMore = true);
     }
 
-    final repo = ref.read(quizRepositoryProvider);
-    final offset = reset ? 0 : _items.length;
-    final results = await Future.wait([
-      repo.getHistory(
-        search: _search,
-        difficulty: _difficulty,
-        quizKind: _quizKind,
-        offset: offset,
-        limit: _pageSize,
-      ),
-      if (reset)
-        repo.countHistory(
+    try {
+      final repo = ref.read(quizRepositoryProvider);
+      final offset = reset ? 0 : _items.length;
+      final results = await Future.wait([
+        repo.getHistory(
           search: _search,
           difficulty: _difficulty,
           quizKind: _quizKind,
+          offset: offset,
+          limit: _pageSize,
         ),
-    ]);
-    if (!mounted) return;
+        if (reset)
+          repo.countHistory(
+            search: _search,
+            difficulty: _difficulty,
+            quizKind: _quizKind,
+          ),
+      ]);
+      if (!mounted) return;
 
-    final page = results[0] as List<QuizSession>;
-    final total = reset ? results[1] as int : _total;
-    setState(() {
-      _total = total;
-      _items = reset ? page : [..._items, ...page];
-      _hasMore = _items.length < _total;
-      _loading = false;
-      _loadingMore = false;
-    });
+      final page = (results[0] as List<QuizSession>)
+          .where((s) => !_pendingDeleteIds.contains(s.uuid))
+          .toList();
+      final total = reset ? results[1] as int : _total;
+      setState(() {
+        _total = total;
+        _items = reset ? page : [..._items, ...page];
+        _hasMore = _items.length < _total;
+        _loading = false;
+        _loadingMore = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (reset) _loadError = e;
+        _loading = false;
+        _loadingMore = false;
+      });
+    }
   }
 
   void _onSearchChanged(String value) {
@@ -144,10 +181,39 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     return false;
   }
 
-  Future<void> _delete(QuizSession session) async {
-    await ref.read(quizRepositoryProvider).deleteQuiz(session.uuid);
+  Future<void> _commitDelete(String uuid) async {
+    _pendingDeleteTimers.remove(uuid)?.cancel();
+    if (!_pendingDeleteIds.remove(uuid)) return;
+    await ref.read(quizRepositoryProvider).deleteQuiz(uuid);
     ref.invalidate(dashboardStatsProvider);
-    await _load(reset: true);
+  }
+
+  void _deleteWithUndo(QuizSession session) {
+    final index = _items.indexWhere((s) => s.uuid == session.uuid);
+    if (index < 0) return;
+    _pendingDeleteIds.add(session.uuid);
+    _pendingDeleteTimers[session.uuid]?.cancel();
+    setState(() {
+      _items.removeAt(index);
+      if (_total > 0) _total--;
+    });
+    _pendingDeleteTimers[session.uuid] = Timer(
+      const Duration(seconds: 6),
+      () => unawaited(_commitDelete(session.uuid)),
+    );
+    showUndoSnackBar(
+      context,
+      message: context.l10n.historyDeleteSuccess,
+      onUndo: () {
+        _pendingDeleteTimers.remove(session.uuid)?.cancel();
+        if (!_pendingDeleteIds.remove(session.uuid) || !mounted) return;
+        setState(() {
+          final insertAt = index.clamp(0, _items.length);
+          _items.insert(insertAt, session);
+          _total++;
+        });
+      },
+    );
   }
 
   Future<void> _clearAll() async {
@@ -487,9 +553,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           ],
         ),
       ),
-      if (_loading)
-        const SliverFillRemaining(
-          child: Center(child: CircularProgressIndicator()),
+      if (_loading || _loadError != null)
+        SliverFillRemaining(
+          child: AsyncStateView(
+            loading: _loading,
+            error: _loadError,
+            onRetry: () => _load(reset: true),
+            child: const SizedBox.shrink(),
+          ),
         )
       else if (_items.isEmpty)
         SliverFillRemaining(
@@ -541,18 +612,20 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   padding: const EdgeInsets.only(right: 20),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.error,
-                    borderRadius: BorderRadius.circular(
-                      AppTheme.dashboardCardRadius,
-                    ),
+                    borderRadius: RivoxRadius.mdAll,
                   ),
-                  child: const Icon(Icons.delete_rounded, color: Colors.white),
+                  child: Icon(
+                    Icons.delete_rounded,
+                    color: Theme.of(context).colorScheme.onError,
+                  ),
                 ),
-                onDismissed: (_) => _delete(item),
+                onDismissed: (_) => _deleteWithUndo(item),
                 child: _HistorySessionCard(
                   session: item,
                   kindColor: _kindColor(item.quizKind),
                   kindLabel: L10nHelpers.quizKindLabel(l10n, item.quizKind),
                   onTap: () => context.push('/quiz/results/${item.uuid}'),
+                  onDelete: () => _deleteWithUndo(item),
                 ),
               );
               if (header == null) return card;
@@ -567,9 +640,16 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   List<Widget> _notificationSlivers(AppLocalizations l10n) {
-    if (_loading) {
-      return const [
-        SliverFillRemaining(child: Center(child: CircularProgressIndicator())),
+    if (_loading || _loadError != null) {
+      return [
+        SliverFillRemaining(
+          child: AsyncStateView(
+            loading: _loading,
+            error: _loadError,
+            onRetry: () => _load(reset: true),
+            child: const SizedBox.shrink(),
+          ),
+        ),
       ];
     }
     if (_notifications.isEmpty) {
@@ -780,12 +860,14 @@ class _HistorySessionCard extends StatelessWidget {
     required this.kindColor,
     required this.kindLabel,
     required this.onTap,
+    required this.onDelete,
   });
 
   final QuizSession session;
   final Color kindColor;
   final String kindLabel;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -875,6 +957,14 @@ class _HistorySessionCard extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
+              IconButton(
+                tooltip: context.l10n.commonDelete,
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                onPressed: onDelete,
               ),
               Icon(
                 Icons.chevron_right_rounded,

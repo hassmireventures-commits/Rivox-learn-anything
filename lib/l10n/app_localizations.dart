@@ -22,7 +22,8 @@ import 'app_localizations_te.dart';
 import 'app_localizations_zh.dart';
 
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -30,14 +31,16 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ];
 
   static const List<Locale> supportedLocales = <Locale>[
     Locale('ar'),
@@ -71,6 +74,10 @@ abstract class AppLocalizations {
   String get youHistorySubtitle;
   String get youSupportSubtitle;
   String get settingsSupportNoInterstitialHint;
+  String get tourAskTitle;
+  String get tourAskBody;
+  String get tourYouTitle;
+  String get tourYouBody;
   String get settingsTooltip;
   String get settingsTitle;
   String get commonCancel;
@@ -279,7 +286,12 @@ abstract class AppLocalizations {
   String historyShowingCount(int loaded, int total);
   String historySessionCount(int count);
   String historyAccuracyBadge(String accuracy);
-  String historyItemSubtitle(String difficulty, int correct, int total, String date);
+  String historyItemSubtitle(
+    String difficulty,
+    int correct,
+    int total,
+    String date,
+  );
   String get difficultyAll;
   String get difficultyEasy;
   String get difficultyMedium;
@@ -407,7 +419,12 @@ abstract class AppLocalizations {
   String get generationJobInProgress;
   String get generationRunningInBackground;
   String get createQuizGenerateButton;
-  String resultsShareText(int correct, int total, String accuracy, String topic);
+  String resultsShareText(
+    int correct,
+    int total,
+    String accuracy,
+    String topic,
+  );
   String get resultsShareChallengeCta;
   String get resultsShareGetApp;
   String get resultsNotFound;
@@ -897,10 +914,6 @@ abstract class AppLocalizations {
   String get tourPlayBody;
   String get tourHistoryTitle;
   String get tourHistoryBody;
-  String get tourAskTitle;
-  String get tourAskBody;
-  String get tourYouTitle;
-  String get tourYouBody;
   String get tourSettingsTitle;
   String get tourSettingsBody;
   String get dynamicAppTitle;
@@ -1040,29 +1053,119 @@ abstract class AppLocalizations {
   String get paletteViolet;
   String get paletteFuchsia;
   String get paletteTeal;
-
-  /// No description provided for @paletteGraphite.
-  /// In en, this message translates to:
-  /// **'Graphite'**
   String get paletteGraphite;
-
-  /// No description provided for @homeNotifications.
-  /// In en, this message translates to:
-  /// **'Notifications'**
   String get homeNotifications;
-
-  /// No description provided for @homeOpenPath.
-  /// In en, this message translates to:
-  /// **'Open your learning path'**
   String get homeOpenPath;
-
-  /// No description provided for @homeViewAll.
-  /// In en, this message translates to:
-  /// **'View all'**
   String get homeViewAll;
+  String get commonUndo;
+  String get errorShowDetails;
+  String get errorHideDetails;
+  String get errorNoInternet;
+  String get errorRateLimit;
+  String get errorTimeout;
+  String get errorStorage;
+  String get offlineBannerMessage;
+  String get quizPlayExitTooltip;
+  String get quizPlayExitConfirmTitle;
+  String get quizPlayExitConfirmBody;
+  String get quizPlayExitLeave;
+  String get quizPlaySubmitConfirmTitle;
+  String quizPlaySubmitUnanswered(int count);
+  String get quizPlayTimerUrgent;
+  String get onboardingSaveFailedTitle;
+  String get onboardingSaveFailedBody;
+  String get settingsGoalSwitchFailed;
+  String get settingsResetFailed;
+  String get examMockUnitsHelper;
+  String get historyDeleteSuccess;
+  String get librarySourceDeleteTitle;
+  String librarySourceDeleteBody(String title);
+  String get librarySourceDeleted;
+  String get skillDeleteConfirmTitle;
+  String get skillDeleteSuccess;
+  String get providerDeleteConfirmTitle;
+  String providerDeleteConfirmBody(String name);
+  String get settingsImportConfirmTitle;
+  String get settingsImportConfirmBody;
+  String get settingsImportConfirmButton;
+  String get legalDocNotFound;
+  String get flashcardsSessionCompleteTitle;
+  String flashcardsSessionCompleteBody(int count);
+  String get flashcardsBackToLearn;
+  String get examPlanPrevWeek;
+  String get examPlanNextWeek;
+  String get commonShow;
+  String get commonHide;
+  String get pathModuleExpand;
+  String get pathModuleCollapse;
+  String get chatNewConversation;
+  String get chatNewConversationTitle;
+  String get chatNewConversationBody;
+  String get chatMicUnavailableTitle;
+  String get chatMicUnavailableBody;
+  String get chatMicPermissionTitle;
+  String get chatMicPermissionBody;
+  String get chatOpenSettings;
+  String get chatOpenAiSettings;
+  String supportEmailCopied(String email);
+  String get spokenPracticeOpen;
+  String get splashLoadFailedTitle;
+  String get splashLoadFailedBody;
+  String get resumeScreenerTitle;
+  String get resumeScreenerIntroTitle;
+  String get resumeScreenerIntroBody;
+  String get resumeScreenerRoleLabel;
+  String get resumeScreenerRoleHint;
+  String get resumeScreenerResumeLabel;
+  String get resumeScreenerImportFile;
+  String get resumeScreenerClear;
+  String get resumeScreenerHideJd;
+  String get resumeScreenerAddJd;
+  String get resumeScreenerJdLabel;
+  String get resumeScreenerJdHelper;
+  String get resumeScreenerReviewing;
+  String get resumeScreenerReviewButton;
+  String get resumeScreenerReading;
+  String resumeScreenerMinCharsHint(int count);
+  String get resumeScreenerOfflineTitle;
+  String get resumeScreenerOfflineBody;
+  String get resumeScreenerHowItScores;
+  String get resumeScreenerWhatWorks;
+  String get resumeScreenerWhatToFix;
+  String get resumeScreenerNothingToFix;
+  String get resumeScreenerPriorityHigh;
+  String get resumeScreenerPriorityMedium;
+  String get resumeScreenerPriorityLow;
+  String get resumeScreenerAtsCheck;
+  String get resumeScreenerAtsSubtitle;
+  String get resumeScreenerKeywords;
+  String get resumeScreenerConclusion;
+  String get resumeScreenerDoTheseFirst;
+  String get resumeScreenerWriting;
+  String get resumeScreenerImproveButton;
+  String get resumeScreenerImproveFailed;
+  String get resumeScreenerImprovedTitle;
+  String resumeScreenerAtsSingle(String score);
+  String resumeScreenerAtsCompare(String before, String after);
+  String get resumeScreenerVerifyTitle;
+  String get resumeScreenerVerifyBody;
+  String get resumeScreenerWhatChanged;
+  String get resumeScreenerCopy;
+  String get resumeScreenerShare;
+  String get resumeScreenerReviewVersion;
+  String get resumeScreenerTemplateTitle;
+  String get resumeScreenerShowTemplate;
+  String get resumeScreenerHideTemplate;
+  String get resumeScreenerTemplateSubtitle;
+  String get resumeScreenerCopyTemplate;
+  String resumeScreenerCopied(String what);
+  String get resumeScreenerResumeLabelShort;
+  String get resumeScreenerTemplateLabelShort;
+  String resumeScreenerScanPdfHint(String error);
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -1071,28 +1174,45 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => AppLocalizations.supportedLocales.any((l) => l.languageCode == locale.languageCode);
+  bool isSupported(Locale locale) => AppLocalizations.supportedLocales.any(
+    (l) => l.languageCode == locale.languageCode,
+  );
 
   @override
-  bool shouldReload(covariant LocalizationsDelegate<AppLocalizations> old) => false;
+  bool shouldReload(covariant LocalizationsDelegate<AppLocalizations> old) =>
+      false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
-      case 'ar': return AppLocalizationsAr();
-      case 'bn': return AppLocalizationsBn();
-      case 'de': return AppLocalizationsDe();
-      case 'en': return AppLocalizationsEn();
-      case 'es': return AppLocalizationsEs();
-      case 'fr': return AppLocalizationsFr();
-      case 'hi': return AppLocalizationsHi();
-      case 'ja': return AppLocalizationsJa();
-      case 'ml': return AppLocalizationsMl();
-      case 'mr': return AppLocalizationsMr();
-      case 'pt': return AppLocalizationsPt();
-      case 'ta': return AppLocalizationsTa();
-      case 'te': return AppLocalizationsTe();
-      case 'zh': return AppLocalizationsZh();
+    case 'ar':
+      return AppLocalizationsAr();
+    case 'bn':
+      return AppLocalizationsBn();
+    case 'de':
+      return AppLocalizationsDe();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
+    case 'fr':
+      return AppLocalizationsFr();
+    case 'hi':
+      return AppLocalizationsHi();
+    case 'ja':
+      return AppLocalizationsJa();
+    case 'ml':
+      return AppLocalizationsMl();
+    case 'mr':
+      return AppLocalizationsMr();
+    case 'pt':
+      return AppLocalizationsPt();
+    case 'ta':
+      return AppLocalizationsTa();
+    case 'te':
+      return AppLocalizationsTe();
+    case 'zh':
+      return AppLocalizationsZh();
   }
   return AppLocalizationsEn();
 }

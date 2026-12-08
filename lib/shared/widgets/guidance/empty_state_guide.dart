@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/guidance/guidance_controller.dart';
+import '../../../core/locale/app_localizations_ext.dart';
+import '../../../core/theme/rivox_tokens.dart';
 
 class EmptyStateGuide extends ConsumerWidget {
   const EmptyStateGuide({
@@ -32,9 +34,9 @@ class EmptyStateGuide extends ConsumerWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(RivoxSpace.lg),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: RivoxRadius.lgAll,
         color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.06),
         border: Border.all(
           color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
@@ -46,7 +48,7 @@ class EmptyStateGuide extends ConsumerWidget {
           Row(
             children: [
               Icon(icon, color: Theme.of(context).colorScheme.primary),
-              const SizedBox(width: 8),
+              const SizedBox(width: RivoxSpace.sm),
               Expanded(
                 child: Text(
                   title,
@@ -54,7 +56,7 @@ class EmptyStateGuide extends ConsumerWidget {
                 ),
               ),
               IconButton(
-                visualDensity: VisualDensity.compact,
+                tooltip: context.l10n.commonDismiss,
                 icon: const Icon(Icons.close_rounded, size: 18),
                 onPressed: () => ref
                     .read(guidanceControllerProvider.notifier)

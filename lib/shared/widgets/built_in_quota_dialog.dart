@@ -7,6 +7,7 @@ import '../../core/providers/app_providers.dart';
 import '../../core/services/ad_service.dart';
 import '../../core/services/built_in_ai_quota.dart';
 import '../../core/theme/app_theme.dart';
+import '../design_system/rivox_alert.dart';
 
 /// Shown when Built-in AI daily generations are exhausted.
 Future<bool> showBuiltInQuotaDialog(BuildContext context) async {
@@ -102,7 +103,10 @@ class _BuiltInQuotaSheetState extends ConsumerState<_BuiltInQuotaSheet> {
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+            RivoxAlert(
+              variant: RivoxAlertVariant.destructive,
+              title: _error!,
+            ),
           ],
           const SizedBox(height: 20),
           FilledButton.icon(

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_constants.dart';
-import '../../../core/guidance/guidance_controller.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../shared/widgets/app_card.dart';
 
@@ -33,8 +31,7 @@ class WhatsNewSheet extends ConsumerWidget {
           AppCard(child: Text(l10n.whatsNewGuidance)),
           const SizedBox(height: 16),
           FilledButton(
-            onPressed: () async {
-              await ref.read(guidanceControllerProvider.notifier).markWhatsNewSeen(AppConstants.appVersion);
+            onPressed: () {
               if (context.mounted) Navigator.pop(context);
             },
             child: Text(l10n.commonDismiss),

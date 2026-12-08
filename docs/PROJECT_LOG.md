@@ -17,6 +17,9 @@ Master index for all changes. **Agents must read this file and the relevant sect
 
 | Date | Type | Title | Log |
 |------|------|-------|-----|
+| 2026-12-08 | release | Rivox 1.3.0 (build 34) AAB + release notes (Track A, UX/M3, l10n, dormant proxy/IAP hooks) | [RELEASE_NOTES_1.3.0](RELEASE_NOTES_1.3.0.md) |
+| 2026-12-07 | bugfix | Track A reliability, safety, and colour-blindness fixes (B65-B68, B72, B76, B83, B87, B-palette) | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
+| 2026-12-07 | enhancement | Rivox 1.3.0 UX, M3 adaptive shell, l10n translations, and proxy/entitlement hooks | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
 | 2026-12-01 | enhancement | Tag all hosting pages with GA4 measurement ID G-RXFWN9SD39 | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
 | 2026-11-08 | enhancement | Design system (tokens, status colours, 9 components, lint ratchet), inspired by shadcn/ui | [DESIGN_SYSTEM](DESIGN_SYSTEM.md) · [ADR 0007](adr/0007-design-system-from-shadcn-principles.md) |
 | 2026-11-08 | refactor | M3 redesign Phase 0: removed 4 permanent home/shell flags and their dead branches (ADR 0006); UI invariant harness; visual baseline; deep-link bug F27 found | [rivox_m3_implementation_plan](designs/rivox_m3_implementation_plan.md) · [BACKLOG B81, B91](BACKLOG.md) |

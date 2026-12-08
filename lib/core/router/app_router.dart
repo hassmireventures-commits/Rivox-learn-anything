@@ -43,6 +43,8 @@ import '../../features/library/presentation/camera_scan_screen.dart';
 import '../../features/library/presentation/my_library_screen.dart';
 import '../../features/notifications/presentation/news_reader_screen.dart';
 import '../../features/notifications/presentation/quick_question_screen.dart';
+import '../../shared/design_system/rivox_button.dart';
+import '../../shared/design_system/rivox_empty_state.dart';
 import '../../features/support/presentation/support_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -441,7 +443,16 @@ final appRouter = GoRouter(
   errorBuilder: (context, state) {
     final l10n = context.l10n;
     return Scaffold(
-      body: Center(child: Text(l10n.routerPageNotFound(state.uri.toString()))),
+      appBar: AppBar(),
+      body: RivoxEmptyState(
+        icon: Icons.explore_off_rounded,
+        title: l10n.routerPageNotFound(state.uri.toString()),
+        action: RivoxButton(
+          label: l10n.commonGoHome,
+          icon: Icons.home_rounded,
+          onPressed: () => context.go('/dashboard'),
+        ),
+      ),
     );
   },
 );

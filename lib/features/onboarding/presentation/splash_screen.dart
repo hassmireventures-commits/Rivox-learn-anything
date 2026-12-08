@@ -23,6 +23,8 @@ class SplashScreen extends ConsumerStatefulWidget {
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
+  Object? _profileError;
+
   @override
   void initState() {
     super.initState();
@@ -30,11 +32,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   }
 
   Future<void> _bootstrap() async {
+    if (mounted && _profileError != null) {
+      setState(() => _profileError = null);
+    }
     final startTime = DateTime.now();
     try {
       await _bootstrapCore().timeout(const Duration(seconds: 10));
     } on TimeoutException {
       // Never block the user on optional startup work.
+    } catch (_) {
+      // Optional startup work should not hide a profile read error below.
     }
 
     // Show the logo for at least 400ms on fast devices; skip the wait if
@@ -47,7 +54,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
     if (!mounted) return;
 
-    final profile = await ref.read(profileRepositoryProvider).getProfile();
+    dynamic profile;
+    try {
+      profile = await ref.read(profileRepositoryProvider).getProfile();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _profileError = e);
+      return;
+    }
     if (!mounted) return;
 
     if (profile == null) {
@@ -147,7 +161,38 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                     ),
               ),
               const SizedBox(height: 40),
-              const CircularProgressIndicator(color: Colors.white),
+              if (_profileError == null)
+                const CircularProgressIndicator(color: Colors.white)
+              else
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    children: [
+                      Text(
+                        l10n.splashLoadFailedTitle,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.splashLoadFailedBody,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Colors.white.withValues(alpha: 0.9),
+                            ),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: _bootstrap,
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: Text(l10n.errorTryAgain),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
         ),
