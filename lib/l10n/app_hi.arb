@@ -116,13 +116,13 @@
   },
   "dashboardRecentQuizActivity": "Recent quiz activity",
   "dashboardNoQuizzesYet": "No quizzes yet",
-  "dashboardRecentQuizRow": "{topic} Â· {accuracy}% Â· {date}",
+  "dashboardRecentQuizRow": "{difficulty} | {score} | {date}",
   "@dashboardRecentQuizRow": {
     "placeholders": {
-      "topic": {
+      "difficulty": {
         "type": "String"
       },
-      "accuracy": {
+      "score": {
         "type": "String"
       },
       "date": {
@@ -192,7 +192,7 @@
   "learnPracticeFallback": "Practice",
   "studyPathGenerateFirst": "Generate a learning path first",
   "pathNotFound": "Path not found",
-  "pathProgressHeader": "Progress {current}/{total} Â· {source}",
+  "pathProgressHeader": "Progress {current}/{total}",
   "@pathProgressHeader": {
     "placeholders": {
       "current": {
@@ -956,5 +956,39 @@
   "resumeScreenerCopied": "{what} कॉपी किया गया",
   "resumeScreenerResumeLabelShort": "रेज़्यूमे",
   "resumeScreenerTemplateLabelShort": "टेम्पलेट",
-  "resumeScreenerScanPdfHint": "{error}. स्कैन से बनी PDF में पढ़ने योग्य टेक्स्ट नहीं होता: इसके बजाय टेक्स्ट पेस्ट करें।"
+  "resumeScreenerScanPdfHint": "{error}. स्कैन से बनी PDF में पढ़ने योग्य टेक्स्ट नहीं होता: इसके बजाय टेक्स्ट पेस्ट करें।",
+  "authOnboardSubtitle": "अपनी प्रोफ़ाइल और सीखने के लक्ष्यों का बैकअप लें और सभी डिवाइस पर सिंक करें। आप इसे छोड़कर कभी भी सेटिंग्स से साइन इन कर सकते हैं।",
+  "authRestorePromptTitle": "सहेजी गई प्रोफ़ाइल और लक्ष्य मिले",
+  "authRestorePromptBody": "आपके खाते में सहेजी गई प्रोफ़ाइल मिली ({summary})। जहां आपने छोड़ा था वहीं से शुरू करने के लिए इसे अभी रीस्टोर करें?",
+  "authRestoreGoalSummary": "लक्ष्य: {goal}",
+  "authRestoreNameSummary": "नाम: {name}",
+  "authRestoreButton": "सहेजी गई प्रोफ़ाइल और लक्ष्य रीस्टोर करें",
+  "authStartFreshButton": "नए सिरे से शुरू करें",
+  "authRestoringProgress": "आपकी प्रोफ़ाइल और लक्ष्य रीस्टोर हो रहे हैं...",
+  "authRestoreFailed": "अभी आपकी सहेजी गई प्रोफ़ाइल रीस्टोर नहीं हो सकी। आप सेटअप जारी रख सकते हैं या सेटिंग्स से फिर कोशिश कर सकते हैं।",
+  "settingsSectionAccountSync": "खाता और लक्ष्य सिंक",
+  "accountSyncSignedOutSubtitle": "सभी डिवाइस पर अपनी प्रोफ़ाइल, प्राथमिकताएं और सीखने के लक्ष्य सिंक करने के लिए साइन इन करें। पासवर्ड और AI कुंजियां कभी अपलोड नहीं होतीं।",
+  "accountSyncSignInWithEmail": "ईमेल से साइन इन करें",
+  "accountSyncSignedInAs": "{email} के रूप में साइन इन",
+  "accountSyncSyncing": "आपकी प्रोफ़ाइल और लक्ष्य सिंक हो रहे हैं...",
+  "accountSyncPending": "सिंक के लिए बदलाव प्रतीक्षारत हैं",
+  "accountSyncLastSynced": "अंतिम सिंक: {time}",
+  "accountSyncNotSyncedYet": "अभी सिंक नहीं हुआ",
+  "accountSyncNowButton": "अभी सिंक करें",
+  "accountSyncSuccess": "प्रोफ़ाइल और लक्ष्य आपके खाते से सिंक हो गए।",
+  "accountSyncFailedQueued": "अभी ऑफ़लाइन या अनुपलब्ध है। बदलाव स्थानीय रूप से सहेजे गए हैं और अपने आप सिंक हो जाएंगे।",
+  "accountSyncRemoteFoundTitle": "क्लाउड प्रोफ़ाइल मिली",
+  "accountSyncRemoteFoundBody": "इस खाते पर सहेजी गई प्रोफ़ाइल और लक्ष्य डेटा मिला ({summary})। क्या आप इसे इस डिवाइस पर रीस्टोर करना चाहते हैं या मौजूदा स्थानीय लक्ष्य रखना चाहते हैं?",
+  "accountSyncRestoreButton": "क्लाउड से रीस्टोर करें",
+  "accountSyncKeepLocalButton": "यह डिवाइस रखें",
+  "accountSyncRestoredSuccess": "आपके खाते से प्रोफ़ाइल और लक्ष्य रीस्टोर हो गए।",
+  "accountDeleteButton": "खाता और क्लाउड डेटा हटाएं",
+  "accountDeleteConfirmTitle": "खाता और क्लाउड डेटा हटाएं?",
+  "accountDeleteConfirmBody": "इससे आपकी क्लाउड प्रोफ़ाइल, सिंक किए गए लक्ष्य, बैकअप मेटाडेटा और साइन-इन खाता स्थायी रूप से हट जाएगा। इस डिवाइस का स्थानीय अध्ययन डेटा ऐप रीसेट करने तक बना रहेगा।",
+  "accountDeleteConfirmButton": "खाता हटाएं",
+  "accountDeleteSuccess": "खाता और क्लाउड डेटा हटा दिया गया।",
+  "accountDeleteFailed": "खाता हटाया नहीं जा सका: {error}",
+  "accountDeleteRecentLoginTitle": "हालिया साइन-इन आवश्यक है",
+  "accountDeleteRecentLoginBody": "सुरक्षा के लिए, कृपया अपना खाता हटाने से पहले साइन आउट करके फिर से साइन इन करें।",
+  "accountDeleteSignOutRetry": "फिर से साइन इन करने के लिए साइन आउट करें"
 }

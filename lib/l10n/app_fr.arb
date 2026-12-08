@@ -116,13 +116,13 @@
   },
   "dashboardRecentQuizActivity": "Recent quiz activity",
   "dashboardNoQuizzesYet": "No quizzes yet",
-  "dashboardRecentQuizRow": "{topic} Â· {accuracy}% Â· {date}",
+  "dashboardRecentQuizRow": "{difficulty} | {score} | {date}",
   "@dashboardRecentQuizRow": {
     "placeholders": {
-      "topic": {
+      "difficulty": {
         "type": "String"
       },
-      "accuracy": {
+      "score": {
         "type": "String"
       },
       "date": {
@@ -192,7 +192,7 @@
   "learnPracticeFallback": "Practice",
   "studyPathGenerateFirst": "Generate a learning path first",
   "pathNotFound": "Path not found",
-  "pathProgressHeader": "Progress {current}/{total} Â· {source}",
+  "pathProgressHeader": "Progress {current}/{total}",
   "@pathProgressHeader": {
     "placeholders": {
       "current": {
@@ -956,5 +956,39 @@
   "resumeScreenerCopied": "{what} copié",
   "resumeScreenerResumeLabelShort": "CV",
   "resumeScreenerTemplateLabelShort": "Modèle",
-  "resumeScreenerScanPdfHint": "{error}. Un PDF numérisé n'a pas de texte lisible : collez plutôt le texte."
+  "resumeScreenerScanPdfHint": "{error}. Un PDF numérisé n'a pas de texte lisible : collez plutôt le texte.",
+  "authOnboardSubtitle": "Sauvegardez et synchronisez votre profil et vos objectifs entre vos appareils. Vous pouvez ignorer cette étape et vous connecter plus tard dans les Paramètres.",
+  "authRestorePromptTitle": "Profil et objectifs enregistrés trouvés",
+  "authRestorePromptBody": "Nous avons trouvé un profil enregistré sur votre compte ({summary}). Le restaurer maintenant pour reprendre là où vous vous êtes arrêté ?",
+  "authRestoreGoalSummary": "Objectif : {goal}",
+  "authRestoreNameSummary": "Nom : {name}",
+  "authRestoreButton": "Restaurer le profil et les objectifs",
+  "authStartFreshButton": "Repartir à zéro",
+  "authRestoringProgress": "Restauration de votre profil et de vos objectifs...",
+  "authRestoreFailed": "Impossible de restaurer votre profil pour le moment. Vous pouvez continuer la configuration ou réessayer dans les Paramètres.",
+  "settingsSectionAccountSync": "Compte et synchronisation des objectifs",
+  "accountSyncSignedOutSubtitle": "Connectez-vous pour sauvegarder et synchroniser votre profil, vos préférences et vos objectifs entre vos appareils. Les mots de passe et clés IA ne sont jamais envoyés.",
+  "accountSyncSignInWithEmail": "Se connecter par e-mail",
+  "accountSyncSignedInAs": "Connecté en tant que {email}",
+  "accountSyncSyncing": "Synchronisation du profil et des objectifs...",
+  "accountSyncPending": "Modifications en attente de synchronisation",
+  "accountSyncLastSynced": "Dernière synchronisation : {time}",
+  "accountSyncNotSyncedYet": "Pas encore synchronisé",
+  "accountSyncNowButton": "Synchroniser maintenant",
+  "accountSyncSuccess": "Profil et objectifs synchronisés avec votre compte.",
+  "accountSyncFailedQueued": "Hors ligne ou indisponible pour le moment. Les modifications sont enregistrées localement et mises en file pour synchronisation automatique.",
+  "accountSyncRemoteFoundTitle": "Profil cloud trouvé",
+  "accountSyncRemoteFoundBody": "Nous avons trouvé des données de profil et d’objectifs sur ce compte ({summary}). Les restaurer sur cet appareil ou conserver vos objectifs locaux ?",
+  "accountSyncRestoreButton": "Restaurer depuis le cloud",
+  "accountSyncKeepLocalButton": "Conserver cet appareil",
+  "accountSyncRestoredSuccess": "Profil et objectifs restaurés depuis votre compte.",
+  "accountDeleteButton": "Supprimer le compte et les données cloud",
+  "accountDeleteConfirmTitle": "Supprimer le compte et les données cloud ?",
+  "accountDeleteConfirmBody": "Cela supprime définitivement votre profil cloud, vos objectifs synchronisés, les métadonnées de sauvegarde et votre compte de connexion. Les données d’étude locales restent sur cet appareil jusqu’à la réinitialisation de l’application.",
+  "accountDeleteConfirmButton": "Supprimer le compte",
+  "accountDeleteSuccess": "Compte et données cloud supprimés.",
+  "accountDeleteFailed": "Impossible de supprimer le compte : {error}",
+  "accountDeleteRecentLoginTitle": "Connexion récente requise",
+  "accountDeleteRecentLoginBody": "Par sécurité, veuillez vous déconnecter puis vous reconnecter avant de supprimer votre compte.",
+  "accountDeleteSignOutRetry": "Se déconnecter pour se réauthentifier"
 }

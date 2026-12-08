@@ -15,12 +15,12 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/providers/backup_providers.dart';
 import '../../../core/providers/home_refresh.dart';
 import '../../../core/services/ai_study_pulse_service.dart';
-import '../../../core/services/exam_notification_scheduler.dart';
 import '../../../core/services/exam_plan_sync.dart';
 import '../../../core/services/goal_topic_resolver.dart';
 import '../../../core/services/learner_goal_guard.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../data/remote/backup/lightweight_cloud_sync_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../features/reminders/presentation/reminder_setup_sheet.dart';
 import '../../../shared/design_system/rivox_alert.dart';
@@ -90,6 +90,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   bool _obscurePassword = true;
   String? _authError;
   String? _signedInEmail;
+  User? _signedInUser;
+  LightweightCloudSnapshot? _remoteSnapshot;
+  bool _checkingRemoteSnapshot = false;
+  bool _restoringRemote = false;
 
   @override
   void initState() {
@@ -117,7 +121,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     if (_nameController.text.trim().isEmpty && (displayName?.isNotEmpty ?? false)) {
       _nameController.text = displayName!;
     }
-    setState(() => _signedInEmail = user.email);
+    setState(() {
+      _signedInUser = user;
+      _signedInEmail = user.email ?? user.displayName ?? user.uid;
+    });
+    await _checkRemoteSnapshotForUser(user, advanceIfNone: false);
   }
 
   @override
@@ -164,32 +172,15 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
           roleSeniority: _goalMode == 'career' ? _roleSeniority : null,
           clearRoleSeniority: _goalMode != 'career' || _roleSeniority == null,
         );
-    final progress = ref.read(goalProgressRepositoryProvider);
-    if (_goalMode == 'exam_prep') {
-      await progress.clearCareerSkills();
-      await progress.bootstrapSyllabus(
-        title: goalContext.isNotEmpty ? goalContext : 'Exam syllabus',
-        topics: goals,
-        examDate: _examDate,
-      );
-      final profile = await ref.read(learnerRepositoryProvider).getOrCreateProfile();
-      await syncExamPlanAndReminders(progress: progress, profile: profile);
-    } else if (_goalMode == 'career') {
-      await progress.clearSyllabus();
-      await progress.clearStudyPlan();
-      await progress.bootstrapCareerSkills(
-        roleTitle: goalContext.isNotEmpty ? goalContext : 'Target role',
-        skills: goals,
-      );
-      await ExamNotificationScheduler.instance.reschedule();
-    } else {
-      await progress.clearSyllabus();
-      await progress.clearStudyPlan();
-      await progress.clearCareerSkills();
-      await ExamNotificationScheduler.instance.reschedule();
-    }
-    for (final goal in goals) {
-      await ref.read(vectorStoreProvider).upsertTopic(goal);
+    final profile = await ref.read(learnerRepositoryProvider).getOrCreateProfile();
+    await bootstrapGoalProgressForProfile(
+      progress: ref.read(goalProgressRepositoryProvider),
+      profile: profile,
+      goals: goals,
+      vectorStore: ref.read(vectorStoreProvider),
+    );
+    if (signedInUser != null) {
+      unawaited(ref.read(lightweightCloudSyncServiceProvider).syncNow());
     }
     await ref.read(telemetryServiceProvider).emit('onboarding_completed', {
       'goals': goals.length,
@@ -286,7 +277,160 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     return 'Google sign-in did not finish. Try again, or continue with email.';
   }
 
-  void _onAuthSuccess(User user, {String? fallbackName}) {
+  bool _hasRestorableData(LightweightCloudSnapshot? snapshot) {
+    if (snapshot == null) return false;
+    return snapshot.hasGoalData ||
+        (snapshot.name ?? '').trim().isNotEmpty ||
+        (snapshot.language ?? '').trim().isNotEmpty;
+  }
+
+  String _remoteSummaryText(
+    AppLocalizations l10n,
+    LightweightCloudSnapshot snapshot,
+  ) {
+    final parts = <String>[];
+    final name = snapshot.name?.trim() ?? '';
+    if (name.isNotEmpty) {
+      parts.add(l10n.authRestoreNameSummary(name));
+    }
+    final contextLabel = (snapshot.goalContext ?? '').trim();
+    final topics = snapshot.goals ?? const [];
+    final goalLabel = contextLabel.isNotEmpty
+        ? contextLabel
+        : topics.take(3).join(', ');
+    if (goalLabel.isNotEmpty) {
+      parts.add(l10n.authRestoreGoalSummary(goalLabel));
+    }
+    if (parts.isEmpty) {
+      return snapshot.email ?? snapshot.displayName ?? snapshot.uid;
+    }
+    return parts.join(' | ');
+  }
+
+  Future<void> _checkRemoteSnapshotForUser(
+    User user, {
+    required bool advanceIfNone,
+  }) async {
+    if (mounted) {
+      setState(() => _checkingRemoteSnapshot = true);
+    }
+    final snapshot = await ref
+        .read(lightweightCloudSyncServiceProvider)
+        .fetchRemoteSnapshot(user.uid);
+    if (!mounted) return;
+    final hasData = _hasRestorableData(snapshot);
+    setState(() {
+      _checkingRemoteSnapshot = false;
+      _remoteSnapshot = hasData ? snapshot : null;
+    });
+    if (!hasData && advanceIfNone && _page == 0) {
+      _advancePage();
+    }
+  }
+
+  Future<void> _restoreRemoteProfileAndGoals() async {
+    final user = _signedInUser ?? ref.read(authServiceProvider).currentUser;
+    final snapshot = _remoteSnapshot;
+    if (user == null || snapshot == null || _restoringRemote) return;
+    final l10n = context.l10n;
+    setState(() => _restoringRemote = true);
+    try {
+      final restored = await ref
+          .read(lightweightCloudSyncServiceProvider)
+          .restoreFromRemote(user.uid, snapshot: snapshot);
+      if (!mounted) return;
+      if (!restored) {
+        setState(() => _restoringRemote = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.authRestoreFailed)),
+        );
+        return;
+      }
+
+      final userProfile = await ref.read(profileRepositoryProvider).getProfile();
+      final appSettings = await ref.read(profileRepositoryProvider).getSettings();
+      final learnerRepo = ref.read(learnerRepositoryProvider);
+      final learner = await learnerRepo.getOrCreateProfile();
+      final goals = learnerRepo.goalsOf(learner);
+
+      await bootstrapGoalProgressForProfile(
+        progress: ref.read(goalProgressRepositoryProvider),
+        profile: learner,
+        goals: goals,
+        vectorStore: ref.read(vectorStoreProvider),
+      );
+
+      if (!mounted) return;
+      _nameController.text = userProfile?.name ?? '';
+      _languageCode = appSettings.language;
+      _goalMode = learner.goalMode;
+      _dailyMinutes = learner.dailyMinutesGoal ?? 15;
+      _examDate = learner.examDate;
+      _examType = learner.examType;
+      _roleSeniority = learner.roleSeniority;
+      _goalsController.text = goals.join(', ');
+      if (learner.goalMode == 'exam_prep') {
+        _examNameController.text = learner.goalContext;
+      } else if (learner.goalMode == 'career') {
+        _roleController.text = learner.goalContext;
+      }
+
+      if (snapshot.hasGoalData &&
+          goals.isNotEmpty &&
+          (userProfile?.name.trim().isNotEmpty ?? false)) {
+        try {
+          await ref.read(providerRepositoryProvider).ensureBuiltInSeeded();
+        } catch (_) {}
+        await ref.read(guidanceControllerProvider.notifier).acceptLegal(
+              GuidancePreferencesStore.currentLegalVersion,
+            );
+        await ref
+            .read(guidanceControllerProvider.notifier)
+            .markOnboardingDemoQuizCompleted();
+        ref.invalidate(profileProvider);
+        ref.invalidate(settingsProvider);
+        ref.invalidate(learnerProfileProvider);
+        invalidateHomeProviders(ref);
+        ref.invalidate(aiProvidersProvider);
+        ref.invalidate(defaultAiProviderProvider);
+        unawaited(
+          AiStudyPulseService(
+            llmManager: ref.read(llmManagerProvider),
+          ).clearCache(),
+        );
+        GoalTopicResolver.clearCache();
+        if (!mounted) return;
+        setState(() => _restoringRemote = false);
+        context.go('/dashboard');
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          NotificationService.instance.flushPendingNotificationRoute();
+        });
+        return;
+      }
+
+      ref.invalidate(profileProvider);
+      ref.invalidate(settingsProvider);
+      ref.invalidate(learnerProfileProvider);
+      setState(() {
+        _restoringRemote = false;
+        _remoteSnapshot = null;
+      });
+      _advancePage();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _restoringRemote = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.authRestoreFailed)),
+      );
+    }
+  }
+
+  void _startFreshAfterRestorePrompt() {
+    setState(() => _remoteSnapshot = null);
+    _advancePage();
+  }
+
+  Future<void> _onAuthSuccess(User user, {String? fallbackName}) async {
     if (!mounted) return;
     final displayName = (user.displayName?.isNotEmpty ?? false) ? user.displayName : fallbackName;
     if (_nameController.text.trim().isEmpty && (displayName?.isNotEmpty ?? false)) {
@@ -295,9 +439,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     setState(() {
       _authBusy = false;
       _googleBusy = false;
-      _signedInEmail = user.email;
+      _signedInUser = user;
+      _signedInEmail = user.email ?? user.displayName ?? user.uid;
     });
-    _advancePage();
+    await _checkRemoteSnapshotForUser(user, advanceIfNone: true);
   }
 
   Future<void> _handleGoogleSignIn() async {
@@ -318,7 +463,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
         }
         return;
       }
-      _onAuthSuccess(user);
+      await _onAuthSuccess(user);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -360,7 +505,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
         if (mounted) setState(() => _authBusy = false);
         return;
       }
-      _onAuthSuccess(
+      await _onAuthSuccess(
         user,
         fallbackName: _authIsSignUp ? signupName : null,
       );
@@ -404,7 +549,15 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
   Future<void> _handleAuthSignOut() async {
     await ref.read(authServiceProvider).signOut();
-    if (mounted) setState(() => _signedInEmail = null);
+    if (mounted) {
+      setState(() {
+        _signedInEmail = null;
+        _signedInUser = null;
+        _remoteSnapshot = null;
+        _checkingRemoteSnapshot = false;
+        _restoringRemote = false;
+      });
+    }
   }
 
     // Goal identity validation is handled in _nextFromGoalPage via LearnerGoalGuard.
@@ -713,6 +866,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
   Widget _buildAuthPage(ThemeData theme, AppLocalizations l10n) {
     if (_signedInEmail != null) {
+      final snapshot = _remoteSnapshot;
       return ListView(
         padding: const EdgeInsets.fromLTRB(
           AppTheme.pageHorizontal,
@@ -738,18 +892,92 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         ),
                       ),
                       TextButton(
-                        onPressed: _handleAuthSignOut,
+                        onPressed: _restoringRemote ? null : _handleAuthSignOut,
                         child: Text(l10n.authSignOutButton),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: AppTheme.cardGap),
-                PrimaryButton(
-                  label: l10n.welcomeContinueButton,
-                  icon: Icons.arrow_forward_rounded,
-                  onPressed: _advancePage,
-                ),
+                if (_checkingRemoteSnapshot) ...[
+                  const SizedBox(height: AppTheme.cardGap),
+                  const AppCard(
+                    child: Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: CircularProgressIndicator(),
+                      ),
+                    ),
+                  ),
+                ] else if (snapshot != null) ...[
+                  const SizedBox(height: AppTheme.cardGap),
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.cloud_download_outlined,
+                              color: theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                l10n.authRestorePromptTitle,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          l10n.authRestorePromptBody(
+                            _remoteSummaryText(l10n, snapshot),
+                          ),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        if (_restoringRemote) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            l10n.authRestoringProgress,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        PrimaryButton(
+                          label: l10n.authRestoreButton,
+                          icon: Icons.cloud_download_rounded,
+                          isLoading: _restoringRemote,
+                          onPressed: _restoringRemote
+                              ? null
+                              : _restoreRemoteProfileAndGoals,
+                        ),
+                        const SizedBox(height: 8),
+                        Center(
+                          child: TextButton(
+                            onPressed: _restoringRemote
+                                ? null
+                                : _startFreshAfterRestorePrompt,
+                            child: Text(l10n.authStartFreshButton),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else ...[
+                  const SizedBox(height: AppTheme.cardGap),
+                  PrimaryButton(
+                    label: l10n.welcomeContinueButton,
+                    icon: Icons.arrow_forward_rounded,
+                    onPressed: _advancePage,
+                  ),
+                ],
               ],
             ),
           ),

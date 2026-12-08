@@ -116,13 +116,13 @@
   },
   "dashboardRecentQuizActivity": "Recent quiz activity",
   "dashboardNoQuizzesYet": "No quizzes yet",
-  "dashboardRecentQuizRow": "{topic} Â· {accuracy}% Â· {date}",
+  "dashboardRecentQuizRow": "{difficulty} | {score} | {date}",
   "@dashboardRecentQuizRow": {
     "placeholders": {
-      "topic": {
+      "difficulty": {
         "type": "String"
       },
-      "accuracy": {
+      "score": {
         "type": "String"
       },
       "date": {
@@ -192,7 +192,7 @@
   "learnPracticeFallback": "Practice",
   "studyPathGenerateFirst": "Generate a learning path first",
   "pathNotFound": "Path not found",
-  "pathProgressHeader": "Progress {current}/{total} Â· {source}",
+  "pathProgressHeader": "Progress {current}/{total}",
   "@pathProgressHeader": {
     "placeholders": {
       "current": {
@@ -956,5 +956,39 @@
   "resumeScreenerCopied": "{what}をコピーしました",
   "resumeScreenerResumeLabelShort": "履歴書",
   "resumeScreenerTemplateLabelShort": "テンプレート",
-  "resumeScreenerScanPdfHint": "{error}。スキャンPDFには読み取れるテキストがありません。代わりにテキストを貼り付けてください。"
+  "resumeScreenerScanPdfHint": "{error}。スキャンPDFには読み取れるテキストがありません。代わりにテキストを貼り付けてください。",
+  "authOnboardSubtitle": "プロフィールと学習目標をバックアップしてデバイス間で同期できます。スキップして後から設定でサインインすることもできます。",
+  "authRestorePromptTitle": "保存されたプロフィールと目標が見つかりました",
+  "authRestorePromptBody": "アカウントに保存されたプロフィールが見つかりました（{summary}）。前回の続きから始めるために今すぐ復元しますか？",
+  "authRestoreGoalSummary": "目標: {goal}",
+  "authRestoreNameSummary": "名前: {name}",
+  "authRestoreButton": "保存したプロフィールと目標を復元",
+  "authStartFreshButton": "新しく始める",
+  "authRestoringProgress": "プロフィールと目標を復元しています...",
+  "authRestoreFailed": "保存されたプロフィールを復元できませんでした。このまま設定を続けるか、後から設定画面でお試しください。",
+  "settingsSectionAccountSync": "アカウントと目標の同期",
+  "accountSyncSignedOutSubtitle": "サインインすると、プロフィール、設定、学習目標をデバイス間でバックアップ・同期できます。パスワードやAIキーは送信されません。",
+  "accountSyncSignInWithEmail": "メールでサインイン",
+  "accountSyncSignedInAs": "{email} でサインイン中",
+  "accountSyncSyncing": "プロフィールと目標を同期中...",
+  "accountSyncPending": "同期待ちの変更があります",
+  "accountSyncLastSynced": "最終同期: {time}",
+  "accountSyncNotSyncedYet": "まだ同期されていません",
+  "accountSyncNowButton": "今すぐ同期",
+  "accountSyncSuccess": "プロフィールと目標をアカウントに同期しました。",
+  "accountSyncFailedQueued": "現在オフラインまたは利用できません。変更は端末に保存され、後で自動的に同期されます。",
+  "accountSyncRemoteFoundTitle": "クラウドのプロフィールが見つかりました",
+  "accountSyncRemoteFoundBody": "このアカウントに保存されたプロフィールと目標が見つかりました（{summary}）。この端末に復元しますか、それとも現在の端末の目標を残しますか？",
+  "accountSyncRestoreButton": "クラウドから復元",
+  "accountSyncKeepLocalButton": "この端末を残す",
+  "accountSyncRestoredSuccess": "アカウントからプロフィールと目標を復元しました。",
+  "accountDeleteButton": "アカウントとクラウドデータを削除",
+  "accountDeleteConfirmTitle": "アカウントとクラウドデータを削除しますか？",
+  "accountDeleteConfirmBody": "クラウドのプロフィール、同期された目標、バックアップメタデータ、サインインアカウントが完全に削除されます。端末内の学習データはアプリをリセットするまで残ります。",
+  "accountDeleteConfirmButton": "アカウントを削除",
+  "accountDeleteSuccess": "アカウントとクラウドデータを削除しました。",
+  "accountDeleteFailed": "アカウントを削除できませんでした: {error}",
+  "accountDeleteRecentLoginTitle": "最近のサインインが必要です",
+  "accountDeleteRecentLoginBody": "セキュリティのため、アカウントを削除する前に一度サインアウトして再度サインインしてください。",
+  "accountDeleteSignOutRetry": "サインアウトして再認証"
 }

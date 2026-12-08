@@ -11,7 +11,11 @@ extension SettingsHubFilter on SettingsHub {
     return switch (this) {
       SettingsHub.all => true,
       SettingsHub.study => sectionId == 'goals' || sectionId == 'habits' || sectionId == 'support',
-      SettingsHub.account => sectionId == 'app' || sectionId == 'privacy' || sectionId == 'about',
+      SettingsHub.account =>
+        sectionId == 'account' ||
+        sectionId == 'app' ||
+        sectionId == 'privacy' ||
+        sectionId == 'about',
       SettingsHub.ai => sectionId == 'ai',
     };
   }

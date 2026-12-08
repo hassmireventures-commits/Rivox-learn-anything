@@ -116,13 +116,13 @@
   },
   "dashboardRecentQuizActivity": "Recent quiz activity",
   "dashboardNoQuizzesYet": "No quizzes yet",
-  "dashboardRecentQuizRow": "{topic} Â· {accuracy}% Â· {date}",
+  "dashboardRecentQuizRow": "{difficulty} | {score} | {date}",
   "@dashboardRecentQuizRow": {
     "placeholders": {
-      "topic": {
+      "difficulty": {
         "type": "String"
       },
-      "accuracy": {
+      "score": {
         "type": "String"
       },
       "date": {
@@ -192,7 +192,7 @@
   "learnPracticeFallback": "Practice",
   "studyPathGenerateFirst": "Generate a learning path first",
   "pathNotFound": "Path not found",
-  "pathProgressHeader": "Progress {current}/{total} Â· {source}",
+  "pathProgressHeader": "Progress {current}/{total}",
   "@pathProgressHeader": {
     "placeholders": {
       "current": {
@@ -956,5 +956,39 @@
   "resumeScreenerCopied": "{what} copiado",
   "resumeScreenerResumeLabelShort": "CV",
   "resumeScreenerTemplateLabelShort": "Plantilla",
-  "resumeScreenerScanPdfHint": "{error}. Un PDF escaneado no tiene texto legible: pega el texto en su lugar."
+  "resumeScreenerScanPdfHint": "{error}. Un PDF escaneado no tiene texto legible: pega el texto en su lugar.",
+  "authOnboardSubtitle": "Respalda y sincroniza tu perfil y tus objetivos de aprendizaje entre dispositivos. Puedes omitir este paso e iniciar sesión cuando quieras en Ajustes.",
+  "authRestorePromptTitle": "Se encontró un perfil y objetivos guardados",
+  "authRestorePromptBody": "Encontramos un perfil guardado en tu cuenta ({summary}). ¿Quieres restaurarlo ahora para continuar donde lo dejaste?",
+  "authRestoreGoalSummary": "Objetivo: {goal}",
+  "authRestoreNameSummary": "Nombre: {name}",
+  "authRestoreButton": "Restaurar perfil y objetivos",
+  "authStartFreshButton": "Empezar desde cero",
+  "authRestoringProgress": "Restaurando tu perfil y objetivos...",
+  "authRestoreFailed": "No se pudo restaurar tu perfil guardado ahora. Puedes continuar con la configuración o intentarlo más tarde desde Ajustes.",
+  "settingsSectionAccountSync": "Cuenta y sincronización de objetivos",
+  "accountSyncSignedOutSubtitle": "Inicia sesión para respaldar y sincronizar tu perfil, preferencias y objetivos entre dispositivos. Nunca se suben contraseñas ni claves de IA.",
+  "accountSyncSignInWithEmail": "Iniciar sesión con correo",
+  "accountSyncSignedInAs": "Sesión iniciada como {email}",
+  "accountSyncSyncing": "Sincronizando tu perfil y objetivos...",
+  "accountSyncPending": "Cambios pendientes de sincronizar",
+  "accountSyncLastSynced": "Última sincronización: {time}",
+  "accountSyncNotSyncedYet": "Aún no sincronizado",
+  "accountSyncNowButton": "Sincronizar ahora",
+  "accountSyncSuccess": "Perfil y objetivos sincronizados con tu cuenta.",
+  "accountSyncFailedQueued": "Sin conexión o no disponible ahora. Los cambios se guardaron localmente y se sincronizarán automáticamente.",
+  "accountSyncRemoteFoundTitle": "Perfil en la nube encontrado",
+  "accountSyncRemoteFoundBody": "Encontramos datos de perfil y objetivos guardados en esta cuenta ({summary}). ¿Quieres restaurarlos en este dispositivo o conservar tus objetivos locales?",
+  "accountSyncRestoreButton": "Restaurar de la nube",
+  "accountSyncKeepLocalButton": "Conservar este dispositivo",
+  "accountSyncRestoredSuccess": "Perfil y objetivos restaurados desde tu cuenta.",
+  "accountDeleteButton": "Eliminar cuenta y datos en la nube",
+  "accountDeleteConfirmTitle": "¿Eliminar cuenta y datos en la nube?",
+  "accountDeleteConfirmBody": "Esto elimina de forma permanente tu perfil en la nube, objetivos sincronizados, metadatos de respaldo y tu cuenta de acceso. Los datos locales de estudio permanecen en este dispositivo hasta que restablezcas la app.",
+  "accountDeleteConfirmButton": "Eliminar cuenta",
+  "accountDeleteSuccess": "Cuenta y datos en la nube eliminados.",
+  "accountDeleteFailed": "No se pudo eliminar la cuenta: {error}",
+  "accountDeleteRecentLoginTitle": "Se requiere inicio de sesión reciente",
+  "accountDeleteRecentLoginBody": "Por seguridad, cierra sesión y vuelve a iniciarla antes de eliminar tu cuenta.",
+  "accountDeleteSignOutRetry": "Cerrar sesión para volver a autenticar"
 }

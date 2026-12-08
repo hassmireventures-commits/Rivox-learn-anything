@@ -662,6 +662,20 @@ class LightweightCloudSyncService extends ChangeNotifier {
     }
 
     await clearLocalState();
+    _suppressSyncDepth++;
+    try {
+      final existingProfile = await _profileRepository.getProfile();
+      if (existingProfile != null &&
+          (existingProfile.authUid != null ||
+              existingProfile.authEmail != null)) {
+        await _profileRepository.saveProfile(
+          existingProfile.name,
+          clearAuth: true,
+        );
+      }
+    } finally {
+      _suppressSyncDepth--;
+    }
     try {
       await _authService.signOut();
     } catch (_) {

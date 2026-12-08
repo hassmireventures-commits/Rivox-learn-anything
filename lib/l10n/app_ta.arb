@@ -116,13 +116,13 @@
   },
   "dashboardRecentQuizActivity": "சமீபத்திய வினாடித்தொடர் செயல்பாடு",
   "dashboardNoQuizzesYet": "இன்னும் வினாடித்தொடர்கள் இல்லை",
-  "dashboardRecentQuizRow": "{topic} · {accuracy}% · {date}",
+  "dashboardRecentQuizRow": "{difficulty} | {score} | {date}",
   "@dashboardRecentQuizRow": {
     "placeholders": {
-      "topic": {
+      "difficulty": {
         "type": "String"
       },
-      "accuracy": {
+      "score": {
         "type": "String"
       },
       "date": {
@@ -192,7 +192,7 @@
   "learnPracticeFallback": "பயிற்சி",
   "studyPathGenerateFirst": "முதலில் கற்றல் பாதையை உருவாக்கவும்",
   "pathNotFound": "பாதை கிடைக்கவில்லை",
-  "pathProgressHeader": "முன்னேற்றம் {current}/{total} · {source}",
+  "pathProgressHeader": "முன்னேற்றம் {current}/{total}",
   "@pathProgressHeader": {
     "placeholders": {
       "current": {
@@ -1027,5 +1027,39 @@
   "resumeScreenerCopied": "{what} நகலெடுக்கப்பட்டது",
   "resumeScreenerResumeLabelShort": "சுயவிவரம்",
   "resumeScreenerTemplateLabelShort": "மாதிரி",
-  "resumeScreenerScanPdfHint": "{error}. ஸ்கேன் செய்யப்பட்ட PDF-இல் படிக்கக்கூடிய உரை இல்லை: அதற்குப் பதிலாக உரையை ஒட்டவும்."
+  "resumeScreenerScanPdfHint": "{error}. ஸ்கேன் செய்யப்பட்ட PDF-இல் படிக்கக்கூடிய உரை இல்லை: அதற்குப் பதிலாக உரையை ஒட்டவும்.",
+  "authOnboardSubtitle": "உங்கள் சுயவிவரம் மற்றும் கற்றல் இலக்குகளை காப்புப்பிரதி எடுத்து சாதனங்களில் ஒத்திசைக்கவும். இதைத் தவிர்த்து எப்போது வேண்டுமானாலும் அமைப்புகளில் உள்நுழையலாம்.",
+  "authRestorePromptTitle": "சேமித்த சுயவிவரம் மற்றும் இலக்குகள் கிடைத்தன",
+  "authRestorePromptBody": "உங்கள் கணக்கில் சேமிக்கப்பட்ட சுயவிவரம் கிடைத்தது ({summary}). விட்ட இடத்திலிருந்து தொடர இப்போது மீட்டமைக்கவா?",
+  "authRestoreGoalSummary": "இலக்கு: {goal}",
+  "authRestoreNameSummary": "பெயர்: {name}",
+  "authRestoreButton": "சுயவிவரம் & இலக்குகளை மீட்டமை",
+  "authStartFreshButton": "புதிதாகத் தொடங்கு",
+  "authRestoringProgress": "உங்கள் சுயவிவரம் மற்றும் இலக்குகள் மீட்டமைக்கப்படுகின்றன...",
+  "authRestoreFailed": "சேமித்த சுயவிவரத்தை இப்போது மீட்டமைக்க முடியவில்லை. அமைப்பைத் தொடரலாம் அல்லது அமைப்புகளில் மீண்டும் முயலலாம்.",
+  "settingsSectionAccountSync": "கணக்கு & இலக்கு ஒத்திசைவு",
+  "accountSyncSignedOutSubtitle": "உங்கள் சுயவிவரம், விருப்பங்கள் மற்றும் கற்றல் இலக்குகளை சாதனங்களில் ஒத்திசைக்க உள்நுழையவும். கடவுச்சொற்கள் மற்றும் AI விசைகள் ஒருபோதும் பதிவேற்றப்படாது.",
+  "accountSyncSignInWithEmail": "மின்னஞ்சல் மூலம் உள்நுழைக",
+  "accountSyncSignedInAs": "{email} ஆக உள்நுழைந்துள்ளது",
+  "accountSyncSyncing": "சுயவிவரம் மற்றும் இலக்குகள் ஒத்திசைக்கப்படுகின்றன...",
+  "accountSyncPending": "ஒத்திசைக்க காத்திருக்கும் மாற்றங்கள்",
+  "accountSyncLastSynced": "கடைசி ஒத்திசைவு: {time}",
+  "accountSyncNotSyncedYet": "இன்னும் ஒத்திசைக்கப்படவில்லை",
+  "accountSyncNowButton": "இப்போது ஒத்திசை",
+  "accountSyncSuccess": "சுயவிவரம் மற்றும் இலக்குகள் உங்கள் கணக்குடன் ஒத்திசைக்கப்பட்டன.",
+  "accountSyncFailedQueued": "இப்போது ஆஃப்லைன் அல்லது கிடைக்கவில்லை. மாற்றங்கள் உள்ளூரில் சேமிக்கப்பட்டு தானாக ஒத்திசைக்க வரிசைப்படுத்தப்பட்டுள்ளன.",
+  "accountSyncRemoteFoundTitle": "கிளவுட் சுயவிவரம் கிடைத்தது",
+  "accountSyncRemoteFoundBody": "இந்தக் கணக்கில் சேமித்த சுயவிவரம் மற்றும் இலக்குகள் கிடைத்தன ({summary}). இந்தச் சாதனத்தில் மீட்டமைக்கவா அல்லது உள்ளூர் இலக்குகளை வைத்திருக்கவா?",
+  "accountSyncRestoreButton": "கிளவுடில் இருந்து மீட்டமை",
+  "accountSyncKeepLocalButton": "இந்தச் சாதனத்தை வைத்திரு",
+  "accountSyncRestoredSuccess": "உங்கள் கணக்கிலிருந்து சுயவிவரம் மற்றும் இலக்குகள் மீட்டமைக்கப்பட்டன.",
+  "accountDeleteButton": "கணக்கு & கிளவுட் தரவை நீக்கு",
+  "accountDeleteConfirmTitle": "கணக்கு & கிளவுட் தரவை நீக்கவா?",
+  "accountDeleteConfirmBody": "இது உங்கள் கிளவுட் சுயவிவரம், ஒத்திசைக்கப்பட்ட இலக்குகள், காப்புப்பிரதி மெட்டாடேட்டா மற்றும் உள்நுழைவு கணக்கை நிரந்தரமாக நீக்கும். செயலியை மீட்டமைக்கும் வரை உள்ளூர் கற்றல் தரவு இந்தச் சாதனத்தில் இருக்கும்.",
+  "accountDeleteConfirmButton": "கணக்கை நீக்கு",
+  "accountDeleteSuccess": "கணக்கு மற்றும் கிளவுட் தரவு நீக்கப்பட்டன.",
+  "accountDeleteFailed": "கணக்கை நீக்க முடியவில்லை: {error}",
+  "accountDeleteRecentLoginTitle": "சமீபத்திய உள்நுழைவு தேவை",
+  "accountDeleteRecentLoginBody": "பாதுகாப்பிற்காக, கணக்கை நீக்கும் முன் வெளியேறி மீண்டும் உள்நுழையவும்.",
+  "accountDeleteSignOutRetry": "மீண்டும் அங்கீகரிக்க வெளியேறு"
 }

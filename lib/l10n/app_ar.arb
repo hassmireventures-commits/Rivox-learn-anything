@@ -116,13 +116,13 @@
   },
   "dashboardRecentQuizActivity": "Recent quiz activity",
   "dashboardNoQuizzesYet": "No quizzes yet",
-  "dashboardRecentQuizRow": "{topic} Â· {accuracy}% Â· {date}",
+  "dashboardRecentQuizRow": "{difficulty} | {score} | {date}",
   "@dashboardRecentQuizRow": {
     "placeholders": {
-      "topic": {
+      "difficulty": {
         "type": "String"
       },
-      "accuracy": {
+      "score": {
         "type": "String"
       },
       "date": {
@@ -192,7 +192,7 @@
   "learnPracticeFallback": "Practice",
   "studyPathGenerateFirst": "Generate a learning path first",
   "pathNotFound": "Path not found",
-  "pathProgressHeader": "Progress {current}/{total} Â· {source}",
+  "pathProgressHeader": "Progress {current}/{total}",
   "@pathProgressHeader": {
     "placeholders": {
       "current": {
@@ -956,5 +956,39 @@
   "resumeScreenerCopied": "تم نسخ {what}",
   "resumeScreenerResumeLabelShort": "السيرة الذاتية",
   "resumeScreenerTemplateLabelShort": "القالب",
-  "resumeScreenerScanPdfHint": "{error}. ملف PDF المصنوع من مسح ضوئي لا يحتوي على نص للقراءة: الصق النص بدلاً من ذلك."
+  "resumeScreenerScanPdfHint": "{error}. ملف PDF المصنوع من مسح ضوئي لا يحتوي على نص للقراءة: الصق النص بدلاً من ذلك.",
+  "authOnboardSubtitle": "احفظ ملفك الشخصي وأهدافك التعليمية وزامنها عبر الأجهزة. يمكنك تخطي هذه الخطوة وتسجيل الدخول في أي وقت من الإعدادات.",
+  "authRestorePromptTitle": "تم العثور على ملف شخصي وأهداف محفوظة",
+  "authRestorePromptBody": "عثرنا على ملف شخصي محفوظ في حسابك ({summary}). هل تريد استعادته الآن للمتابعة من حيث توقفت؟",
+  "authRestoreGoalSummary": "الهدف: {goal}",
+  "authRestoreNameSummary": "الاسم: {name}",
+  "authRestoreButton": "استعادة الملف الشخصي والأهداف المحفوظة",
+  "authStartFreshButton": "البدء من جديد بدلاً من ذلك",
+  "authRestoringProgress": "جارٍ استعادة ملفك الشخصي وأهدافك...",
+  "authRestoreFailed": "تعذرت استعادة ملفك المحفوظ الآن. يمكنك متابعة الإعداد أو المحاولة لاحقاً من الإعدادات.",
+  "settingsSectionAccountSync": "الحساب ومزامنة الأهداف",
+  "accountSyncSignedOutSubtitle": "سجّل الدخول لحفظ ملفك الشخصي وتفضيلاتك وأهدافك التعليمية ومزامنتها عبر الأجهزة. لا يتم رفع كلمات المرور أو مفاتيح الذكاء الاصطناعي مطلقاً.",
+  "accountSyncSignInWithEmail": "تسجيل الدخول بالبريد الإلكتروني",
+  "accountSyncSignedInAs": "تم تسجيل الدخول باسم {email}",
+  "accountSyncSyncing": "جارٍ مزامنة ملفك الشخصي وأهدافك...",
+  "accountSyncPending": "تغييرات بانتظار المزامنة",
+  "accountSyncLastSynced": "آخر مزامنة: {time}",
+  "accountSyncNotSyncedYet": "لم تتم المزامنة بعد",
+  "accountSyncNowButton": "مزامنة الآن",
+  "accountSyncSuccess": "تمت مزامنة الملف الشخصي والأهداف مع حسابك.",
+  "accountSyncFailedQueued": "غير متصل أو غير متاح حالياً. تم حفظ التغييرات محلياً وجدولتها للمزامنة تلقائياً.",
+  "accountSyncRemoteFoundTitle": "تم العثور على ملف سحابي محفوظ",
+  "accountSyncRemoteFoundBody": "عثرنا على بيانات ملف شخصي وأهداف محفوظة في هذا الحساب ({summary}). هل تريد استعادتها إلى هذا الجهاز أم الاحتفاظ بأهدافك المحلية الحالية؟",
+  "accountSyncRestoreButton": "استعادة من السحابة",
+  "accountSyncKeepLocalButton": "الاحتفاظ بهذا الجهاز",
+  "accountSyncRestoredSuccess": "تمت استعادة الملف الشخصي والأهداف من حسابك.",
+  "accountDeleteButton": "حذف الحساب والبيانات السحابية",
+  "accountDeleteConfirmTitle": "حذف الحساب والبيانات السحابية؟",
+  "accountDeleteConfirmBody": "سيؤدي هذا إلى حذف ملفك السحابي والأهداف المتزامنة وأي بيانات وصفية للنسخ الاحتياطي وحساب تسجيل الدخول نهائياً. تبقى بيانات الدراسة المحلية على هذا الجهاز حتى تعيد ضبط التطبيق.",
+  "accountDeleteConfirmButton": "حذف الحساب",
+  "accountDeleteSuccess": "تم حذف الحساب والبيانات السحابية.",
+  "accountDeleteFailed": "تعذر حذف الحساب: {error}",
+  "accountDeleteRecentLoginTitle": "يلزم تسجيل دخول حديث",
+  "accountDeleteRecentLoginBody": "لأسباب أمنية، يرجى تسجيل الخروج ثم تسجيل الدخول مرة أخرى قبل حذف حسابك.",
+  "accountDeleteSignOutRetry": "تسجيل الخروج لإعادة المصادقة"
 }

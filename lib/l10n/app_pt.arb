@@ -116,13 +116,13 @@
   },
   "dashboardRecentQuizActivity": "Recent quiz activity",
   "dashboardNoQuizzesYet": "No quizzes yet",
-  "dashboardRecentQuizRow": "{topic} Â· {accuracy}% Â· {date}",
+  "dashboardRecentQuizRow": "{difficulty} | {score} | {date}",
   "@dashboardRecentQuizRow": {
     "placeholders": {
-      "topic": {
+      "difficulty": {
         "type": "String"
       },
-      "accuracy": {
+      "score": {
         "type": "String"
       },
       "date": {
@@ -192,7 +192,7 @@
   "learnPracticeFallback": "Practice",
   "studyPathGenerateFirst": "Generate a learning path first",
   "pathNotFound": "Path not found",
-  "pathProgressHeader": "Progress {current}/{total} Â· {source}",
+  "pathProgressHeader": "Progress {current}/{total}",
   "@pathProgressHeader": {
     "placeholders": {
       "current": {
@@ -956,5 +956,39 @@
   "resumeScreenerCopied": "{what} copiado",
   "resumeScreenerResumeLabelShort": "Currículo",
   "resumeScreenerTemplateLabelShort": "Modelo",
-  "resumeScreenerScanPdfHint": "{error}. Um PDF escaneado não tem texto legível: cole o texto em vez disso."
+  "resumeScreenerScanPdfHint": "{error}. Um PDF escaneado não tem texto legível: cole o texto em vez disso.",
+  "authOnboardSubtitle": "Faça backup e sincronize seu perfil e metas de aprendizagem entre dispositivos. Você pode pular esta etapa e entrar quando quiser nas Configurações.",
+  "authRestorePromptTitle": "Perfil e metas salvos encontrados",
+  "authRestorePromptBody": "Encontramos um perfil salvo na sua conta ({summary}). Restaurar agora para continuar de onde parou?",
+  "authRestoreGoalSummary": "Meta: {goal}",
+  "authRestoreNameSummary": "Nome: {name}",
+  "authRestoreButton": "Restaurar perfil e metas",
+  "authStartFreshButton": "Começar do zero",
+  "authRestoringProgress": "Restaurando seu perfil e metas...",
+  "authRestoreFailed": "Não foi possível restaurar seu perfil salvo agora. Você pode continuar a configuração ou tentar novamente nas Configurações.",
+  "settingsSectionAccountSync": "Conta e sincronização de metas",
+  "accountSyncSignedOutSubtitle": "Entre para fazer backup e sincronizar seu perfil, preferências e metas entre dispositivos. Senhas e chaves de IA nunca são enviadas.",
+  "accountSyncSignInWithEmail": "Entrar com e-mail",
+  "accountSyncSignedInAs": "Conectado como {email}",
+  "accountSyncSyncing": "Sincronizando seu perfil e metas...",
+  "accountSyncPending": "Alterações aguardando sincronização",
+  "accountSyncLastSynced": "Última sincronização: {time}",
+  "accountSyncNotSyncedYet": "Ainda não sincronizado",
+  "accountSyncNowButton": "Sincronizar agora",
+  "accountSyncSuccess": "Perfil e metas sincronizados com sua conta.",
+  "accountSyncFailedQueued": "Sem conexão ou indisponível agora. As alterações foram salvas localmente e serão sincronizadas automaticamente.",
+  "accountSyncRemoteFoundTitle": "Perfil salvo na nuvem encontrado",
+  "accountSyncRemoteFoundBody": "Encontramos dados de perfil e metas salvos nesta conta ({summary}). Deseja restaurar neste dispositivo ou manter suas metas locais?",
+  "accountSyncRestoreButton": "Restaurar da nuvem",
+  "accountSyncKeepLocalButton": "Manter este dispositivo",
+  "accountSyncRestoredSuccess": "Perfil e metas restaurados da sua conta.",
+  "accountDeleteButton": "Excluir conta e dados na nuvem",
+  "accountDeleteConfirmTitle": "Excluir conta e dados na nuvem?",
+  "accountDeleteConfirmBody": "Isso exclui permanentemente seu perfil na nuvem, metas sincronizadas, metadados de backup e sua conta de acesso. Os dados locais de estudo permanecem neste dispositivo até você redefinir o app.",
+  "accountDeleteConfirmButton": "Excluir conta",
+  "accountDeleteSuccess": "Conta e dados na nuvem excluídos.",
+  "accountDeleteFailed": "Não foi possível excluir a conta: {error}",
+  "accountDeleteRecentLoginTitle": "Login recente necessário",
+  "accountDeleteRecentLoginBody": "Por segurança, saia e entre novamente antes de excluir sua conta.",
+  "accountDeleteSignOutRetry": "Sair para autenticar novamente"
 }

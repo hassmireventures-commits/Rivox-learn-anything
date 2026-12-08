@@ -116,13 +116,13 @@
   },
   "dashboardRecentQuizActivity": "Recent quiz activity",
   "dashboardNoQuizzesYet": "No quizzes yet",
-  "dashboardRecentQuizRow": "{topic} Â· {accuracy}% Â· {date}",
+  "dashboardRecentQuizRow": "{difficulty} | {score} | {date}",
   "@dashboardRecentQuizRow": {
     "placeholders": {
-      "topic": {
+      "difficulty": {
         "type": "String"
       },
-      "accuracy": {
+      "score": {
         "type": "String"
       },
       "date": {
@@ -192,7 +192,7 @@
   "learnPracticeFallback": "Practice",
   "studyPathGenerateFirst": "Generate a learning path first",
   "pathNotFound": "Path not found",
-  "pathProgressHeader": "Progress {current}/{total} Â· {source}",
+  "pathProgressHeader": "Progress {current}/{total}",
   "@pathProgressHeader": {
     "placeholders": {
       "current": {
@@ -956,5 +956,39 @@
   "resumeScreenerCopied": "{what} కాపీ చేయబడింది",
   "resumeScreenerResumeLabelShort": "రెజ్యూమ్",
   "resumeScreenerTemplateLabelShort": "టెంప్లేట్",
-  "resumeScreenerScanPdfHint": "{error}. స్కాన్ చేసిన PDFలో చదవగల టెక్స్ట్ ఉండదు: బదులుగా టెక్స్ట్ పేస్ట్ చేయండి."
+  "resumeScreenerScanPdfHint": "{error}. స్కాన్ చేసిన PDFలో చదవగల టెక్స్ట్ ఉండదు: బదులుగా టెక్స్ట్ పేస్ట్ చేయండి.",
+  "authOnboardSubtitle": "మీ ప్రొఫైల్ మరియు అభ్యాస లక్ష్యాలను బ్యాకప్ చేసి పరికరాలలో సింక్ చేయండి. మీరు దీన్ని దాటవేసి ఎప్పుడైనా సెట్టింగ్స్ నుండి సైన్ ఇన్ చేయవచ్చు.",
+  "authRestorePromptTitle": "సేవ్ చేసిన ప్రొఫైల్ మరియు లక్ష్యాలు దొరికాయి",
+  "authRestorePromptBody": "మీ ఖాతాలో సేవ్ చేసిన ప్రొఫైల్ కనిపించింది ({summary}). ఆపిన చోటు నుండి కొనసాగించడానికి ఇప్పుడే పునరుద్ధరించాలా?",
+  "authRestoreGoalSummary": "లక్ష్యం: {goal}",
+  "authRestoreNameSummary": "పేరు: {name}",
+  "authRestoreButton": "ప్రొఫైల్ & లక్ష్యాలను పునరుద్ధరించు",
+  "authStartFreshButton": "కొత్తగా ప్రారంభించు",
+  "authRestoringProgress": "మీ ప్రొఫైల్ మరియు లక్ష్యాలు పునరుద్ధరించబడుతున్నాయి...",
+  "authRestoreFailed": "సేవ్ చేసిన ప్రొఫైల్‌ను ఇప్పుడు పునరుద్ధరించలేకపోయాము. మీరు సెటప్ కొనసాగించవచ్చు లేదా సెట్టింగ్స్ నుండి మళ్లీ ప్రయత్నించవచ్చు.",
+  "settingsSectionAccountSync": "ఖాతా & లక్ష్య సింక్",
+  "accountSyncSignedOutSubtitle": "మీ ప్రొఫైల్, ప్రాధాన్యతలు మరియు అభ్యాస లక్ష్యాలను పరికరాలలో బ్యాకప్ చేసి సింక్ చేయడానికి సైన్ ఇన్ చేయండి. పాస్‌వర్డ్‌లు మరియు AI కీలు ఎప్పుడూ అప్‌లోడ్ చేయబడవు.",
+  "accountSyncSignInWithEmail": "ఇమెయిల్‌తో సైన్ ఇన్ చేయండి",
+  "accountSyncSignedInAs": "{email} గా సైన్ ఇన్ అయింది",
+  "accountSyncSyncing": "మీ ప్రొఫైల్ మరియు లక్ష్యాలు సింక్ అవుతున్నాయి...",
+  "accountSyncPending": "సింక్ కోసం మార్పులు వేచి ఉన్నాయి",
+  "accountSyncLastSynced": "చివరి సింక్: {time}",
+  "accountSyncNotSyncedYet": "ఇంకా సింక్ కాలేదు",
+  "accountSyncNowButton": "ఇప్పుడే సింక్ చేయి",
+  "accountSyncSuccess": "ప్రొఫైల్ మరియు లక్ష్యాలు మీ ఖాతాకు సింక్ అయ్యాయి.",
+  "accountSyncFailedQueued": "ప్రస్తుతం ఆఫ్‌లైన్‌లో లేదా అందుబాటులో లేదు. మార్పులు స్థానికంగా సేవ్ చేయబడి ఆటోమేటిక్ సింక్ కోసం క్యూలో ఉంచబడ్డాయి.",
+  "accountSyncRemoteFoundTitle": "సేవ్ చేసిన క్లౌడ్ ప్రొఫైల్ దొరికింది",
+  "accountSyncRemoteFoundBody": "ఈ ఖాతాలో సేవ్ చేసిన ప్రొఫైల్ మరియు లక్ష్య డేటా కనిపించింది ({summary}). ఈ పరికరంలో పునరుద్ధరించాలా లేదా ప్రస్తుత స్థానిక లక్ష్యాలను ఉంచాలా?",
+  "accountSyncRestoreButton": "క్లౌడ్ నుండి పునరుద్ధరించు",
+  "accountSyncKeepLocalButton": "ఈ పరికరాన్ని ఉంచు",
+  "accountSyncRestoredSuccess": "మీ ఖాతా నుండి ప్రొఫైల్ మరియు లక్ష్యాలు పునరుద్ధరించబడ్డాయి.",
+  "accountDeleteButton": "ఖాతా & క్లౌడ్ డేటాను తొలగించు",
+  "accountDeleteConfirmTitle": "ఖాతా & క్లౌడ్ డేటాను తొలగించాలా?",
+  "accountDeleteConfirmBody": "ఇది మీ క్లౌడ్ ప్రొఫైల్, సింక్ చేసిన లక్ష్యాలు, బ్యాకప్ మెటాడేటా మరియు సైన్-ఇన్ ఖాతాను శాశ్వతంగా తొలగిస్తుంది. యాప్ రీసెట్ చేసే వరకు స్థానిక అధ్యయన డేటా ఈ పరికరంలో ఉంటుంది.",
+  "accountDeleteConfirmButton": "ఖాతాను తొలగించు",
+  "accountDeleteSuccess": "ఖాతా మరియు క్లౌడ్ డేటా తొలగించబడ్డాయి.",
+  "accountDeleteFailed": "ఖాతాను తొలగించలేకపోయాము: {error}",
+  "accountDeleteRecentLoginTitle": "ఇటీవలి సైన్-ఇన్ అవసరం",
+  "accountDeleteRecentLoginBody": "భద్రత కోసం, మీ ఖాతాను తొలగించే ముందు దయచేసి సైన్ అవుట్ చేసి మళ్లీ సైన్ ఇన్ చేయండి.",
+  "accountDeleteSignOutRetry": "మళ్లీ ధృవీకరించడానికి సైన్ అవుట్ చేయండి"
 }

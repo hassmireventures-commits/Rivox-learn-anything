@@ -116,13 +116,13 @@
   },
   "dashboardRecentQuizActivity": "Recent quiz activity",
   "dashboardNoQuizzesYet": "No quizzes yet",
-  "dashboardRecentQuizRow": "{topic} Â· {accuracy}% Â· {date}",
+  "dashboardRecentQuizRow": "{difficulty} | {score} | {date}",
   "@dashboardRecentQuizRow": {
     "placeholders": {
-      "topic": {
+      "difficulty": {
         "type": "String"
       },
-      "accuracy": {
+      "score": {
         "type": "String"
       },
       "date": {
@@ -192,7 +192,7 @@
   "learnPracticeFallback": "Practice",
   "studyPathGenerateFirst": "Generate a learning path first",
   "pathNotFound": "Path not found",
-  "pathProgressHeader": "Progress {current}/{total} Â· {source}",
+  "pathProgressHeader": "Progress {current}/{total}",
   "@pathProgressHeader": {
     "placeholders": {
       "current": {
@@ -956,5 +956,39 @@
   "resumeScreenerCopied": "{what} copied",
   "resumeScreenerResumeLabelShort": "Resume",
   "resumeScreenerTemplateLabelShort": "Template",
-  "resumeScreenerScanPdfHint": "{error}. A PDF made from a scan has no text to read: paste the text instead."
+  "resumeScreenerScanPdfHint": "{error}. A PDF made from a scan has no text to read: paste the text instead.",
+  "authOnboardSubtitle": "Back up and sync your profile and learning goals across devices. You can skip this and sign in anytime from Settings.",
+  "authRestorePromptTitle": "Saved profile and goals found",
+  "authRestorePromptBody": "We found a saved profile on your account ({summary}). Restore it now to pick up where you left off?",
+  "authRestoreGoalSummary": "Goal: {goal}",
+  "authRestoreNameSummary": "Name: {name}",
+  "authRestoreButton": "Restore saved profile & goals",
+  "authStartFreshButton": "Start fresh instead",
+  "authRestoringProgress": "Restoring your profile and goals...",
+  "authRestoreFailed": "Could not restore your saved profile right now. You can continue with setup or try again from Settings.",
+  "settingsSectionAccountSync": "Account & Goal Sync",
+  "accountSyncSignedOutSubtitle": "Sign in to back up and sync your profile, preferences, and learning goals across devices. Passwords and AI keys are never uploaded.",
+  "accountSyncSignInWithEmail": "Sign in with email",
+  "accountSyncSignedInAs": "Signed in as {email}",
+  "accountSyncSyncing": "Syncing your profile and goals...",
+  "accountSyncPending": "Changes waiting to sync",
+  "accountSyncLastSynced": "Last synced: {time}",
+  "accountSyncNotSyncedYet": "Not synced yet",
+  "accountSyncNowButton": "Sync now",
+  "accountSyncSuccess": "Profile and goals synced to your account.",
+  "accountSyncFailedQueued": "Offline or unavailable right now. Changes are saved locally and queued to sync automatically.",
+  "accountSyncRemoteFoundTitle": "Saved cloud profile found",
+  "accountSyncRemoteFoundBody": "We found saved profile and goal data on this account ({summary}). Restore it onto this device or keep your current local goals?",
+  "accountSyncRestoreButton": "Restore from cloud",
+  "accountSyncKeepLocalButton": "Keep this device",
+  "accountSyncRestoredSuccess": "Profile and goals restored from your account.",
+  "accountDeleteButton": "Delete account & cloud data",
+  "accountDeleteConfirmTitle": "Delete account & cloud data?",
+  "accountDeleteConfirmBody": "This permanently deletes your cloud profile, synced goals, any cloud backup metadata, and your sign-in account. Local study data on this device stays until you reset the app.",
+  "accountDeleteConfirmButton": "Delete account",
+  "accountDeleteSuccess": "Account and cloud data deleted.",
+  "accountDeleteFailed": "Could not delete account: {error}",
+  "accountDeleteRecentLoginTitle": "Recent sign-in required",
+  "accountDeleteRecentLoginBody": "For security, please sign out and sign in again before deleting your account.",
+  "accountDeleteSignOutRetry": "Sign out to re-authenticate"
 }

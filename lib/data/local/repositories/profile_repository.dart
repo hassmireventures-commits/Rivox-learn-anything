@@ -36,13 +36,19 @@ class ProfileRepository {
     String name, {
     String? authUid,
     String? authEmail,
+    bool clearAuth = false,
   }) async {
     final existing = await getProfile();
     final profile = existing ?? UserProfile()
       ..createdAt = DateTime.now();
     profile.name = name.trim();
-    if (authUid != null) profile.authUid = authUid;
-    if (authEmail != null) profile.authEmail = authEmail;
+    if (clearAuth) {
+      profile.authUid = null;
+      profile.authEmail = null;
+    } else {
+      if (authUid != null) profile.authUid = authUid;
+      if (authEmail != null) profile.authEmail = authEmail;
+    }
 
     await persistUserProfile(profile);
     _onSyncRequested?.call();

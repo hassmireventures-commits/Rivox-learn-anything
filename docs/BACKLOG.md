@@ -97,7 +97,7 @@ Agents: read this file with `docs/PROJECT_LOG.md` before starting a listed item.
 | B89 | Support: mailto fallback; Donate vs Rate [F25] | done (2026-12-07; copies address when mail app fails) | support | Should have |
 | B90 | Flashcard session completion summary [F26] | done (2026-12-07) | learn | Could have |
 | B91 | Custom-scheme deep links open "Page not found" [F27] | done 2026-11-08 (router redirect plus shared normaliser, test/navigation/deep_link_test.dart) | navigation | Must have |
-| B92 | Lightweight account and goal cloud sync (`users/{uid}`) | in progress (approved 2026-12-08 for 1.4.0) | accounts, goals, infra | Must have |
+| B92 | Lightweight account and goal cloud sync (`users/{uid}`) | implemented on `feat/lightweight-cloud-sync` (ready for Firebase/Play verification) | accounts, goals, infra | Must have |
 
 ---
 
@@ -842,7 +842,7 @@ Added after the EGM round-2 critic re-audit found behaviour changes in the desig
 
 ### B92 - Lightweight account and goal cloud sync (`users/{uid}`)
 
-- **Status:** in progress (approved 2026-12-08 for 1.4.0)
+- **Status:** implemented on `feat/lightweight-cloud-sync` (2026-12-08; ready for Firebase/Play verification in `1.4.0`)
 - **Area:** accounts, goals, infra
 - **MoSCoW:** Must have
 - **Why it exists:** Onboarding offers Google and email sign-in (`WelcomeScreen`, `AuthService`), storing only `authUid` and `authEmail` locally in `UserProfile`, while B13 encrypted backup remains off (`kCloudBackupEnabled = false`). Users currently see no benefit from signing in.

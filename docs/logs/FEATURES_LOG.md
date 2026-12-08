@@ -1,5 +1,15 @@
 # Features Log
 
+## 2026-12-08 - Lightweight account and goal cloud sync (`users/{uid}`, B92)
+
+- **Type:** feature
+- **Area:** accounts, goals, onboarding, settings, compliance
+- **Files:** `firestore.rules`, `lib/data/remote/backup/lightweight_cloud_sync_service.dart`, `lib/core/providers/backup_providers.dart`, `lib/core/providers/app_providers.dart`, `lib/core/services/app_bootstrap.dart`, `lib/core/services/exam_plan_sync.dart`, `lib/data/local/repositories/learner_repository.dart`, `lib/data/local/repositories/profile_repository.dart`, `lib/features/onboarding/presentation/welcome_screen.dart`, `lib/features/settings/presentation/account_sync_settings_card.dart`, `lib/features/settings/presentation/settings_hub.dart`, `lib/features/settings/presentation/settings_screen.dart`, `lib/l10n/*.arb`, `lib/l10n/app_localizations*.dart`, `assets/legal/privacy_v1_en.md`, `assets/legal/legal_manifest.json`, `hosting/privacy/index.html`, `hosting/delete-account/index.html`, `hosting/sitemap.xml`, `test/data/remote/backup/lightweight_cloud_sync_service_test.dart`, `test/features/account_goal_sync_ui_test.dart`, `docs/BACKLOG.md`, `docs/PROJECT_LOG.md`
+- **Problem / Goal:** Onboarding offered Google and email sign-in while `kCloudBackupEnabled` remained `false`, leaving signed-in learners with no visible sync or cross-device benefit and no in-app/web account deletion flow.
+- **Solution:** Added `LightweightCloudSyncService` to store and sync a compact `users/{uid}` Firestore document (`account`, `preferences`, `activeGoal`, `secondaryGoals`, `syncMeta`) without passwords, AI keys, or uploaded library files; wired non-blocking auto-sync into `LearnerRepository` and `ProfileRepository` with local `pendingSync` retry flushed on startup; added a one-tap **Restore saved profile & goals** flow in `WelcomeScreen` (running syllabus/career-skill bootstrap before entering Home); added an always-visible **Account & Goal Sync** card in Settings (`AccountSyncSettingsCard`) supporting sign-in, remote restore/keep-local choice, status/last-synced display, manual **Sync now**, sign-out, and **Delete account & cloud data** (with `requires-recent-login` handling); made full app reset always sign out and clear local sync state; updated `firestore.rules`, localisations, Privacy Policy (`assets/legal/privacy_v1_en.md` and `hosting/privacy/index.html`), and added `hosting/delete-account/index.html`.
+- **Regression risks:** Live Firebase Firestore/Auth/Storage behaviour requires `firebase deploy --only firestore:rules,hosting` and on-device testing on a Play-signed install; Play Console Data safety and Account Deletion URL must be updated before shipping `1.4.0`.
+- **Verified:** `flutter analyze`, `dart analyze lib/l10n`, `flutter test`, and `dart run tool/check_release_hygiene.dart`.
+
 ## 2026-10-31 — Learner Knowledge Graph (local v1)
 
 - **Type:** feature

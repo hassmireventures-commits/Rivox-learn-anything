@@ -17,6 +17,7 @@ Master index for all changes. **Agents must read this file and the relevant sect
 
 | Date | Type | Title | Log |
 |------|------|-------|-----|
+| 2026-12-08 | feature | B92 lightweight account and goal cloud sync (`users/{uid}`), restore prompt, Settings card, and account deletion | [FEATURES_LOG](logs/FEATURES_LOG.md) |
 | 2026-12-08 | release | Rivox 1.3.0 (build 34) AAB + release notes (Track A, UX/M3, l10n, dormant proxy/IAP hooks) | [RELEASE_NOTES_1.3.0](RELEASE_NOTES_1.3.0.md) |
 | 2026-12-07 | bugfix | Track A reliability, safety, and colour-blindness fixes (B65-B68, B72, B76, B83, B87, B-palette) | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
 | 2026-12-07 | enhancement | Rivox 1.3.0 UX, M3 adaptive shell, l10n translations, and proxy/entitlement hooks | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |

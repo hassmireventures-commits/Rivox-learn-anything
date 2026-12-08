@@ -27,11 +27,11 @@ import '../../../core/services/ai_study_pulse_service.dart';
 import '../../../core/services/article_bookmark_store.dart';
 import '../../../core/providers/backup_providers.dart';
 import '../../../core/services/backup_flags.dart';
+import '../../../core/services/exam_plan_sync.dart';
 import '../../../core/services/goal_topic_resolver.dart';
 import '../../../core/services/learning_archive.dart';
 import '../../../core/services/daily_content_scheduler.dart';
 import '../../../core/services/exam_notification_scheduler.dart';
-import '../../../core/services/exam_plan_sync.dart';
 import '../../../core/services/notification_history_store.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/reminder_preferences.dart';
@@ -52,6 +52,7 @@ import '../../../shared/widgets/dashboard/dashboard_page_scaffold.dart';
 import '../../../shared/widgets/settings_leading_icon.dart';
 import '../../../shared/widgets/hassmire_logo.dart';
 import '../../../shared/widgets/language_picker_field.dart';
+import 'account_sync_settings_card.dart';
 import 'palette_picker.dart';
 import 'settings_hub.dart';
 
@@ -66,6 +67,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final Map<String, bool> _sectionExpanded = {
+    'account': true,
     'goals': false,
     'habits': false,
     'ai': false,
@@ -163,6 +165,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const SizedBox(height: 8),
               ],
               const ScrollableNativeAdSlot(slotId: 'settings_top'),
+              _sectionTile(
+                id: 'account',
+                title: l10n.settingsSectionAccountSync,
+                children: const [
+                  AccountSyncSettingsCard(),
+                  SizedBox(height: 8),
+                ],
+              ),
               _sectionTile(
                 id: 'goals',
                 title: l10n.settingsSectionYourGoals,
@@ -841,14 +851,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ).clearCache();
         GoalTopicResolver.clearCache();
       } else {
-        // B13: a full reset already wipes CloudBackupState via clearAll()'s
-        // blanket db.clear(), but Firebase/Google sign-in state lives outside
-        // Isar — sign out too, so the Cloud Backup screen doesn't show a
-        // stale "signed in" state for data that no longer exists locally.
+        // A full reset wipes local user/goal data while Firebase/Google sign-in
+        // and lightweight sync flags live outside Isar. Always sign out and
+        // clear sync state so the next user/onboarding starts clean.
         // (The "learning-only" branch above must NOT do this.)
-        if (kCloudBackupEnabled) {
-          await ref.read(authServiceProvider).signOut();
-        }
+        await ref.read(authServiceProvider).signOut();
+        await ref.read(lightweightCloudSyncServiceProvider).clearLocalState();
         await LearningArchive.forgetToday();
         await ref.read(isarServiceProvider).clearAll();
         await ref.read(vectorStoreProvider).clearSemanticCache();
@@ -882,6 +890,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     ref.invalidate(profileProvider);
     ref.invalidate(settingsProvider);
+    ref.invalidate(authStateProvider);
     ref.invalidate(aiProvidersProvider);
     invalidateHomeProviders(ref);
     ref.invalidate(providerUsageProvider);

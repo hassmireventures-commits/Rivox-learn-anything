@@ -116,13 +116,13 @@
   },
   "dashboardRecentQuizActivity": "Recent quiz activity",
   "dashboardNoQuizzesYet": "No quizzes yet",
-  "dashboardRecentQuizRow": "{topic} Â· {accuracy}% Â· {date}",
+  "dashboardRecentQuizRow": "{difficulty} | {score} | {date}",
   "@dashboardRecentQuizRow": {
     "placeholders": {
-      "topic": {
+      "difficulty": {
         "type": "String"
       },
-      "accuracy": {
+      "score": {
         "type": "String"
       },
       "date": {
@@ -192,7 +192,7 @@
   "learnPracticeFallback": "Practice",
   "studyPathGenerateFirst": "Generate a learning path first",
   "pathNotFound": "Path not found",
-  "pathProgressHeader": "Progress {current}/{total} Â· {source}",
+  "pathProgressHeader": "Progress {current}/{total}",
   "@pathProgressHeader": {
     "placeholders": {
       "current": {
@@ -956,5 +956,39 @@
   "resumeScreenerCopied": "已复制{what}",
   "resumeScreenerResumeLabelShort": "简历",
   "resumeScreenerTemplateLabelShort": "模板",
-  "resumeScreenerScanPdfHint": "{error}。扫描版 PDF 不含可读取文本，请改为直接粘贴文本。"
+  "resumeScreenerScanPdfHint": "{error}。扫描版 PDF 不含可读取文本，请改为直接粘贴文本。",
+  "authOnboardSubtitle": "备份并在设备间同步你的个人资料和学习目标。你可以先跳过，随时在“设置”中登录。",
+  "authRestorePromptTitle": "发现已保存的个人资料和目标",
+  "authRestorePromptBody": "我们在你的账号中发现了已保存的个人资料（{summary}）。是否立即恢复并继续之前的进度？",
+  "authRestoreGoalSummary": "目标：{goal}",
+  "authRestoreNameSummary": "姓名：{name}",
+  "authRestoreButton": "恢复已保存的资料和目标",
+  "authStartFreshButton": "重新开始设置",
+  "authRestoringProgress": "正在恢复你的个人资料和目标...",
+  "authRestoreFailed": "暂时无法恢复已保存的资料。你可以继续设置，或稍后在“设置”中重试。",
+  "settingsSectionAccountSync": "账号与目标同步",
+  "accountSyncSignedOutSubtitle": "登录后可在设备间备份和同步你的个人资料、偏好设置和学习目标。密码和 AI 密钥绝不会上传。",
+  "accountSyncSignInWithEmail": "使用邮箱登录",
+  "accountSyncSignedInAs": "已登录：{email}",
+  "accountSyncSyncing": "正在同步个人资料和目标...",
+  "accountSyncPending": "有更改等待同步",
+  "accountSyncLastSynced": "上次同步：{time}",
+  "accountSyncNotSyncedYet": "尚未同步",
+  "accountSyncNowButton": "立即同步",
+  "accountSyncSuccess": "个人资料和目标已同步到你的账号。",
+  "accountSyncFailedQueued": "当前离线或暂不可用。更改已保存在本地，并将在可用时自动同步。",
+  "accountSyncRemoteFoundTitle": "发现云端个人资料",
+  "accountSyncRemoteFoundBody": "在此账号中发现了已保存的资料和目标数据（{summary}）。要恢复到此设备，还是保留当前本地目标？",
+  "accountSyncRestoreButton": "从云端恢复",
+  "accountSyncKeepLocalButton": "保留此设备",
+  "accountSyncRestoredSuccess": "已从你的账号恢复个人资料和目标。",
+  "accountDeleteButton": "删除账号与云端数据",
+  "accountDeleteConfirmTitle": "删除账号与云端数据？",
+  "accountDeleteConfirmBody": "这将永久删除你的云端资料、同步的目标、备份元数据及登录账号。在重置应用前，本地学习数据仍会保留在此设备上。",
+  "accountDeleteConfirmButton": "删除账号",
+  "accountDeleteSuccess": "账号及云端数据已删除。",
+  "accountDeleteFailed": "无法删除账号：{error}",
+  "accountDeleteRecentLoginTitle": "需要重新登录",
+  "accountDeleteRecentLoginBody": "出于安全考虑，请先退出登录并重新登录，然后再删除账号。",
+  "accountDeleteSignOutRetry": "退出并重新验证"
 }

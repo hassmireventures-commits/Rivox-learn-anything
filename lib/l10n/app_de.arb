@@ -116,13 +116,13 @@
   },
   "dashboardRecentQuizActivity": "Recent quiz activity",
   "dashboardNoQuizzesYet": "No quizzes yet",
-  "dashboardRecentQuizRow": "{topic} Â· {accuracy}% Â· {date}",
+  "dashboardRecentQuizRow": "{difficulty} | {score} | {date}",
   "@dashboardRecentQuizRow": {
     "placeholders": {
-      "topic": {
+      "difficulty": {
         "type": "String"
       },
-      "accuracy": {
+      "score": {
         "type": "String"
       },
       "date": {
@@ -192,7 +192,7 @@
   "learnPracticeFallback": "Practice",
   "studyPathGenerateFirst": "Generate a learning path first",
   "pathNotFound": "Path not found",
-  "pathProgressHeader": "Progress {current}/{total} Â· {source}",
+  "pathProgressHeader": "Progress {current}/{total}",
   "@pathProgressHeader": {
     "placeholders": {
       "current": {
@@ -956,5 +956,39 @@
   "resumeScreenerCopied": "{what} kopiert",
   "resumeScreenerResumeLabelShort": "Lebenslauf",
   "resumeScreenerTemplateLabelShort": "Vorlage",
-  "resumeScreenerScanPdfHint": "{error}. Eine gescannte PDF enthält keinen lesbaren Text: Bitte stattdessen den Text einfügen."
+  "resumeScreenerScanPdfHint": "{error}. Eine gescannte PDF enthält keinen lesbaren Text: Bitte stattdessen den Text einfügen.",
+  "authOnboardSubtitle": "Sichere und synchronisiere dein Profil und deine Lernziele geräteübergreifend. Du kannst dies überspringen und dich jederzeit in den Einstellungen anmelden.",
+  "authRestorePromptTitle": "Gespeichertes Profil und Ziele gefunden",
+  "authRestorePromptBody": "Wir haben ein gespeichertes Profil in deinem Konto gefunden ({summary}). Jetzt wiederherstellen, um dort weiterzumachen, wo du aufgehört hast?",
+  "authRestoreGoalSummary": "Ziel: {goal}",
+  "authRestoreNameSummary": "Name: {name}",
+  "authRestoreButton": "Profil & Ziele wiederherstellen",
+  "authStartFreshButton": "Stattdessen neu beginnen",
+  "authRestoringProgress": "Profil und Ziele werden wiederhergestellt...",
+  "authRestoreFailed": "Dein gespeichertes Profil konnte gerade nicht wiederhergestellt werden. Du kannst die Einrichtung fortsetzen oder es in den Einstellungen erneut versuchen.",
+  "settingsSectionAccountSync": "Konto & Ziel-Synchronisierung",
+  "accountSyncSignedOutSubtitle": "Melde dich an, um Profil, Einstellungen und Lernziele geräteübergreifend zu sichern und zu synchronisieren. Passwörter und KI-Schlüssel werden niemals hochgeladen.",
+  "accountSyncSignInWithEmail": "Mit E-Mail anmelden",
+  "accountSyncSignedInAs": "Angemeldet als {email}",
+  "accountSyncSyncing": "Profil und Ziele werden synchronisiert...",
+  "accountSyncPending": "Änderungen warten auf Synchronisierung",
+  "accountSyncLastSynced": "Zuletzt synchronisiert: {time}",
+  "accountSyncNotSyncedYet": "Noch nicht synchronisiert",
+  "accountSyncNowButton": "Jetzt synchronisieren",
+  "accountSyncSuccess": "Profil und Ziele mit deinem Konto synchronisiert.",
+  "accountSyncFailedQueued": "Derzeit offline oder nicht erreichbar. Änderungen wurden lokal gespeichert und für die automatische Synchronisierung vorgemerkt.",
+  "accountSyncRemoteFoundTitle": "Gespeichertes Cloud-Profil gefunden",
+  "accountSyncRemoteFoundBody": "In diesem Konto wurden gespeicherte Profil- und Zieldaten gefunden ({summary}). Auf diesem Gerät wiederherstellen oder lokale Ziele behalten?",
+  "accountSyncRestoreButton": "Aus der Cloud wiederherstellen",
+  "accountSyncKeepLocalButton": "Dieses Gerät behalten",
+  "accountSyncRestoredSuccess": "Profil und Ziele aus deinem Konto wiederhergestellt.",
+  "accountDeleteButton": "Konto & Cloud-Daten löschen",
+  "accountDeleteConfirmTitle": "Konto & Cloud-Daten löschen?",
+  "accountDeleteConfirmBody": "Dadurch werden dein Cloud-Profil, synchronisierte Ziele, Backup-Metadaten und dein Anmeldekonto dauerhaft gelöscht. Lokale Lerndaten auf diesem Gerät bleiben erhalten, bis du die App zurücksetzt.",
+  "accountDeleteConfirmButton": "Konto löschen",
+  "accountDeleteSuccess": "Konto und Cloud-Daten gelöscht.",
+  "accountDeleteFailed": "Konto konnte nicht gelöscht werden: {error}",
+  "accountDeleteRecentLoginTitle": "Aktuelle Anmeldung erforderlich",
+  "accountDeleteRecentLoginBody": "Bitte melde dich aus Sicherheitsgründen ab und erneut an, bevor du dein Konto löschst.",
+  "accountDeleteSignOutRetry": "Abmelden und neu anmelden"
 }

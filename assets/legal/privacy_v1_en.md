@@ -1,21 +1,30 @@
 # Privacy Policy
 
-**Last updated:** October 11, 2026
+**Last updated:** December 8, 2026
 
 Rivox ("the App") is published by Hassmire Ventures. This Privacy Policy explains how the App handles information when you use it.
 
 ## 1. Our approach
 
-The App is designed as a local-first learning tool. We do not operate user accounts, and we do not collect, store, or transmit your personal information to our servers.
+The App is designed as a local-first learning tool. You can use Rivox offline without creating an account. If you choose to sign in with Google or email and password (powered by Firebase Authentication), the App optionally syncs your lightweight account profile, preferences, and learning goals so you can restore them across devices.
 
-## 2. Information stored on your device
+## 2. Information stored on your device and synced to your account
 
-The following stays on your device unless you choose to share it (for example, via export or the system share sheet):
+The following stays on your device unless you choose to export or share it:
 
-- Your name and learning preferences (goals, topics, reminders)
-- Quiz history, learning paths, progress, and recommendations
-- API keys you enter for AI providers (stored in secure storage)
-- App settings and optional analytics opt-in state
+- Your name, learning preferences (goals, topics, reminders), and app settings
+- Quiz history, flashcards, learning paths, progress, chat history, and uploaded library documents or resumes
+- API keys you enter for AI providers (stored in platform secure storage; never uploaded)
+- Optional analytics opt-in state
+
+If you sign in, the App stores a compact record under your user ID in Cloud Firestore (`users/{uid}`) containing:
+
+- Account details: user ID, email address, display name, sign-in provider, creation/last-login timestamps, and app version
+- Preferences: display name, preferred language, session-pacing preference, and layout preference
+- Active and secondary learning goals: goal mode, goal context (exam or role), topic list, daily minutes target, exam date/type, and role seniority
+- Sync timestamp (`updatedAt`)
+
+Passwords, AI provider API keys, quizzes, flashcards, chat logs, and uploaded resumes or library files are **not** stored in this cloud sync record.
 
 ## 3. Information sent to AI providers
 
@@ -36,7 +45,7 @@ We do not keep copies of photos, recordings, or text on our servers. NVIDIA's te
 
 ## 4. What we do not collect
 
-We do not collect email addresses, phone numbers, government IDs, payment information, precise location, or contacts. Photos and voice recordings you choose to send are processed as described in section 3 and are not stored by us.
+We do not collect phone numbers, government IDs, payment card numbers, precise location, or device contacts. We do not store your passwords or AI provider API keys on our servers. Photos and voice recordings you choose to send are processed as described in section 3 and are not stored by us. Email addresses and display names are collected only if you choose to sign in for account and goal sync.
 
 ## 5. Optional analytics
 
@@ -58,7 +67,12 @@ The App is not directed at children under 13. We do not knowingly collect person
 
 ## 9. Data retention and deletion
 
-Data remains on your device until you delete it or use "Reset app" in Settings. Uninstalling the App removes local data subject to your device behavior.
+Local study data remains on your device until you delete it or use "Reset app" in Settings. Uninstalling the App removes local data subject to your device behaviour.
+
+If you signed in, your account and synced goal record remain until you delete them:
+
+- **In the App:** Open **Settings > Account & Goal Sync > Delete account & cloud data** to permanently delete your `users/{uid}` cloud record, any associated backup metadata, and your Firebase Authentication account.
+- **By request / web guide:** Visit https://learn-anything-43970.web.app/delete-account or email **hassmireventures@gmail.com** from your account email address to request deletion.
 
 ## 10. Security
 

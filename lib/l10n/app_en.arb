@@ -125,7 +125,7 @@
   "shareCardCompleteLabel": "complete",
   "shareAsImageButton": "Share as image",
   "authOnboardTitle": "Sign in to Rivox",
-  "authOnboardSubtitle": "Save your progress and sync across devices. You can skip this and sign in anytime from Settings.",
+  "authOnboardSubtitle": "Back up and sync your profile and learning goals across devices. You can skip this and sign in anytime from Settings.",
   "authContinueWithGoogle": "Continue with Google",
   "authOrDivider": "or",
   "authEmailLabel": "Email",
@@ -260,8 +260,12 @@
   "dashboardProgressHubSubtitle": "{streak}-day streak · {xp} XP",
   "@dashboardProgressHubSubtitle": {
     "placeholders": {
-      "streak": {"type": "int"},
-      "xp": {"type": "int"}
+      "streak": {
+        "type": "int"
+      },
+      "xp": {
+        "type": "int"
+      }
     }
   },
   "dashboardAskShortcutsTitle": "Or ask Rivox",
@@ -1913,8 +1917,12 @@
   "librarySourceMeta": "{type} · {status}",
   "@librarySourceMeta": {
     "placeholders": {
-      "type": {"type": "String"},
-      "status": {"type": "String"}
+      "type": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
     }
   },
   "savedArticlesTitle": "Saved articles",
@@ -1985,7 +1993,9 @@
   "quizPlaySubmitUnanswered": "You still have {count} unanswered questions. Submit anyway?",
   "@quizPlaySubmitUnanswered": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "quizPlayTimerUrgent": "Low time",
@@ -1999,7 +2009,9 @@
   "librarySourceDeleteBody": "Remove \"{title}\" and its indexed notes from your library?",
   "@librarySourceDeleteBody": {
     "placeholders": {
-      "title": {"type": "String"}
+      "title": {
+        "type": "String"
+      }
     }
   },
   "librarySourceDeleted": "Source removed",
@@ -2009,7 +2021,9 @@
   "providerDeleteConfirmBody": "Remove \"{name}\" and its stored API key from this device?",
   "@providerDeleteConfirmBody": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "settingsImportConfirmTitle": "Import backup data?",
@@ -2020,7 +2034,9 @@
   "flashcardsSessionCompleteBody": "You reviewed {count} cards in this session.",
   "@flashcardsSessionCompleteBody": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "flashcardsBackToLearn": "Back to Path",
@@ -2042,7 +2058,9 @@
   "supportEmailCopied": "Copied {email} to clipboard",
   "@supportEmailCopied": {
     "placeholders": {
-      "email": {"type": "String"}
+      "email": {
+        "type": "String"
+      }
     }
   },
   "spokenPracticeOpen": "Spoken & written practice",
@@ -2066,7 +2084,9 @@
   "resumeScreenerMinCharsHint": "Paste more of your resume: at least {count} characters are needed.",
   "@resumeScreenerMinCharsHint": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "resumeScreenerOfflineTitle": "Offline check",
@@ -2090,14 +2110,20 @@
   "resumeScreenerAtsSingle": "ATS check of this version: {score} / 10.",
   "@resumeScreenerAtsSingle": {
     "placeholders": {
-      "score": {"type": "String"}
+      "score": {
+        "type": "String"
+      }
     }
   },
   "resumeScreenerAtsCompare": "ATS check: {before} before, {after} now (out of 10).",
   "@resumeScreenerAtsCompare": {
     "placeholders": {
-      "before": {"type": "String"},
-      "after": {"type": "String"}
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
     }
   },
   "resumeScreenerVerifyTitle": "Check every line before you send it",
@@ -2114,7 +2140,9 @@
   "resumeScreenerCopied": "{what} copied",
   "@resumeScreenerCopied": {
     "placeholders": {
-      "what": {"type": "String"}
+      "what": {
+        "type": "String"
+      }
     }
   },
   "resumeScreenerResumeLabelShort": "Resume",
@@ -2122,7 +2150,91 @@
   "resumeScreenerScanPdfHint": "{error}. A PDF made from a scan has no text to read: paste the text instead.",
   "@resumeScreenerScanPdfHint": {
     "placeholders": {
-      "error": {"type": "String"}
+      "error": {
+        "type": "String"
+      }
     }
-  }
+  },
+  "authRestorePromptTitle": "Saved profile and goals found",
+  "authRestorePromptBody": "We found a saved profile on your account ({summary}). Restore it now to pick up where you left off?",
+  "@authRestorePromptBody": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "authRestoreGoalSummary": "Goal: {goal}",
+  "@authRestoreGoalSummary": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "authRestoreNameSummary": "Name: {name}",
+  "@authRestoreNameSummary": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "authRestoreButton": "Restore saved profile & goals",
+  "authStartFreshButton": "Start fresh instead",
+  "authRestoringProgress": "Restoring your profile and goals...",
+  "authRestoreFailed": "Could not restore your saved profile right now. You can continue with setup or try again from Settings.",
+  "settingsSectionAccountSync": "Account & Goal Sync",
+  "accountSyncSignedOutSubtitle": "Sign in to back up and sync your profile, preferences, and learning goals across devices. Passwords and AI keys are never uploaded.",
+  "accountSyncSignInWithEmail": "Sign in with email",
+  "accountSyncSignedInAs": "Signed in as {email}",
+  "@accountSyncSignedInAs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "accountSyncSyncing": "Syncing your profile and goals...",
+  "accountSyncPending": "Changes waiting to sync",
+  "accountSyncLastSynced": "Last synced: {time}",
+  "@accountSyncLastSynced": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "accountSyncNotSyncedYet": "Not synced yet",
+  "accountSyncNowButton": "Sync now",
+  "accountSyncSuccess": "Profile and goals synced to your account.",
+  "accountSyncFailedQueued": "Offline or unavailable right now. Changes are saved locally and queued to sync automatically.",
+  "accountSyncRemoteFoundTitle": "Saved cloud profile found",
+  "accountSyncRemoteFoundBody": "We found saved profile and goal data on this account ({summary}). Restore it onto this device or keep your current local goals?",
+  "@accountSyncRemoteFoundBody": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "accountSyncRestoreButton": "Restore from cloud",
+  "accountSyncKeepLocalButton": "Keep this device",
+  "accountSyncRestoredSuccess": "Profile and goals restored from your account.",
+  "accountDeleteButton": "Delete account & cloud data",
+  "accountDeleteConfirmTitle": "Delete account & cloud data?",
+  "accountDeleteConfirmBody": "This permanently deletes your cloud profile, synced goals, any cloud backup metadata, and your sign-in account. Local study data on this device stays until you reset the app.",
+  "accountDeleteConfirmButton": "Delete account",
+  "accountDeleteSuccess": "Account and cloud data deleted.",
+  "accountDeleteFailed": "Could not delete account: {error}",
+  "@accountDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDeleteRecentLoginTitle": "Recent sign-in required",
+  "accountDeleteRecentLoginBody": "For security, please sign out and sign in again before deleting your account.",
+  "accountDeleteSignOutRetry": "Sign out to re-authenticate"
 }
