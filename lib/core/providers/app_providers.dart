@@ -49,6 +49,7 @@ import '../locale/locale_utils.dart';
 import '../utils/calendar_day.dart';
 import '../knowledge_graph/learner_knowledge_graph_service.dart';
 import 'ai_platform_providers.dart';
+import 'backup_providers.dart';
 
 /// Bumped after learning/full reset so KeepAlive tabs (History/Learn/Home) reload.
 final learningDataEpochProvider = StateProvider<int>((ref) => 0);
@@ -67,9 +68,15 @@ final secureKeyStorageProvider = Provider<SecureKeyStorage>(
   (ref) => SecureKeyStorage(),
 );
 
-final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
-  return ProfileRepository(ref.watch(isarServiceProvider));
-});
+final Provider<ProfileRepository> profileRepositoryProvider =
+    Provider<ProfileRepository>((ref) {
+      return ProfileRepository(
+        ref.watch(isarServiceProvider),
+        onSyncRequested: () {
+          ref.read(lightweightCloudSyncServiceProvider).scheduleSync();
+        },
+      );
+    });
 
 final providerRepositoryProvider = Provider<ProviderRepository>((ref) {
   return ProviderRepository(
@@ -114,9 +121,15 @@ final flashcardsDueCountProvider = FutureProvider.family<int, String>((
   return ref.watch(flashcardRepositoryProvider).countDue(goalMode);
 });
 
-final learnerRepositoryProvider = Provider<LearnerRepository>((ref) {
-  return LearnerRepository(ref.watch(isarServiceProvider));
-});
+final Provider<LearnerRepository> learnerRepositoryProvider =
+    Provider<LearnerRepository>((ref) {
+      return LearnerRepository(
+        ref.watch(isarServiceProvider),
+        onSyncRequested: () {
+          ref.read(lightweightCloudSyncServiceProvider).scheduleSync();
+        },
+      );
+    });
 
 final goalProgressRepositoryProvider = Provider<GoalProgressRepository>((ref) {
   return GoalProgressRepository(ref.watch(isarServiceProvider));

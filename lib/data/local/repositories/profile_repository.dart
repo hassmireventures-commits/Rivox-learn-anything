@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:isar_community/isar.dart';
 
 import '../../../core/constants/supported_languages.dart';
@@ -6,10 +7,26 @@ import '../models/app_settings.dart';
 import '../models/user_profile.dart';
 
 class ProfileRepository {
-  ProfileRepository(this._isarService);
+  ProfileRepository(this._isarService, {VoidCallback? onSyncRequested})
+      : _onSyncRequested = onSyncRequested;
 
   final IsarService _isarService;
+  final VoidCallback? _onSyncRequested;
   Isar get _db => _isarService.db;
+
+  @protected
+  Future<void> persistUserProfile(UserProfile profile) async {
+    await _db.writeTxn(() async {
+      await _db.userProfiles.put(profile);
+    });
+  }
+
+  @protected
+  Future<void> persistAppSettings(AppSettings settings) async {
+    await _db.writeTxn(() async {
+      await _db.appSettings.put(settings);
+    });
+  }
 
   Future<UserProfile?> getProfile() async {
     return _db.userProfiles.where().findFirst();
@@ -27,9 +44,8 @@ class ProfileRepository {
     if (authUid != null) profile.authUid = authUid;
     if (authEmail != null) profile.authEmail = authEmail;
 
-    await _db.writeTxn(() async {
-      await _db.userProfiles.put(profile);
-    });
+    await persistUserProfile(profile);
+    _onSyncRequested?.call();
     return profile;
   }
 
@@ -51,9 +67,7 @@ class ProfileRepository {
       ..language = 'en'
       ..roomExpiryHours = 24;
 
-    await _db.writeTxn(() async {
-      await _db.appSettings.put(settings);
-    });
+    await persistAppSettings(settings);
     return settings;
   }
 
@@ -69,9 +83,8 @@ class ProfileRepository {
     if (language != null) settings.language = SupportedLanguages.normalizeCode(language);
     if (roomExpiryHours != null) settings.roomExpiryHours = roomExpiryHours;
 
-    await _db.writeTxn(() async {
-      await _db.appSettings.put(settings);
-    });
+    await persistAppSettings(settings);
+    _onSyncRequested?.call();
     return settings;
   }
 }

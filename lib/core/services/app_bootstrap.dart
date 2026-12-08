@@ -9,6 +9,7 @@ import '../../data/local/isar_service.dart';
 import '../../data/local/repositories/learner_repository.dart';
 import '../../data/local/repositories/profile_repository.dart';
 import '../../data/remote/auth/auth_service.dart';
+import '../../data/remote/backup/lightweight_cloud_sync_service.dart';
 import '../../firebase_options.dart';
 import 'ad_service.dart';
 import 'ads_init_service.dart';
@@ -62,7 +63,8 @@ Future<void> initializeOptionalServices() async {
         }
 
         try {
-          final user = await AuthService().restoreSession();
+          final auth = AuthService();
+          final user = await auth.restoreSession();
           if (user != null) {
             final profiles = ProfileRepository(IsarService.instance);
             final existing = await profiles.getProfile();
@@ -74,6 +76,12 @@ Future<void> initializeOptionalServices() async {
                 authEmail: user.email,
               );
             }
+            final syncService = LightweightCloudSyncService(
+              authService: auth,
+              profileRepository: profiles,
+              learnerRepository: LearnerRepository(IsarService.instance),
+            );
+            unawaited(syncService.flushPendingSync());
           }
         } catch (_) {
           // Sign-in restore is best-effort. Learning data stays on device.

@@ -1,10 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 
 import '../../data/local/repositories/cloud_backup_repository.dart';
 import '../../data/local/repositories/study_repository.dart';
 import '../../data/remote/auth/auth_service.dart';
 import '../../data/remote/backup/cloud_backup_service.dart';
+import '../../data/remote/backup/lightweight_cloud_sync_service.dart';
 import 'ai_platform_providers.dart';
 import 'app_providers.dart';
 
@@ -40,3 +42,15 @@ final cloudBackupServiceProvider = Provider<CloudBackupService>((ref) {
     studyRepository: ref.watch(studyRepositoryProvider),
   );
 });
+
+/// B92 lightweight account, preference, and goal cloud sync (always enabled
+/// for signed-in users, independent of B13 `kCloudBackupEnabled`).
+final ChangeNotifierProvider<LightweightCloudSyncService>
+    lightweightCloudSyncServiceProvider =
+    ChangeNotifierProvider<LightweightCloudSyncService>((ref) {
+      return LightweightCloudSyncService(
+        authService: ref.watch(authServiceProvider),
+        profileRepository: ref.watch(profileRepositoryProvider),
+        learnerRepository: ref.watch(learnerRepositoryProvider),
+      );
+    });

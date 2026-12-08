@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:isar_community/isar.dart';
 import 'package:uuid/uuid.dart';
 
@@ -17,11 +18,32 @@ import '../models/topic_edge.dart';
 import '../models/topic_node.dart';
 
 class LearnerRepository {
-  LearnerRepository(this._isarService);
+  LearnerRepository(
+    this._isarService, {
+    VoidCallback? onSyncRequested,
+    SecondaryGoalsStore? secondaryGoalsStore,
+  })  : _onSyncRequested = onSyncRequested,
+        _secondaryGoalsStore =
+            secondaryGoalsStore ?? SecondaryGoalsStore.instance;
 
   final IsarService _isarService;
+  final VoidCallback? _onSyncRequested;
+  final SecondaryGoalsStore _secondaryGoalsStore;
   final _uuid = const Uuid();
   Isar get _db => _isarService.db;
+
+  @protected
+  Future<void> persistLearnerProfile(LearnerProfile profile) async {
+    await _db.writeTxn(() async {
+      await _db.learnerProfiles.put(profile);
+    });
+  }
+
+  @protected
+  Future<void> archiveGoalContext(String previousGoalContext) async {
+    await LearningArchive.stampOpenWork(_db, previousGoalContext);
+    await LearningArchive.forgetToday();
+  }
 
   Future<LearnerProfile> getOrCreateProfile() async {
     final existing = await _db.learnerProfiles.where().findFirst();
@@ -69,9 +91,8 @@ class LearnerRepository {
       ..helpImproveOptIn = false
       ..updatedAt = DateTime.now();
 
-    await _db.writeTxn(() async {
-      await _db.learnerProfiles.put(profile);
-    });
+    await persistLearnerProfile(profile);
+    _onSyncRequested?.call();
     return profile;
   }
 
@@ -113,8 +134,7 @@ class LearnerRepository {
       final previous = profile.goalContext.trim();
       final next = goalContext.trim();
       if (previous.isNotEmpty && previous != next) {
-        await LearningArchive.stampOpenWork(_db, previous);
-        await LearningArchive.forgetToday();
+        await archiveGoalContext(previous);
       }
       profile.goalContext = goalContext;
     }
@@ -139,9 +159,8 @@ class LearnerRepository {
     if (touchLayoutChange) profile.lastLayoutChangeAt = DateTime.now();
     profile.updatedAt = DateTime.now();
 
-    await _db.writeTxn(() async {
-      await _db.learnerProfiles.put(profile);
-    });
+    await persistLearnerProfile(profile);
+    _onSyncRequested?.call();
     return profile;
   }
 
@@ -161,7 +180,7 @@ class LearnerRepository {
       );
 
   List<SavedGoal> secondaryGoalsOf(LearnerProfile p) =>
-      SecondaryGoalsStore.instance.current;
+      _secondaryGoalsStore.current;
 
   List<SavedGoal> allGoalsOf(LearnerProfile p) => [
         primaryGoalOf(p),
@@ -169,28 +188,29 @@ class LearnerRepository {
       ];
 
   Future<LearnerProfile> addSecondaryGoal(SavedGoal goal) async {
-    await SecondaryGoalsStore.instance.load();
-    final secondary = List<SavedGoal>.of(SecondaryGoalsStore.instance.current);
+    await _secondaryGoalsStore.load();
+    final secondary = List<SavedGoal>.of(_secondaryGoalsStore.current);
     final duplicate = secondary.any(
       (g) => g.mode == goal.mode && g.context == goal.context,
     );
     if (!duplicate) {
       secondary.add(goal);
-      await SecondaryGoalsStore.instance.save(secondary);
+      await _secondaryGoalsStore.save(secondary);
+      _onSyncRequested?.call();
     }
     return getOrCreateProfile();
   }
 
   Future<LearnerProfile> switchPrimaryGoal(SavedGoal target) async {
-    await SecondaryGoalsStore.instance.load();
+    await _secondaryGoalsStore.load();
     final profile = await getOrCreateProfile();
     final current = primaryGoalOf(profile);
-    var secondary = List<SavedGoal>.of(SecondaryGoalsStore.instance.current)
+    var secondary = List<SavedGoal>.of(_secondaryGoalsStore.current)
       ..removeWhere((g) => g.mode == target.mode && g.context == target.context);
     if (current.mode != target.mode || current.context != target.context) {
       secondary.add(current);
     }
-    await SecondaryGoalsStore.instance.save(secondary);
+    await _secondaryGoalsStore.save(secondary);
     return updateProfile(
       goalMode: target.mode,
       goalContext: target.context,
