@@ -97,6 +97,7 @@ Agents: read this file with `docs/PROJECT_LOG.md` before starting a listed item.
 | B89 | Support: mailto fallback; Donate vs Rate [F25] | done (2026-12-07; copies address when mail app fails) | support | Should have |
 | B90 | Flashcard session completion summary [F26] | done (2026-12-07) | learn | Could have |
 | B91 | Custom-scheme deep links open "Page not found" [F27] | done 2026-11-08 (router redirect plus shared normaliser, test/navigation/deep_link_test.dart) | navigation | Must have |
+| B92 | Lightweight account and goal cloud sync (`users/{uid}`) | in progress (approved 2026-12-08 for 1.4.0) | accounts, goals, infra | Must have |
 
 ---
 
@@ -838,3 +839,16 @@ Added after the EGM round-2 critic re-audit found behaviour changes in the desig
 ## B-palette. Status shown by colour alone (done 2026-12-07)
 - **Problem:** several error lines are text only (create-quiz mock screen, welcome screen, quota dialog, providers screen) and the exam timer shows urgency by red versus orange alone (`quiz_play_screen.dart`). Independent of the palette feature but made more visible by Teal.
 - **Done (2026-12-07):** Added `RivoxAlert` / warning icon + urgent badge cues across those screens, moved raw oranges/greens into `RivoxColors` tokens, translated palette + 1.3.0 + Resume Screener strings across `lib/l10n/*.arb`, and regenerated `app_localizations*.dart` (note: `bn`, `ml`, `mr` have English fallback values for newly added keys where full translation is pending).
+
+### B92 - Lightweight account and goal cloud sync (`users/{uid}`)
+
+- **Status:** in progress (approved 2026-12-08 for 1.4.0)
+- **Area:** accounts, goals, infra
+- **MoSCoW:** Must have
+- **Why it exists:** Onboarding offers Google and email sign-in (`WelcomeScreen`, `AuthService`), storing only `authUid` and `authEmail` locally in `UserProfile`, while B13 encrypted backup remains off (`kCloudBackupEnabled = false`). Users currently see no benefit from signing in.
+- **Scope:**
+  1. Store a compact `users/{uid}` Firestore document containing `account` (`uid`, `email`, `displayName`, `authProvider`, `createdAt`, `lastLoginAt`, `appVersion`), `preferences` (`name`, `language`, `preferShorterSessions`, `layoutModeOverride`), `activeGoal` (`goalMode`, `goalContext`, `goals`, `dailyMinutesGoal`, `examDate`, `examType`, `roleSeniority`), `secondaryGoals` (`SecondaryGoalsStore` / `SavedGoal` list), and `syncMeta` (`updatedAt`). Never store passwords, API keys, or uploaded resume/library documents.
+  2. Automatically sync on sign-in, onboarding completion, and whenever goals or preferences are updated or switched (`LearnerRepository.updateProfile`, `addSecondaryGoal`, `switchPrimaryGoal`, and `ProfileRepository.saveProfile` / `updateSettings`), with a local `pendingSync` flag retried on next launch if offline.
+  3. Offer one-tap restore when signing in during onboarding if `users/{uid}` already exists in Firestore, plus an **Account & Goal Sync** card in Settings (sign in later, view signed-in email and last synced time, manual "Sync now", sign out, and unconditional sign-out on full app reset).
+  4. Update `firestore.rules` (`match /users/{uid}`), add in-app and hosted web **Delete account & cloud data** flows (`hosting/delete-account/index.html` or equivalent), and update `assets/legal/privacy_v1_en.md` and `hosting/privacy/index.html` for Play Console Data safety compliance.
+- **Risks:** Requires deploying updated `firestore.rules` and hosting pages, and updating Play Console Data safety + Account Deletion URL before releasing `1.4.0` to Production.
