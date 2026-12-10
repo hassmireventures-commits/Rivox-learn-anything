@@ -17,7 +17,7 @@ class BuiltInAiConfig {
   static String get proxyUrl => _proxyUrlDefine.trim();
   static bool get useProxy => proxyUrl.startsWith('https://');
   static String get effectiveBaseUrl => useProxy ? proxyUrl : baseUrl;
-  static const String defaultModel = 'meta/llama-3.2-11b-vision-instruct';
+  static const String defaultModel = 'nvidia/nemotron-3.5-lightning-30b-a3b';
   /// Fallback when primary NIM model fails or returns unusable output.
   /// nemotron-3-nano-30b-a3b reached end of life on 2026-09-01 (410), which
   /// silently broke the fallback. Lightning verified 2026-10-11: JSON in
