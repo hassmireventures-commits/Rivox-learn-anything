@@ -115,7 +115,7 @@ class _LegalDocumentScreenState extends State<LegalDocumentScreen> {
                     padding: const EdgeInsets.only(bottom: RivoxSpace.lg),
                     child: Text(
                       l10n.legalLastUpdated(_updatedAt!),
-                      style: theme.textTheme.bodySmall?.copyWith(
+                      style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),

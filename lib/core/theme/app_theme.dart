@@ -162,9 +162,6 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         systemOverlayStyle: SystemUiOverlayStyle.light,
-        titleTextStyle: textTheme.titleLarge?.copyWith(
-          color: onBarColor(colorScheme),
-        ),
       ),
       cardTheme: CardThemeData(
         elevation: 0,

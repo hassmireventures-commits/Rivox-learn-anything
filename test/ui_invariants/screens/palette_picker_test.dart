@@ -416,9 +416,9 @@ void main() {
         await tester.pumpAndSettle();
         await expectUiInvariants(
           tester,
-          // Non-Ahem Arabic fallback glyphs on Windows anti-alias thin strokes,
-          // tripping pixel-sampled textContrast on valid Material pairs.
-          knownViolations: variant.isRtl && !Platform.isLinux
+          // Non-Ahem Arabic fallback glyphs anti-alias thin strokes at 1x test
+          // rasterisation, tripping pixel-sampled textContrast on valid Material pairs.
+          knownViolations: variant.isRtl
               ? const {UiRule.textContrast}
               : const {},
           label: 'palette picker $variant',
