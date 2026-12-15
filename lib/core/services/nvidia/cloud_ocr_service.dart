@@ -63,21 +63,24 @@ class CloudOcrService {
       maxTokens: 3500,
       temperature: 0,
       timeout: const Duration(seconds: 60),
-      messages: [
-        {'role': 'user', 'content': '<img src="$dataUrl" />'},
-      ],
-      extra: {
-        'tools': [
-          {
-            'type': 'function',
-            'function': {'name': 'markdown_no_bbox'},
-          },
-        ],
-        'tool_choice': {
-          'type': 'function',
-          'function': {'name': 'markdown_no_bbox'},
-        },
+      extra: const {
+        'chat_template_kwargs': {'enable_thinking': false},
       },
+      messages: [
+        {
+          'role': 'user',
+          'content': [
+            {
+              'type': 'text',
+              'text': 'Transcribe all visible text, tables (as Markdown), and formulas from this image faithfully. Output only the extracted text.',
+            },
+            {
+              'type': 'image_url',
+              'image_url': {'url': dataUrl},
+            },
+          ],
+        },
+      ],
     );
     return parseToolCallText(message);
   }

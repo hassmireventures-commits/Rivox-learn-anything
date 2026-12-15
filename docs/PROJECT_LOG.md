@@ -17,6 +17,8 @@ Master index for all changes. **Agents must read this file and the relevant sect
 
 | Date | Type | Title | Log |
 |------|------|-------|-----|
+| 2026-12-15 | release | Rivox 1.4.0 (build 36) AAB + release notes (clean M3 UI, B92 cloud sync, updated NVIDIA models) | [RELEASE_NOTES_1.4.0](RELEASE_NOTES_1.4.0.md) |
+| 2026-12-15 | bugfix | Replace retired NVIDIA vision/OCR/embedding models, restore distinct LLM fallback, bump to 1.4.0+36 | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
 | 2026-12-15 | enhancement | Clean Material 3 Home and shared UI polish (removed gradients, orbs, watermarks, shadows) | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
 | 2026-12-08 | feature | B92 lightweight account and goal cloud sync (`users/{uid}`), restore prompt, Settings card, and account deletion | [FEATURES_LOG](logs/FEATURES_LOG.md) |
 | 2026-12-08 | release | Rivox 1.3.0 (build 34) AAB + release notes (Track A, UX/M3, l10n, dormant proxy/IAP hooks) | [RELEASE_NOTES_1.3.0](RELEASE_NOTES_1.3.0.md) |

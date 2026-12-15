@@ -17,14 +17,14 @@ class NvidiaAiConfig {
 
   static const String chatBaseUrl = 'https://integrate.api.nvidia.com/v1';
 
-  /// Image to text (photo questions, diagrams, worksheets). 200 in about 3s.
-  static const String visionModel = 'meta/llama-3.2-11b-vision-instruct';
+  /// Image to text (photo questions, diagrams, worksheets). Verified 2026-12-15 (~1s).
+  static const String visionModel = 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning';
 
-  /// Document OCR to Markdown (handwriting, tables, formulas). 200 in about 1s.
-  static const String ocrModel = 'nvidia/nemotron-parse';
+  /// Document OCR fallback (handwriting, tables, formulas). Verified 2026-12-15 (~1s).
+  static const String ocrModel = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
 
-  /// Semantic embeddings for library RAG. 2048 dims (fixed). 200 in about 1s.
-  static const String embeddingModel = 'nvidia/nemotron-3-embed-1b';
+  /// Semantic embeddings for library RAG. 2048 dims (fixed). Verified 2026-12-15.
+  static const String embeddingModel = 'nvidia/nemotron-3.5-embed-1b';
   static const int embeddingDims = 2048;
 
   /// Input/output safety classifier for chat. 200 in about 1s.

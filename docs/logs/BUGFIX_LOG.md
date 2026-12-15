@@ -1,5 +1,15 @@
 # Bug Fix Log
 
+## 2026-12-15 - Replace retired NVIDIA vision/OCR/embedding models and restore distinct LLM fallback
+
+- **Type:** bugfix
+- **Area:** ai, vision, ocr, embeddings, release
+- **Files:** `lib/core/services/built_in_ai_config.dart`, `lib/core/services/nvidia/nvidia_ai_config.dart`, `lib/core/services/nvidia/vision_service.dart`, `lib/core/services/nvidia/cloud_ocr_service.dart`, `lib/core/constants/app_constants.dart`, `pubspec.yaml`, `test/nvidia_services_test.dart`
+- **Problem / Goal:** `BuiltInAiConfig.defaultModel` and `fallbackModel` were both set to `nvidia/nemotron-3.5-lightning-30b-a3b`, breaking `BuiltInAiRouter.withModelFallback` and failing `test/built_in_ai_router_test.dart`. Live NVIDIA probes also showed `meta/llama-3.2-11b-vision-instruct` (vision), `nvidia/nemotron-parse` (OCR), and `nvidia/nemotron-3-embed-1b` (HTTP 410 embeddings) had retired on NVIDIA NIM, and `AppConstants.appVersion` still read `1.2.2`.
+- **Solution:** Set `BuiltInAiConfig.fallbackModel` to `nvidia/nemotron-3-ultra-550b-a55b` (10/10 across all 9 live generation probe tasks); switched `NvidiaAiConfig.visionModel` to `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`, `ocrModel` to `nvidia/nemotron-3.5-super-vl-120b-a12b`, and `embeddingModel` to `nvidia/nemotron-3.5-embed-1b` (2048 dims); passed `enable_thinking: false` in `VisionService` and updated `CloudOcrService._recognize` to multimodal transcription; updated `AppConstants.appVersion` to `1.4.0` and `pubspec.yaml` to `1.4.0+36`.
+- **Regression risks:** `CloudOcrService._recognize` now assumes a multimodal chat endpoint rather than `nemotron-parse` tool-call output (`parseToolCallText` stays intact and falls back to `content`).
+- **Verified:** `test/built_in_ai_router_test.dart`, `test/nvidia_services_test.dart`, `test/nvidia_live_probe_test.dart` (4/4 live probes passed), and `test/model_generation_live_probe_test.dart` (10.0/10 on both primary router chain and fallback model).
+
 ## 2026-12-07 - Track A reliability, destructive-action safety, and colour-blindness fixes
 
 - **Type:** bugfix

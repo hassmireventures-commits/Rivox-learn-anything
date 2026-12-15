@@ -120,9 +120,10 @@ void main() {
   });
 
   group('Built-in fallback model', () {
-    test('is not the retired nemotron-3-nano-30b-a3b', () {
+    test('is distinct from defaultModel and not retired nemotron-3-nano-30b-a3b', () {
       expect(BuiltInAiConfig.fallbackModel, isNot('nvidia/nemotron-3-nano-30b-a3b'));
-      expect(BuiltInAiConfig.fallbackModel, 'nvidia/nemotron-3.5-lightning-30b-a3b');
+      expect(BuiltInAiConfig.fallbackModel, isNot(BuiltInAiConfig.defaultModel));
+      expect(BuiltInAiConfig.fallbackModel, 'nvidia/nemotron-3-ultra-550b-a55b');
     });
   });
 

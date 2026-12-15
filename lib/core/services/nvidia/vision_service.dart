@@ -43,6 +43,9 @@ class VisionService {
         maxTokens: 600,
         temperature: 0.1,
         timeout: const Duration(seconds: 60),
+        extra: const {
+          'chat_template_kwargs': {'enable_thinking': false},
+        },
         messages: [
           {
             'role': 'user',
