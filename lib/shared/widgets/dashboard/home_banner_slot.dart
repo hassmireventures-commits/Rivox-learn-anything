@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../../core/guidance/guidance_controller.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/providers/app_providers.dart';
-import '../api_limit_banner.dart';
 import '../../../core/router/ask_navigation.dart';
+import '../../../core/theme/rivox_tokens.dart';
+import '../api_limit_banner.dart';
 import '../app_card.dart';
+import '../tonal_icon.dart';
 
 /// At most one contextual banner on Home (rate limit beats provider setup beats chat intro).
 enum HomeBannerKind { rateLimit, addProvider, chatIntro }
@@ -37,6 +39,8 @@ class HomeBannerSlot extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final dismissedHints = ref
         .watch(guidanceControllerProvider)
         .dismissedHintIds;
@@ -60,44 +64,56 @@ class HomeBannerSlot extends ConsumerWidget {
         onExpired: () => ref.invalidate(activeRateLimitProvider),
       ),
       HomeBannerKind.addProvider => AppCard(
-        color: Theme.of(context).colorScheme.tertiaryContainer,
+        color: scheme.surfaceContainerHigh,
         onTap: () => context.push('/settings/providers'),
         child: Row(
           children: [
-            Icon(
-              Icons.key_rounded,
-              color: Theme.of(context).colorScheme.onTertiaryContainer,
+            const TonalIcon(Icons.key_rounded, tone: TonalTone.tertiary),
+            const SizedBox(width: RivoxSpace.md),
+            Expanded(
+              child: Text(
+                l10n.dashboardAddProviderPrompt,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurface,
+                ),
+              ),
             ),
-            const SizedBox(width: 12),
-            Expanded(child: Text(l10n.dashboardAddProviderPrompt)),
-            const Icon(Icons.chevron_right_rounded),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: scheme.onSurfaceVariant,
+            ),
           ],
         ),
       ),
       HomeBannerKind.chatIntro => AppCard(
-        color: Theme.of(context).colorScheme.secondaryContainer,
+        color: scheme.surfaceContainerHigh,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
+            const TonalIcon(
               Icons.chat_bubble_rounded,
-              color: Theme.of(context).colorScheme.onSecondaryContainer,
+              tone: TonalTone.secondary,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: RivoxSpace.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     l10n.dashboardChatIntroTitle,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: RivoxSpace.xs),
                   Text(
                     l10n.dashboardChatIntroBody,
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: RivoxSpace.md),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -107,8 +123,8 @@ class HomeBannerSlot extends ConsumerWidget {
                             .dismissHint(chatIntroHintId),
                         child: Text(l10n.commonDismiss),
                       ),
-                      const SizedBox(width: 4),
-                      FilledButton(
+                      const SizedBox(width: RivoxSpace.sm),
+                      FilledButton.tonal(
                         onPressed: () {
                           ref
                               .read(guidanceControllerProvider.notifier)

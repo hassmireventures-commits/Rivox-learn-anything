@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/personalization/learning_domain.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/locale/app_localizations_ext.dart';
 import '../../core/router/app_navigation.dart';
@@ -14,7 +13,7 @@ import '../../core/theme/rivox_tokens.dart';
 import '../navigation/study_path_navigation.dart';
 import '../design_system/future/rivox_future.dart';
 
-/// Primary Home CTA for the agentic “next session” (MoSCoW M1).
+/// Primary Home CTA for the agentic "next session" (MoSCoW M1).
 class NextSessionCard extends ConsumerWidget {
   const NextSessionCard({
     super.key,
@@ -38,58 +37,33 @@ class NextSessionCard extends ConsumerWidget {
             job.kind == GenerationJobKind.path);
     final ready = job.pendingReadyRoute;
     final failed = !job.isBusy && job.errorMessage != null;
-    final personalization = ref.watch(personalizationProvider).asData?.value;
-    final domain = LearningDomains.profileForGoal([
-      personalization?.goalContextLabel ?? '',
-      ...?personalization?.primaryTopics,
-    ]);
-    final onSurface = scheme.onSurface;
     final hasBrief = aiBrief != null && aiBrief!.trim().isNotEmpty;
 
     return GlassSurfaceCard(
       featured: true,
       radius: RivoxFuture.radiusFeature,
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 16, 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 20, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // The goal illustration sits behind the text, faint, so the text can
-          // use the full width of the card instead of a narrow column.
-          Stack(
-            children: [
-              PositionedDirectional(
-                end: -6,
-                top: -8,
-                child: Opacity(
-                  opacity: 0.14,
-                  child: RivoxIllustration(icon: domain.icon, size: 150),
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _NextSessionChip(label: 'Next session'),
-                  const SizedBox(height: 12),
-                  Text(
-                    session.title,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: onSurface,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  // The line above Start: the AI's note about what the learner
-                  // is studying; the plain planner reason only while that is
-                  // loading or unavailable.
-                  Text(
-                    hasBrief ? aiBrief!.trim() : session.reason,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: onSurface,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          const _NextSessionChip(label: 'Next session'),
+          const SizedBox(height: RivoxSpace.md),
+          Text(
+            session.title,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: scheme.onSurface,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 6),
+          // The line above Start: the AI's note about what the learner
+          // is studying; the plain planner reason only while that is
+          // loading or unavailable.
+          Text(
+            hasBrief ? aiBrief!.trim() : session.reason,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
           ),
           if (failed) ...[
             const SizedBox(height: 10),
@@ -98,45 +72,42 @@ class NextSessionCard extends ConsumerWidget {
               style: theme.textTheme.bodyMedium?.copyWith(color: scheme.error),
             ),
           ],
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: GradientPrimaryButton(
-                    label: building
-                        ? (job.kind == GenerationJobKind.path
-                              ? 'Building your path'
-                              : 'Building your quiz')
-                        : ready != null
-                        ? 'Open'
-                        : _buttonLabel(session),
-                    icon: building
-                        ? Icons.autorenew_rounded
-                        : _buttonIcon(session),
-                    onPressed: building
-                        ? null
-                        : ready != null
-                        ? () {
-                            ref
-                                .read(generationJobServiceProvider)
-                                .clearTerminalState();
-                            context.push(ready);
-                          }
-                        : () => _onTap(context, ref),
-                  ),
+          const SizedBox(height: RivoxSpace.lg),
+          Row(
+            children: [
+              Expanded(
+                child: GradientPrimaryButton(
+                  label: building
+                      ? (job.kind == GenerationJobKind.path
+                            ? 'Building your path'
+                            : 'Building your quiz')
+                      : ready != null
+                      ? 'Open'
+                      : _buttonLabel(session),
+                  icon: building
+                      ? Icons.autorenew_rounded
+                      : _buttonIcon(session),
+                  onPressed: building
+                      ? null
+                      : ready != null
+                      ? () {
+                          ref
+                              .read(generationJobServiceProvider)
+                              .clearTerminalState();
+                          context.push(ready);
+                        }
+                      : () => _onTap(context, ref),
                 ),
-                const SizedBox(width: 12),
-                _PathButton(
-                  label: context.l10n.homeOpenPath,
-                  onTap: () => context.go('/learn'),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: RivoxSpace.md),
+              _PathButton(
+                label: context.l10n.homeOpenPath,
+                onTap: () => context.go('/learn'),
+              ),
+            ],
           ),
           if (!building && ready == null) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: RivoxSpace.xs),
             _AskInsteadRow(
               onTap: () => openAsk(context, prompt: AskStarters.today),
             ),
@@ -228,7 +199,7 @@ class NextSessionCard extends ConsumerWidget {
   }
 }
 
-/// The small "Next session" label with a calendar icon, in a tinted pill.
+/// The small "Next session" label with a calendar icon, in a tonal pill.
 class _NextSessionChip extends StatelessWidget {
   const _NextSessionChip({required this.label});
 
@@ -240,22 +211,28 @@ class _NextSessionChip extends StatelessWidget {
     final scheme = theme.colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.primary.withValues(alpha: 0.10),
+        color: scheme.secondaryContainer,
         borderRadius: RivoxRadius.fullAll,
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.16)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(
+          horizontal: RivoxSpace.md,
+          vertical: 6,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.calendar_today_rounded, size: 16, color: scheme.primary),
-            const SizedBox(width: 8),
+            Icon(
+              Icons.calendar_today_rounded,
+              size: 16,
+              color: scheme.onSecondaryContainer,
+            ),
+            const SizedBox(width: RivoxSpace.sm),
             Flexible(
               child: Text(
                 label,
                 style: theme.textTheme.labelLarge?.copyWith(
-                  color: scheme.primary,
+                  color: scheme.onSecondaryContainer,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -267,7 +244,7 @@ class _NextSessionChip extends StatelessWidget {
   }
 }
 
-/// "Ask Rivox instead" row: the existing action, styled as a quiet link.
+/// "Ask Rivox instead" row: a clean text-action row without underline clutter.
 class _AskInsteadRow extends StatelessWidget {
   const _AskInsteadRow({required this.onTap});
 
@@ -279,33 +256,38 @@ class _AskInsteadRow extends StatelessWidget {
     final scheme = theme.colorScheme;
     return InkWell(
       onTap: onTap,
-      borderRadius: RivoxRadius.lgAll,
+      borderRadius: RivoxRadius.mdAll,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Row(
-          children: [
-            Icon(Icons.info_outline_rounded, size: 22, color: scheme.primary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                context.l10n.nextSessionAskInstead,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: scheme.primary,
-                  decoration: TextDecoration.underline,
-                  decorationColor: scheme.primary,
+        constraints: const BoxConstraints(minHeight: RivoxSize.minTapTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: RivoxSpace.xs),
+          child: Row(
+            children: [
+              Icon(Icons.info_outline_rounded, size: 20, color: scheme.primary),
+              const SizedBox(width: RivoxSpace.md),
+              Expanded(
+                child: Text(
+                  context.l10n.nextSessionAskInstead,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
-          ],
+              Icon(
+                Icons.chevron_right_rounded,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// The round button beside Start: opens the Path tab, the learning plan the
-/// session belongs to.
+/// The round tonal button beside Start: opens the Path tab, the learning plan
+/// the session belongs to.
 class _PathButton extends StatelessWidget {
   const _PathButton({required this.label, required this.onTap});
 
@@ -323,18 +305,18 @@ class _PathButton extends StatelessWidget {
       child: Tooltip(
         message: label,
         child: Material(
-          color: scheme.primary.withValues(alpha: 0.12),
+          color: scheme.secondaryContainer,
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
             child: SizedBox(
-              width: 56,
-              height: 56,
+              width: 54,
+              height: 54,
               child: Icon(
                 Icons.arrow_forward_rounded,
-                color: scheme.primary,
-                size: 26,
+                color: scheme.onSecondaryContainer,
+                size: 24,
               ),
             ),
           ),

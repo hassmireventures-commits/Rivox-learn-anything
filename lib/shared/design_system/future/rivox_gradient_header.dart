@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/theme/rivox_tokens.dart';
 import 'rivox_future.dart';
 
-/// The top of a screen: the brand gradient with soft abstract shapes and large
-/// rounded bottom corners, white text on top.
+/// Clean, flat Material 3 editorial header rendered on [ColorScheme.surface].
 ///
-/// Two sizes. The compact form (default) is a title bar for the tab screens.
-/// The hero form is the Home header: brand mark, status pill and bell, the goal
-/// line, the greeting, and a large faint illustration from the learner's goal.
+/// Two sizes. The compact form (default) is a title bar for the tab and detail
+/// screens with a subtle bottom hairline divider. The hero form is the Home
+/// header: brand mark, status pill and bell, the goal line, and the greeting.
 class RivoxGradientHeader extends StatelessWidget {
   const RivoxGradientHeader({
     super.key,
@@ -25,7 +25,6 @@ class RivoxGradientHeader extends StatelessWidget {
   final List<Widget> actions;
   final bool hero;
 
-  static const double _bottomRadius = 32;
   static const String _logoAsset = 'assets/branding/rivox_logo.png';
 
   @override
@@ -36,25 +35,24 @@ class RivoxGradientHeader extends StatelessWidget {
     final hero = this.hero && !bigText;
     final theme = Theme.of(context);
     final s = theme.colorScheme;
-    final onBar = RivoxFuture.onBar;
+    final isDark = theme.brightness == Brightness.dark;
     final topInset = MediaQuery.paddingOf(context).top;
 
-    // Icon buttons and icons on the bar read the on-bar colour.
     final barTheme = theme.copyWith(
-      iconTheme: IconThemeData(color: onBar),
+      iconTheme: IconThemeData(color: s.onSurface),
       iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(foregroundColor: onBar),
+        style: IconButton.styleFrom(foregroundColor: s.onSurface),
       ),
     );
 
     final titleStyle = hero
         ? theme.textTheme.headlineMedium?.copyWith(
-            color: onBar,
-            fontWeight: FontWeight.w800,
+            color: s.onSurface,
+            fontWeight: FontWeight.w700,
             height: 1.15,
           )
         : theme.textTheme.titleLarge?.copyWith(
-            color: onBar,
+            color: s.onSurface,
             fontWeight: FontWeight.w700,
           );
 
@@ -67,12 +65,12 @@ class RivoxGradientHeader extends StatelessWidget {
             subtitle!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: onBar.withValues(alpha: 0.92),
-              fontWeight: FontWeight.w500,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: s.primary,
+              fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: RivoxSpace.xs),
         ],
         Semantics(
           header: true,
@@ -90,7 +88,7 @@ class RivoxGradientHeader extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: onBar.withValues(alpha: 0.9),
+              color: s.onSurfaceVariant,
             ),
           ),
         ],
@@ -103,40 +101,37 @@ class RivoxGradientHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Brand on the left, status and bell on the right; at large text sizes
-          // the actions wrap under the brand instead of overflowing.
+          // Brand on the left, status and bell on the right; at large text
+          // sizes the actions wrap under the brand instead of overflowing.
           SizedBox(
             width: double.infinity,
             child: Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
-              runSpacing: 4,
+              runSpacing: RivoxSpace.xs,
               children: [
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // The app's own logo (the same R as the launcher icon).
                     ClipRRect(
-                      borderRadius: const BorderRadius.all(
-                        Radius.circular(RivoxFuture.radiusTile * 0.7),
-                      ),
+                      borderRadius: RivoxRadius.smAll,
                       child: Image.asset(
                         _logoAsset,
-                        width: 40,
-                        height: 40,
+                        width: 36,
+                        height: 36,
                         fit: BoxFit.cover,
                         excludeFromSemantics: true,
                         errorBuilder: (_, _, _) =>
-                            const RivoxMark(size: 28),
+                            RivoxMark(size: 28, color: s.primary),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Text(
                       'RIVOX',
                       style: theme.textTheme.titleLarge?.copyWith(
-                        color: onBar,
+                        color: s.onSurface,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
+                        letterSpacing: 1.1,
                       ),
                     ),
                   ],
@@ -145,21 +140,20 @@ class RivoxGradientHeader extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          // Keep the greeting clear of the illustration on the right.
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 48),
-            child: texts,
-          ),
+          const SizedBox(height: RivoxSpace.lg),
+          texts,
         ],
       );
     } else {
       content = ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: RivoxSize.minTapTarget),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            if (leading != null) ...[leading!, const SizedBox(width: 4)],
+            if (leading != null) ...[
+              leading!,
+              const SizedBox(width: RivoxSpace.xs),
+            ],
             Expanded(child: texts),
             ...actions,
           ],
@@ -167,65 +161,35 @@ class RivoxGradientHeader extends StatelessWidget {
       );
     }
 
-    final stops = RivoxFuture.headerStops(s);
+    final overlayStyle = (isDark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark)
+        .copyWith(statusBarColor: const Color(0x00000000));
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: const Color(0x00000000),
-      ),
-      child: Padding(
-        padding: EdgeInsets.only(bottom: hero ? 4 : 12),
-        child: Theme(
-          data: barTheme,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RivoxFuture.header(s),
-              borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(_bottomRadius),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: stops[1].withValues(alpha: 0.30),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
+      value: overlayStyle,
+      child: Theme(
+        data: barTheme,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: s.surface,
+            border: hero
+                ? null
+                : Border(
+                    bottom: BorderSide(
+                      color: s.outlineVariant.withValues(alpha: 0.5),
+                      width: 1,
+                    ),
+                  ),
+          ),
+          child: Padding(
+            padding: EdgeInsetsDirectional.fromSTEB(
+              leading != null && !hero ? RivoxSpace.xs : 20,
+              topInset + (hero ? RivoxSpace.md : RivoxSpace.sm),
+              actions.isEmpty || hero ? 20 : RivoxSpace.sm,
+              hero ? RivoxSpace.lg : RivoxSpace.md,
             ),
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(_bottomRadius),
-              ),
-              child: Stack(
-                children: [
-                  // Soft abstract shapes.
-                  PositionedDirectional(
-                    end: -50,
-                    top: -40,
-                    child: _Orb(
-                      size: hero ? 220 : 150,
-                      color: onBar.withValues(alpha: 0.06),
-                    ),
-                  ),
-                  PositionedDirectional(
-                    start: -60,
-                    bottom: -90,
-                    child: _Orb(
-                      size: hero ? 210 : 140,
-                      color: onBar.withValues(alpha: 0.04),
-                    ),
-                  ),
-                  Padding(
-                    padding: EdgeInsetsDirectional.fromSTEB(
-                      leading != null && !hero ? 4 : 20,
-                      topInset + (hero ? 12 : 8),
-                      actions.isEmpty || hero ? 20 : 8,
-                      hero ? 28 : 16,
-                    ),
-                    child: content,
-                  ),
-                ],
-              ),
-            ),
+            child: content,
           ),
         ),
       ),
@@ -233,25 +197,7 @@ class RivoxGradientHeader extends StatelessWidget {
   }
 }
 
-class _Orb extends StatelessWidget {
-  const _Orb({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-      ),
-    );
-  }
-}
-
-/// A translucent circular button for the header (the notification bell).
+/// A tonal circular button for the header (for example the notification bell).
 class HeaderCircleButton extends StatelessWidget {
   const HeaderCircleButton({
     super.key,
@@ -270,18 +216,19 @@ class HeaderCircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onBar = RivoxFuture.onBar;
+    final theme = Theme.of(context);
+    final s = theme.colorScheme;
     return Semantics(
       button: true,
       label: badgeCount > 0 ? '$label, $badgeCount new' : label,
       excludeSemantics: true,
       onTap: onPressed,
       child: SizedBox(
-        width: 48,
-        height: 48,
+        width: RivoxSize.minTapTarget,
+        height: RivoxSize.minTapTarget,
         child: Center(
           child: Material(
-            color: onBar.withValues(alpha: 0.18),
+            color: s.surfaceContainerHigh,
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
@@ -293,7 +240,7 @@ class HeaderCircleButton extends StatelessWidget {
                   clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: [
-                    Icon(icon, color: onBar, size: 22),
+                    Icon(icon, color: s.onSurfaceVariant, size: 22),
                     if (badgeCount > 0)
                       PositionedDirectional(
                         top: 4,
@@ -303,23 +250,22 @@ class HeaderCircleButton extends StatelessWidget {
                             minWidth: 18,
                             minHeight: 18,
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: RivoxSpace.xs,
+                          ),
                           decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.error,
-                            borderRadius: const BorderRadius.all(
-                              Radius.circular(9),
-                            ),
-                            border: Border.all(color: onBar, width: 1.5),
+                            color: s.error,
+                            borderRadius: RivoxRadius.fullAll,
+                            border: Border.all(color: s.surface, width: 1.5),
                           ),
                           alignment: Alignment.center,
                           child: Text(
                             badgeCount > 9 ? '9+' : '$badgeCount',
-                            style: Theme.of(context).textTheme.labelSmall
-                                ?.copyWith(
-                                  color: Theme.of(context).colorScheme.onError,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.1,
-                                ),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: s.onError,
+                              fontWeight: FontWeight.w800,
+                              height: 1.1,
+                            ),
                           ),
                         ),
                       ),

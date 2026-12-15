@@ -681,8 +681,7 @@ class _CareerReadinessCard extends ConsumerWidget {
   }
 }
 
-/// The "AI Online" status in a translucent pill on the gradient header. The
-/// badge itself is unchanged: tapping it re-checks the AI provider.
+/// The AI status pill rendered on the editorial Home header.
 class _StatusPill extends StatelessWidget {
   const _StatusPill({required this.onOpen});
 
@@ -690,15 +689,16 @@ class _StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 8),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: RivoxFuture.scrim,
+          color: scheme.surfaceContainerHigh,
           borderRadius: RivoxRadius.fullAll,
-          border: Border.all(color: RivoxFuture.onBar.withValues(alpha: 0.22)),
+          border: Border.all(color: scheme.outlineVariant),
         ),
-        child: AiStatusBadge(onColoredBar: true, onOpen: onOpen),
+        child: AiStatusBadge(onColoredBar: false, onOpen: onOpen),
       ),
     );
   }

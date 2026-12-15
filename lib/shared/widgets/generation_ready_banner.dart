@@ -5,24 +5,18 @@ import '../../core/providers/app_providers.dart';
 import '../../core/router/app_navigation.dart';
 import '../../core/router/app_router.dart';
 import '../../core/services/generation_job_service.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/rivox_tokens.dart';
 
-/// Global, always-visible "your quiz/path is ready" indicator — the missing
-/// companion to [GenerationTopBanner] (which only ever covered the
-/// "generating" state). Shown whenever a job finished successfully while
-/// the user was away from wherever it started (`!uiAttached`, same guard
-/// `GenerationTopBanner` uses), regardless of which screen triggered it —
-/// this is the single place "ready" surfaces globally, so chat-triggered
-/// generations get the exact same treatment as Create Quiz/Learn-path ones.
-///
-/// Tapping opens the result and calls [GenerationJobService.clearTerminalState]
-/// so this can never get stuck showing a stale "ready" state forever; the
-/// dismiss (X) button clears it without navigating.
+/// Global, always-visible "your quiz/path is ready" indicator, the companion
+/// to [GenerationTopBanner]. Shown whenever a job finished successfully while
+/// the user was away from wherever it started (`!uiAttached`).
 class GenerationReadyBanner extends ConsumerWidget {
   const GenerationReadyBanner({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final job = ref.watch(generationJobServiceProvider);
     final show =
         !job.isRunning &&
@@ -31,9 +25,9 @@ class GenerationReadyBanner extends ConsumerWidget {
         job.successRoute != null;
 
     final label = switch (job.kind) {
-      GenerationJobKind.path => 'Learning path ready — tap to open',
-      GenerationJobKind.quiz => 'Quiz ready — tap to open',
-      _ => 'Ready — tap to open',
+      GenerationJobKind.path => 'Learning path ready, tap to open',
+      GenerationJobKind.quiz => 'Quiz ready, tap to open',
+      _ => 'Ready, tap to open',
     };
 
     return IgnorePointer(
@@ -50,11 +44,19 @@ class GenerationReadyBanner extends ConsumerWidget {
               duration: const Duration(milliseconds: 200),
               opacity: show ? 1 : 0,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                padding: const EdgeInsets.fromLTRB(
+                  RivoxSpace.md,
+                  RivoxSpace.sm,
+                  RivoxSpace.md,
+                  0,
+                ),
                 child: Material(
-                  color: Colors.transparent,
+                  color: scheme.primaryContainer,
+                  borderRadius: RivoxRadius.mdAll,
+                  clipBehavior: Clip.antiAlias,
+                  elevation: 0,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: RivoxRadius.mdAll,
                     onTap: show
                         ? () async {
                             final route = job.successRoute;
@@ -63,11 +65,8 @@ class GenerationReadyBanner extends ConsumerWidget {
                             try {
                               // Use the raw router directly (same mechanism
                               // notification taps already rely on
-                              // successfully — see
-                              // NotificationService._navigateFromNotification)
-                              // rather than context.push from this
-                              // above-the-router overlay context, which has
-                              // been unreliable here.
+                              // successfully) rather than context.push from
+                              // this above-the-router overlay context.
                               final needsShell =
                                   route.startsWith('/quiz/') ||
                                   route.startsWith('/paths/');
@@ -89,54 +88,50 @@ class GenerationReadyBanner extends ConsumerWidget {
                         : null,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
+                        horizontal: RivoxSpace.md,
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        gradient: LinearGradient(
-                          colors: AppTheme.brandGradient(
-                            Theme.of(context).colorScheme,
-                          ).colors,
+                        borderRadius: RivoxRadius.mdAll,
+                        border: Border.all(
+                          color: scheme.outlineVariant.withValues(alpha: 0.6),
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.18),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.check_circle_rounded,
-                            size: 16,
-                            color: Colors.white,
+                            size: 18,
+                            color: scheme.onPrimaryContainer,
                           ),
                           const SizedBox(width: 10),
                           Flexible(
                             child: Text(
                               label,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: scheme.onPrimaryContainer,
                                 fontWeight: FontWeight.w600,
-                                fontSize: 13,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           const SizedBox(width: 6),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: show ? () => job.clearTerminalState() : null,
-                            child: const Padding(
-                              padding: EdgeInsets.all(2),
-                              child: Icon(
-                                Icons.close_rounded,
-                                size: 16,
-                                color: Colors.white,
+                          Semantics(
+                            button: true,
+                            label: 'Dismiss',
+                            child: InkWell(
+                              borderRadius: RivoxRadius.fullAll,
+                              onTap: show
+                                  ? () => job.clearTerminalState()
+                                  : null,
+                              child: Padding(
+                                padding: const EdgeInsets.all(RivoxSpace.xs),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  size: 16,
+                                  color: scheme.onPrimaryContainer,
+                                ),
                               ),
                             ),
                           ),

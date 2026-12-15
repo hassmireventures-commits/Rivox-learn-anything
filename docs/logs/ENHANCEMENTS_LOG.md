@@ -1,5 +1,15 @@
 ﻿# Enhancements Log
 
+## 2026-12-15 - Clean Material 3 Home and shared design-system polish
+
+- **Type:** enhancement
+- **Area:** ui, design-system, dashboard, navigation, quiz
+- **Files:** `lib/shared/design_system/future/{rivox_future,rivox_gradient_header,rivox_bottom_navigation}.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`, `lib/shared/widgets/{ai_status_badge,next_session_card,generation_ready_banner,generation_top_banner}.dart`, `lib/shared/widgets/dashboard/{home_banner_slot,horizontal_feature_card}.dart`, `lib/features/quiz/presentation/quiz_play_screen.dart`, `docs/DESIGN_SYSTEM_FUTURE.md`, `docs/PROJECT_LOG.md`, `test/ui_invariants/screens/home_redesign_test.dart`, `test/design_system_lint_allowlist.txt`
+- **Problem / Goal:** Replace artificial multi-stop gradients, decorative header orbs, tilted card watermarks, floating nav pill shadows, and gradient banners/progress bars with authentic Google Material 3 tonal surfaces, clean typography, and grounded navigation.
+- **Solution:** Converted `GlassSurfaceCard` to flat M3 tonal surfaces (`surfaceContainerLow`/`surfaceContainer` and subtle primary-tinted `surfaceContainerLowest` for `featured: true`) with `1dp` `outlineVariant` hairlines, `RivoxRadius.lgAll`, and zero drop shadows; turned `GradientPrimaryButton` into a solid M3 `primary`/`onPrimary` pill; flattened `RivoxIllustration` into an upright `primaryContainer` tile; replaced `RivoxGradientHeader` gradient/orbs/overhang with a flat `surface` header, adaptive `SystemUiOverlayStyle`, `surfaceContainerHigh` controls, and a `1dp` bottom divider on compact bars; moved `RivoxBottomNavigation` to a grounded edge-to-edge `NavigationBar` on `surfaceContainer` with `secondaryContainer` indicator; removed the `NextSessionCard` watermark and underline link decoration; harmonised `HomeBannerSlot` with `surfaceContainerHigh`, `TonalIcon`, and `FilledButton.tonal`; replaced gradients in `GenerationReadyBanner`, `GenerationTopBanner`, `HorizontalFeatureCard`, and `QuizPlayScreen` progress bar with M3 tonal containers and `LinearProgressIndicator`; updated `home_redesign_test.dart` contrast checks and regenerated `build/home_shots/*.png`.
+- **Regression risks:** Visual shift on all screens sharing `GeometricWavyHeader`, `MainBottomNav`, and `AppCard`; real-device light/dark/RTL inspection pending.
+- **Verified:** File-scoped `flutter analyze`, `test/design_system_lint_test.dart`, `test/app_card_glass_test.dart`, `test/ui_invariants/screens/home_redesign_test.dart`, `test/home_banner_slot_test.dart`, `test/dashboard_section_planner_test.dart`, and `test/shell_tab_layout_test.dart`.
+
 ## 2026-12-07 - Rivox 1.3.0 UX, M3 shell, l10n, and proxy/entitlement hooks
 
 - **Type:** enhancement

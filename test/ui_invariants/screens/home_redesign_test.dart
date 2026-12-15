@@ -82,10 +82,8 @@ Widget _home() {
           currentBranchIndex: 0,
           onBranchSelected: (_) {},
         ),
-        body: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RivoxFuture.page(Theme.of(context).colorScheme),
-          ),
+        body: ColoredBox(
+          color: Theme.of(context).colorScheme.surface,
           child: Column(
             children: [
               RivoxGradientHeader(
@@ -97,12 +95,13 @@ Widget _home() {
                     padding: const EdgeInsetsDirectional.only(end: 8),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: RivoxFuture.scrim,
-                        borderRadius: const BorderRadius.all(
-                          Radius.circular(999),
+                        color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                        borderRadius: RivoxRadius.fullAll,
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
                         ),
                       ),
-                      child: const AiStatusBadge(onColoredBar: true),
+                      child: const AiStatusBadge(onColoredBar: false),
                     ),
                   ),
                   HeaderCircleButton(
@@ -166,9 +165,15 @@ List<Override> _overrides() => [
 ];
 
 Future<void> _shot(WidgetTester tester, String name) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
-    find.byKey(const ValueKey('home')),
-  );
+  final finder = find.byKey(const ValueKey('home'));
+  await tester.runAsync(() async {
+    await precacheImage(
+      const AssetImage('assets/branding/rivox_logo.png'),
+      tester.element(finder),
+    );
+  });
+  await tester.pump();
+  final boundary = tester.renderObject<RenderRepaintBoundary>(finder);
   await tester.runAsync(() async {
     final image = await boundary.toImage(pixelRatio: 2);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -208,8 +213,8 @@ void main() {
     }
   }
 
-  // White text on every gradient stop, for every palette, in both modes.
-  group('header gradient contrast', () {
+  // Material 3 surface/foreground contrast for every palette, in both modes.
+  group('header and surface contrast', () {
     double ratio(Color a, Color c) {
       final la = a.computeLuminance();
       final lc = c.computeLuminance();
@@ -220,55 +225,50 @@ void main() {
     for (final palette in RivoxPalette.values) {
       for (final b in Brightness.values) {
         test(
-          '${palette.id} ${b.name}: white on every stop is at least 5.5:1',
+          '${palette.id} ${b.name}: M3 header, card, CTA and nav pairs meet 4.5:1',
           () {
-            final stops = RivoxFuture.headerStops(palette.scheme(b));
-            expect(stops.length, 3);
-            for (final c in stops) {
+            final s = palette.scheme(b);
+            final statusColors = RivoxColors.forBrightness(b);
+            final pairs = <String, (Color, Color)>{
+              'onSurface / surface': (s.onSurface, s.surface),
+              'onSurfaceVariant / surface': (s.onSurfaceVariant, s.surface),
+              'onSurfaceVariant / surfaceContainerHigh': (
+                s.onSurfaceVariant,
+                s.surfaceContainerHigh,
+              ),
+              'onPrimary / primary': (s.onPrimary, s.primary),
+              'onPrimaryContainer / primaryContainer': (
+                s.onPrimaryContainer,
+                s.primaryContainer,
+              ),
+              'onSecondaryContainer / secondaryContainer': (
+                s.onSecondaryContainer,
+                s.secondaryContainer,
+              ),
+              'success / surfaceContainerHigh': (
+                statusColors.success,
+                s.surfaceContainerHigh,
+              ),
+              'warning / surfaceContainerHigh': (
+                statusColors.warning,
+                s.surfaceContainerHigh,
+              ),
+              'error / surfaceContainerHigh': (
+                s.error,
+                s.surfaceContainerHigh,
+              ),
+            };
+            for (final entry in pairs.entries) {
               expect(
-                ratio(RivoxFuture.onBar, c),
+                ratio(entry.value.$1, entry.value.$2),
                 greaterThanOrEqualTo(4.5),
-                reason: '$c',
-              );
-            }
-          },
-        );
-        test(
-          '${palette.id} ${b.name}: the offline status text stays readable on every stop (3:1)',
-          () {
-            final warning = RivoxColors
-                .dark
-                .warning; // the light tone used on coloured bars
-            for (final c in RivoxFuture.headerStops(palette.scheme(b))) {
-              expect(
-                ratio(warning, c),
-                greaterThanOrEqualTo(3.0),
-                reason: '$c',
+                reason: '${palette.id} ${b.name} ${entry.key}',
               );
             }
           },
         );
       }
     }
-
-    test(
-      'hued palettes keep the gradient out of green (hue 167 and above)',
-      () {
-        for (final palette in RivoxPalette.values.where(
-          (p) => p != RivoxPalette.graphite,
-        )) {
-          for (final b in Brightness.values) {
-            for (final c in RivoxFuture.headerStops(palette.scheme(b))) {
-              expect(
-                HSLColor.fromColor(c).hue,
-                greaterThanOrEqualTo(167),
-                reason: '${palette.id} ${b.name} $c',
-              );
-            }
-          }
-        }
-      },
-    );
   });
 
   // The assembled Home for several palettes under light, dark, 200% text and Arabic.

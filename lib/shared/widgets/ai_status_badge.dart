@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/services/ai_status_service.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/rivox_colors.dart';
+import '../../core/theme/rivox_tokens.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Small badge showing the current AI provider health.
@@ -26,15 +27,19 @@ class AiStatusBadge extends ConsumerWidget {
     final statusState = ref.watch(aiStatusProvider);
     final notifier = ref.read(aiStatusProvider.notifier);
 
+    final theme = Theme.of(context);
+    final statusColors = onColoredBar
+        ? RivoxColors.dark
+        : context.rivoxColors;
+    final errorColor = onColoredBar
+        ? theme.colorScheme.errorContainer
+        : theme.colorScheme.error;
+
     final (color, icon, statusText) = _presentation(
       l10n: l10n,
       status: statusState.status,
-      lightTones:
-          onColoredBar || Theme.of(context).brightness == Brightness.dark,
-      errorColor:
-          (onColoredBar || Theme.of(context).brightness == Brightness.dark)
-          ? const Color(0xFFF28B82)
-          : Theme.of(context).colorScheme.error,
+      statusColors: statusColors,
+      errorColor: errorColor,
     );
 
     final providerLine = statusState.providerName;
@@ -63,7 +68,7 @@ class AiStatusBadge extends ConsumerWidget {
               notifier.checkNow();
               onOpen?.call();
             },
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: RivoxRadius.xlAll,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Row(
@@ -99,13 +104,11 @@ class AiStatusBadge extends ConsumerWidget {
   (Color, IconData, String) _presentation({
     required AppLocalizations l10n,
     required AiProviderCheckStatus status,
-    required bool lightTones,
+    required RivoxColors statusColors,
     required Color errorColor,
   }) {
-    // Google status colours, tuned per brightness so they read on the surface.
-    final dark = lightTones;
-    final onlineColor = dark ? const Color(0xFF81C995) : AppTheme.accentGreen;
-    final warnColor = dark ? const Color(0xFFFDD663) : const Color(0xFFB06000);
+    final onlineColor = statusColors.success;
+    final warnColor = statusColors.warning;
 
     return switch (status) {
       AiProviderCheckStatus.connecting => (

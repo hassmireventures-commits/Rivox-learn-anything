@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'rivox_future.dart';
-
 /// One destination of [RivoxBottomNavigation].
 class RivoxNavItem {
   const RivoxNavItem({
@@ -19,9 +17,9 @@ class RivoxNavItem {
   final GlobalKey? iconKey;
 }
 
-/// A Material 3 navigation bar in a floating, rounded glass container: a soft
-/// pill behind the selected destination, bold selected label, labels always
-/// shown, 48dp or larger targets, and the system navigation inset respected.
+/// A grounded, edge-to-edge Material 3 [NavigationBar] on
+/// [ColorScheme.surfaceContainer] with a subtle top hairline divider,
+/// [ColorScheme.secondaryContainer] active indicator, and zero drop shadow.
 class RivoxBottomNavigation extends StatelessWidget {
   const RivoxBottomNavigation({
     super.key,
@@ -36,68 +34,62 @@ class RivoxBottomNavigation extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final double? iconSize;
 
-  static const double _radius = 28;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final s = theme.colorScheme;
-    final shape = const BorderRadius.all(Radius.circular(_radius));
 
     final navTheme = NavigationBarThemeData(
       backgroundColor: const Color(0x00000000),
       elevation: 0,
       height: 68,
-      indicatorColor: s.primary.withValues(
-        alpha: s.brightness == Brightness.dark ? 0.28 : 0.14,
-      ),
+      indicatorColor: s.secondaryContainer,
       indicatorShape: const StadiumBorder(),
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return theme.textTheme.labelMedium?.copyWith(
-          color: selected ? s.primary : s.onSurfaceVariant,
-          fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+          color: selected ? s.onSurface : s.onSurfaceVariant,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
         );
       }),
       iconTheme: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
-        return IconThemeData(color: selected ? s.primary : s.onSurfaceVariant);
+        return IconThemeData(
+          color: selected ? s.onSecondaryContainer : s.onSurfaceVariant,
+        );
       }),
     );
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: RivoxFuture.glass(s),
-            borderRadius: shape,
-            border: Border.all(color: RivoxFuture.glassEdge(s)),
-            boxShadow: RivoxFuture.shadow(s, strength: 0.8),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: s.surfaceContainer,
+        border: Border(
+          top: BorderSide(
+            color: s.outlineVariant.withValues(alpha: 0.6),
+            width: 1,
           ),
-          child: ClipRRect(
-            borderRadius: shape,
-            // The SafeArea above already handled the system inset.
-            child: MediaQuery.removePadding(
-              context: context,
-              removeBottom: true,
-              child: NavigationBarTheme(
-                data: navTheme,
-                child: NavigationBar(
-                  selectedIndex: selectedIndex.clamp(0, items.length - 1),
-                  onDestinationSelected: onSelected,
-                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-                  destinations: [
-                    for (final d in items)
-                      NavigationDestination(
-                        icon: Icon(d.icon, key: d.iconKey, size: iconSize),
-                        selectedIcon: Icon(d.selectedIcon, size: iconSize),
-                        label: d.label,
-                      ),
-                  ],
-                ),
-              ),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        // The SafeArea above already handled the system inset.
+        child: MediaQuery.removePadding(
+          context: context,
+          removeBottom: true,
+          child: NavigationBarTheme(
+            data: navTheme,
+            child: NavigationBar(
+              selectedIndex: selectedIndex.clamp(0, items.length - 1),
+              onDestinationSelected: onSelected,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              destinations: [
+                for (final d in items)
+                  NavigationDestination(
+                    icon: Icon(d.icon, key: d.iconKey, size: iconSize),
+                    selectedIcon: Icon(d.selectedIcon, size: iconSize),
+                    label: d.label,
+                  ),
+              ],
             ),
           ),
         ),

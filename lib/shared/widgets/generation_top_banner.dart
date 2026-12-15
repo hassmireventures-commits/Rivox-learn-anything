@@ -5,16 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/locale/app_localizations_ext.dart';
 import '../../core/providers/app_providers.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/theme/rivox_tokens.dart';
 
 /// Global, always-visible indicator shown on top of every screen while a
 /// generation job is running in the background (i.e. the user navigated
-/// away from the screen that started it) — so they're never tempted to
-/// start another generation without realizing one is already in flight.
-///
-/// Deliberately only shows when `isRunning && !uiAttached`: the originating
-/// screen already has its own full-screen [GenerationOverlay] while attached,
-/// so this would just be redundant there.
+/// away from the screen that started it), so they are never tempted to
+/// start another generation without realising one is already in flight.
 class GenerationTopBanner extends ConsumerStatefulWidget {
   const GenerationTopBanner({super.key});
 
@@ -38,6 +34,9 @@ class _GenerationTopBannerState extends ConsumerState<GenerationTopBanner>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final job = ref.watch(generationJobServiceProvider);
     final show = job.isRunning && !job.uiAttached;
 
@@ -55,52 +54,54 @@ class _GenerationTopBannerState extends ConsumerState<GenerationTopBanner>
               duration: const Duration(milliseconds: 200),
               opacity: show ? 1 : 0,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: Material(
-                  color: Colors.transparent,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
+                padding: const EdgeInsets.fromLTRB(
+                  RivoxSpace.md,
+                  RivoxSpace.sm,
+                  RivoxSpace.md,
+                  0,
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer,
+                    borderRadius: RivoxRadius.mdAll,
+                    border: Border.all(
+                      color: scheme.outlineVariant.withValues(alpha: 0.6),
                     ),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      gradient: LinearGradient(
-                        colors: AppTheme.brandGradient(
-                          Theme.of(context).colorScheme,
-                        ).colors,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.18),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: RivoxSpace.md,
+                      vertical: 10,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        AnimatedBuilder(
-                          animation: _spin,
-                          builder: (context, child) => Transform.rotate(
-                            angle: _spin.value * 2 * math.pi,
-                            child: child,
-                          ),
-                          child: const Icon(
+                        if (reduce)
+                          Icon(
                             Icons.autorenew_rounded,
                             size: 16,
-                            color: Colors.white,
+                            color: scheme.onSecondaryContainer,
+                          )
+                        else
+                          AnimatedBuilder(
+                            animation: _spin,
+                            builder: (context, child) => Transform.rotate(
+                              angle: _spin.value * 2 * math.pi,
+                              child: child,
+                            ),
+                            child: Icon(
+                              Icons.autorenew_rounded,
+                              size: 16,
+                              color: scheme.onSecondaryContainer,
+                            ),
                           ),
-                        ),
                         const SizedBox(width: 10),
                         Flexible(
                           child: Text(
                             context.l10n.generationInProgressStrip,
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: scheme.onSecondaryContainer,
                               fontWeight: FontWeight.w600,
-                              fontSize: 13,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),

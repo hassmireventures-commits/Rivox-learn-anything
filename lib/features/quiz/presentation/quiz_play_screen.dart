@@ -826,32 +826,13 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
             Semantics(
               label: l10n.quizQuestionProgress(_index + 1, _questions.length),
               value: '${((_index + 1) / _questions.length * 100).round()}%',
-              child: _voiceInterview
-                  ? LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 8,
-                      borderRadius: BorderRadius.circular(8),
-                      color: accent,
-                    )
-                  : ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: SizedBox(
-                        height: 8,
-                        child: Stack(
-                          children: [
-                            ColoredBox(color: scheme.surfaceContainerHighest),
-                            FractionallySizedBox(
-                              widthFactor: progress,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: AppTheme.brandGradient(Theme.of(context).colorScheme),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 8,
+                borderRadius: RivoxRadius.smAll,
+                color: _voiceInterview ? accent : scheme.primary,
+                backgroundColor: scheme.surfaceContainerHighest,
+              ),
             ),
             if (_isTimedMock && _session!.examDurationSeconds != null) ...[
               const SizedBox(height: 12),
