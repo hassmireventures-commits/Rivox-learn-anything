@@ -55,6 +55,8 @@ app.*.map.json
 
 # Local dart-defines (Built-in AI key etc.)
 /tool/.local_dart_defines.json
+# Local Play Developer API service-account key
+/tool/.play_service_account.json
 
 # Kotlin build cache created by AGP 8.13+
 /android/.kotlin/
