@@ -1,5 +1,15 @@
 ﻿# Enhancements Log
 
+## 2026-12-16 - Organic growth loop: polite in-app review prompts, B58 Play Store URL, and hosting CTA audit
+
+- **Type:** enhancement
+- **Area:** growth, sharing, reviews, hosting
+- **Files:** `pubspec.yaml`, `pubspec.lock`, `lib/core/services/in_app_review_service.dart`, `lib/shared/widgets/share_card.dart`, `lib/features/learn/presentation/path_detail_screen.dart`, `lib/features/quiz/presentation/results_screen.dart`, `lib/shared/widgets/dashboard/achievement_unlock_listener.dart`, `hosting/blog/{ielts-practice-the-paper,jee-main-paper-practice,neet-ug-syllabus-practice,upsc-prelims-from-the-syllabus}/index.html`, `hosting/games/{dino,2048,flashcard-flip,memory-match,quiz-sprint,typing-sprint,word-scramble}/index.html`, `test/in_app_review_service_test.dart`, `test/share_card_test.dart`, `docs/PROJECT_LOG.md`
+- **Problem / Goal:** Encourage organic Play Store ratings and downloads without spamming users, touching the live Play Store listing, or referencing any unowned custom domain.
+- **Solution:** Added `in_app_review` (`^2.0.12`) and `InAppReviewService` with local JSON throttling (30-day cooldown, lifetime cap of 3 prompts, `isAvailable()` check before consuming quota) triggered only after positive moments (completed quiz >= 80% accuracy excluding demo quizzes, active 7-day+ streak, or completed learning path) in `ResultsScreen`, `AchievementUnlockListener`, and `PathDetailScreen`. Extended `ShareCard` (`footerLine`), `shareCardAsImage` (`shareText`), and `buildPathCompletionShareCard` / `buildPathCompletionShareText` so B58 path completion and quiz result shares include `https://play.google.com/store/apps/details?id=com.aiquiz.ai_quiz_app`, and routed the app-bar image share action on completed paths to the completion card. Audited `hosting/`: confirmed zero `learnanything.app` references, added `/rivox` nav links to 4 exam blog posts and 2 vendored game pages, and added `Get Rivox` Play Store CTAs to 5 mini-game headers.
+- **Regression risks:** Live Google Play in-app review sheet requires a Play-installed release build on physical Android hardware; hosting HTML changes require `firebase deploy --only hosting` to go live.
+- **Verified:** `flutter analyze --no-fatal-infos`, `dart run tool/check_release_hygiene.dart`, `test/in_app_review_service_test.dart`, `test/share_card_test.dart`, `test/design_system_lint_test.dart`, `test/widget_test.dart`.
+
 ## 2026-12-15 - Clean Material 3 Home and shared design-system polish
 
 - **Type:** enhancement

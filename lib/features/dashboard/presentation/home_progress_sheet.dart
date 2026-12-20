@@ -14,6 +14,7 @@ import '../../../shared/widgets/bottom_native_ad_slot.dart';
 import '../../../shared/widgets/stat_tile.dart';
 import '../../../shared/widgets/dashboard/achievement_badges.dart';
 import '../../../shared/widgets/dashboard/achievement_unlock_listener.dart';
+import '../../../shared/widgets/dashboard/concept_mastery_map_view.dart';
 import '../../../shared/widgets/dashboard/weekly_xp_chart.dart';
 import 'insights_expand_sheet.dart';
 
@@ -121,6 +122,19 @@ class _HomeProgressSheetBody extends ConsumerWidget {
         WeeklyXpChart(stats: stats),
         const SizedBox(height: AppTheme.cardGap),
         _StatsGrid(stats: stats, columns: statsColumns),
+        const SizedBox(height: AppTheme.cardGap),
+        ConceptMasterySummaryCard(
+          onOpenExplorer: () {
+            final nav = Navigator.of(context);
+            nav.pop();
+            showConceptMasterySheet(nav.context);
+          },
+          onPractiseTopic: (topic) {
+            final router = GoRouter.of(context);
+            Navigator.pop(context);
+            router.push('/quiz/create?topic=${Uri.encodeComponent(topic.trim())}');
+          },
+        ),
         const SizedBox(height: AppTheme.cardGap),
         Text(
           l10n.dashboardAchievementsTitle,

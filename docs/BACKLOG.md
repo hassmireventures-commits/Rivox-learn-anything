@@ -63,7 +63,7 @@ Agents: read this file with `docs/PROJECT_LOG.md` before starting a listed item.
 | B55 | ASO repositioning as "AI Tutor and Study Planner" | done (2026-10-12, Play Console updated) | aso, marketing | Must have |
 | B56 | Website: AI-tutor positioning and agentic-era articles | done (2026-10-11) | hosting, seo, content | Should have |
 | B57 | Leagues lite: weekly XP board (self first, friends later) | backlog (proposed 2026-10-11) | gamification | Could have |
-| B58 | Shareable path completion card | backlog (proposed 2026-10-11) | gamification, sharing | Should have |
+| B58 | Shareable path completion card | done (2026-12-16) | gamification, sharing | Should have |
 | B59 | NVIDIA multimodal tutor: photo questions, voice input, read-aloud, semantic RAG, safety guard, cloud OCR fallback | done (2026-10-11) | ai, chat, library | Must have |
 | B60 | Move NVIDIA calls behind a server proxy; rotate shared keys | partial (BUILTIN_AI_PROXY_URL & WHISPER_PROXY_URL hooks wired 2026-12-07; server deploy & key rotation pending) | ai, security, infra | Must have (before scale) |
 | B61 | Clear the semantic vector cache on source delete and Reset app | done (2026-10-12) | library, privacy | Should have |
@@ -713,8 +713,8 @@ Still later: a friends board on top of accounts, B45 AGP 9. The personal weekly 
 
 ### B58 - Shareable path completion card
 
-- **Status:** done (2026-10-12) | **MoSCoW:** Should have
-- **Shipped:** Share as image is inside the path share button. When a path is complete, Share completion writes an image with the title, modules finished, and streak, and it says it is a practice record, not a certificate.
+- **Status:** done (2026-12-16) | **MoSCoW:** Should have
+- **Shipped:** Share as image is inside the path share button. When a path is complete, Share completion writes an image with the title, modules finished, and streak, and it says it is a practice record, not a certificate. Updated on 2026-12-16 (`buildPathCompletionShareCard`, `buildPathCompletionShareText`, `ShareCard`) to include the Google Play Store URL (`https://play.google.com/store/apps/details?id=com.aiquiz.ai_quiz_app`) in both completion cards and quiz result image shares.
 
 ### B59 - Report a problem and fix it
 

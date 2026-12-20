@@ -30,6 +30,7 @@ import 'question_stimulus_view.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
 import '../../../core/services/gamification/level_snapshot_store.dart';
 import '../../../core/services/gamification/topic_best_store.dart';
+import '../../../core/services/in_app_review_service.dart';
 import '../../../shared/widgets/dashboard/achievement_unlock_listener.dart';
 import '../../../shared/widgets/dashboard/xp_earned_chip.dart';
 import '../../../shared/widgets/primary_button.dart';
@@ -154,6 +155,23 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
       _controller.forward();
       if (session != null) {
         await celebrateAchievementsIfAny(ref, context);
+        if (!mounted) return;
+        var pathCompleted = false;
+        if (session.pathId != null && session.pathId!.isNotEmpty) {
+          try {
+            final path = await ref.read(learnerRepositoryProvider).getPath(session.pathId!);
+            pathCompleted = path?.status == 'completed';
+          } catch (_) {}
+        }
+        await InAppReviewService.instance.maybeRequestForQuizCompletion(
+          accuracy: session.accuracy,
+          questionCount: session.questionCount,
+          isCompleted: session.completedAt != null,
+          quizKind: session.quizKind,
+          currentStreak: stats?.currentStreak ?? 0,
+          activeToday: stats?.activeToday ?? false,
+          isPathCompleted: pathCompleted,
+        );
       }
     } catch (e) {
       if (!mounted) return;
@@ -196,9 +214,13 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
         statValue: '${s.correctCount ?? 0}/${s.questionCount}',
         statLabel: l10n.shareCardCorrectLabel,
         metaLine: '$accuracy% · ${date.day}/${date.month}/${date.year}',
+        footerLine: AppConstants.playStoreUrl,
         icon: Icons.emoji_events_rounded,
       ),
       fileNamePrefix: 'rivox_quiz_result',
+      shareText:
+          '${l10n.resultsShareText(s.correctCount ?? 0, s.questionCount, accuracy.toString(), s.topic)}\n'
+          '${AppConstants.playStoreUrl}',
     );
   }
 

@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
 import '../../../shared/widgets/tonal_icon.dart';
+import '../../../shared/widgets/dashboard/concept_mastery_map_view.dart';
 import '../../../shared/widgets/dashboard/dashboard_page_scaffold.dart';
 
 /// Profile hub: settings, history, and account shortcuts (replaces History tab).
@@ -76,6 +77,19 @@ class YouScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppTheme.cardGap),
               ],
+              AppCard(
+                onTap: () => showConceptMasterySheet(context),
+                child: const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: TonalIcon(Icons.hub_rounded, tone: TonalTone.info),
+                  title: Text('Concept Mastery Map'),
+                  subtitle: Text(
+                    'Explore mastered, developing, and weak topics locally',
+                  ),
+                  trailing: Icon(Icons.chevron_right_rounded),
+                ),
+              ),
+              const SizedBox(height: AppTheme.cardGap),
               AppCard(
                 onTap: () => context.push('/history-full'),
                 child: ListTile(

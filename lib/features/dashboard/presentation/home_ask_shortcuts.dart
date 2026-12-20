@@ -7,6 +7,7 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/router/ask_navigation.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../library/presentation/scan_to_quiz_contract.dart';
 import 'home_goal_practice.dart';
 
 /// Steers quiz/path creation through Ask; Quick Quiz + goal practice on Today.
@@ -85,6 +86,24 @@ class HomeAskShortcuts extends ConsumerWidget {
             ActionChip(
               label: Text(l10n.dashboardAskShortcutPath),
               onPressed: () => openAsk(context, prompt: AskStarters.path),
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.document_scanner_rounded, size: 18),
+              label: const Text('Scan to quiz'),
+              onPressed: () async {
+                final raw =
+                    await context.push<String>('/library/scan?instantQuiz=1');
+                if (raw == null || raw.trim().isEmpty || !context.mounted) {
+                  return;
+                }
+                final decoded =
+                    ScanToQuizContract.decodeQuizResult(raw) ?? raw.trim();
+                if (decoded.isEmpty || !context.mounted) return;
+                context.push(
+                  '/quiz/create',
+                  extra: ScanToQuizContract.buildCreateQuizArgs(decoded),
+                );
+              },
             ),
           ],
         ),

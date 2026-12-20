@@ -38,6 +38,8 @@ import '../services/llm_manager.dart';
 import '../services/quiz_of_the_day_service.dart';
 import '../services/built_in_ai_quota.dart';
 import '../services/interview_tts_service.dart';
+import '../services/learner_memory.dart';
+import '../services/learner_memory_service.dart';
 import '../services/whisper_stt_service.dart';
 import '../services/article_bookmark_store.dart';
 import '../models/provider_usage.dart';
@@ -395,4 +397,21 @@ final articleBookmarkStoreProvider =
       final store = ArticleBookmarkStore.instance;
       ref.onDispose(() {});
       return store;
+    });
+
+/// Computes a local-only [LearnerMemorySnapshot] from Isar without any AI or
+/// network call, backing the B62 Concept Mastery Map explorer.
+final learnerMemoryServiceProvider = Provider<LearnerMemoryService>((ref) {
+  return LearnerMemoryService(
+    isarService: ref.watch(isarServiceProvider),
+    learnerRepository: ref.watch(learnerRepositoryProvider),
+    quizRepository: ref.watch(quizRepositoryProvider),
+    knowledgeRepository: ref.watch(knowledgeRepositoryProvider),
+  );
+});
+
+final learnerMemorySnapshotProvider =
+    FutureProvider.autoDispose<LearnerMemorySnapshot>((ref) async {
+      ref.watch(learningDataEpochProvider);
+      return ref.watch(learnerMemoryServiceProvider).compute();
     });

@@ -125,6 +125,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     .read(recommendationEngineProvider)
                     .refreshRecommendations();
                 ref.invalidate(dashboardStatsProvider);
+                ref.invalidate(learnerMemorySnapshotProvider);
                 ref.invalidate(personalizationProvider);
                 ref.invalidate(nextDecisionProvider);
                 ref.invalidate(nextSessionProvider);

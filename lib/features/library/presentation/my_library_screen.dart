@@ -18,6 +18,7 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
 import '../../../shared/widgets/confirm_destructive_dialog.dart';
 import '../../../shared/widgets/primary_button.dart';
+import 'scan_to_quiz_contract.dart';
 
 class MyLibraryScreen extends ConsumerStatefulWidget {
   const MyLibraryScreen({super.key, this.initialGoalMode});
@@ -148,6 +149,17 @@ class _MyLibraryScreenState extends ConsumerState<MyLibraryScreen> {
     }
   }
 
+  Future<void> _scanToQuiz() async {
+    final raw = await context.push<String>('/library/scan?instantQuiz=1');
+    if (raw == null || raw.trim().isEmpty || !mounted) return;
+    final decoded = ScanToQuizContract.decodeQuizResult(raw) ?? raw.trim();
+    if (decoded.isEmpty || !mounted) return;
+    context.push(
+      '/quiz/create',
+      extra: ScanToQuizContract.buildCreateQuizArgs(decoded),
+    );
+  }
+
   Future<void> _scanPages() async {
     final l10n = context.l10n;
     if (!_consent) {
@@ -158,6 +170,14 @@ class _MyLibraryScreenState extends ConsumerState<MyLibraryScreen> {
     }
     final text = await context.push<String>('/library/scan');
     if (text == null || text.trim().isEmpty || !mounted) return;
+    final quizText = ScanToQuizContract.decodeQuizResult(text);
+    if (quizText != null) {
+      context.push(
+        '/quiz/create',
+        extra: ScanToQuizContract.buildCreateQuizArgs(quizText),
+      );
+      return;
+    }
 
     setState(() => _busy = true);
     try {
@@ -431,6 +451,12 @@ class _MyLibraryScreenState extends ConsumerState<MyLibraryScreen> {
             onPressed: _busy ? null : _scanPages,
             icon: const Icon(Icons.camera_alt_rounded),
             label: Text(l10n.cameraScanTitle),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            onPressed: _busy ? null : _scanToQuiz,
+            icon: const Icon(Icons.document_scanner_rounded),
+            label: const Text('Scan to Quiz (instant)'),
           ),
           const SizedBox(height: 20),
           Text(l10n.libraryYourSources, style: Theme.of(context).textTheme.titleMedium),

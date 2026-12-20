@@ -10,20 +10,41 @@ import '../../../core/services/nvidia/cloud_ocr_service.dart';
 import '../../../core/services/ocr_service.dart';
 import '../../../core/theme/rivox_tokens.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/design_system/rivox_alert.dart';
+import '../../../shared/design_system/rivox_button.dart';
 import '../../../shared/widgets/primary_button.dart';
+import 'scan_to_quiz_contract.dart';
 
-/// B34 — Camera-to-Quiz. Live camera preview, capture one or more pages,
+/// B34 - Camera-to-Quiz. Live camera preview, capture one or more pages,
 /// then a mandatory review step (OCR is never perfect) before the extracted
-/// text is handed back to the caller for Library ingestion. Pops with the
-/// final, learner-edited text (a `String`), or `null` if cancelled.
+/// text is handed back to the caller for Library ingestion or instant quiz
+/// generation. Pops with the final, learner-edited text (`String`), a
+/// `quiz:`-prefixed string for instant quiz mode, `image:` for photo mode,
+/// or `null` if cancelled.
 class CameraScanScreen extends StatefulWidget {
-  const CameraScanScreen({super.key, this.returnImage = false});
+  const CameraScanScreen({
+    super.key,
+    this.returnImage = false,
+    this.instantQuizMode = false,
+    this.initialReviewText,
+  });
 
   /// When true, pops with `imageResultPrefix + path` of the first photo
   /// (no OCR), for "ask the tutor about this photo".
   final bool returnImage;
 
+  /// When true, prioritises "Generate quiz now" in the review step so a
+  /// learner can scan a page, whiteboard, or worksheet straight into a quiz
+  /// without multi-page Library ingestion first.
+  final bool instantQuizMode;
+
+  /// Optional pre-filled OCR text for testing the review step directly
+  /// without opening hardware cameras.
+  @visibleForTesting
+  final String? initialReviewText;
+
   static const String imageResultPrefix = 'image:';
+  static const String quizResultPrefix = ScanToQuizContract.quizResultPrefix;
 
   @override
   State<CameraScanScreen> createState() => _CameraScanScreenState();
@@ -47,8 +68,14 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
   @override
   void initState() {
     super.initState();
-    _textController = TextEditingController();
-    _initCamera();
+    final initial = widget.initialReviewText;
+    _textController = TextEditingController(text: initial ?? '');
+    if (initial != null) {
+      _reviewing = true;
+      _initializing = false;
+    } else {
+      _initCamera();
+    }
   }
 
   Future<void> _initCamera() async {
@@ -159,6 +186,12 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
     Navigator.of(context).pop(_textController.text.trim());
   }
 
+  void _confirmInstantQuiz() {
+    Navigator.of(context).pop(
+      ScanToQuizContract.encodeQuizResult(_textController.text),
+    );
+  }
+
   @override
   void dispose() {
     _controller?.dispose();
@@ -177,34 +210,35 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
     final l10n = context.l10n;
 
     if (_reviewing) {
+      final isEmptyText = _textController.text.trim().isEmpty;
+      final reviewHint = isEmptyText
+          ? l10n.cameraScanEmptyText
+          : (widget.instantQuizMode
+              ? 'Check or edit the scanned text, then generate your quiz.'
+              : l10n.cameraScanReviewHint);
       return Scaffold(
         appBar: AppBar(title: Text(l10n.cameraScanReviewTitle)),
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(RivoxSpace.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  _textController.text.trim().isEmpty ? l10n.cameraScanEmptyText : l10n.cameraScanReviewHint,
+                  reviewHint,
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 if (_usedCloudOcr) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.auto_fix_high_rounded, size: 16, color: Theme.of(context).colorScheme.primary),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'The on-device scan was unclear, so this was read with AI OCR. Check it before saving.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: RivoxSpace.sm),
+                  RivoxAlert(
+                    variant: RivoxAlertVariant.info,
+                    icon: Icons.auto_fix_high_rounded,
+                    title: 'AI OCR fallback used',
+                    description:
+                        'The on-device scan was unclear, so this was read with AI OCR. Check it before continuing.',
                   ),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: RivoxSpace.md),
                 Expanded(
                   child: TextField(
                     controller: _textController,
@@ -214,13 +248,49 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
                     decoration: const InputDecoration(border: OutlineInputBorder()),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: RivoxSpace.md),
                 ValueListenableBuilder<TextEditingValue>(
                   valueListenable: _textController,
-                  builder: (context, value, _) => PrimaryButton(
-                    label: l10n.cameraScanConfirmButton,
-                    onPressed: value.text.trim().isEmpty ? null : _confirmImport,
-                  ),
+                  builder: (context, value, _) {
+                    final disabled = value.text.trim().isEmpty;
+                    if (widget.instantQuizMode) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          PrimaryButton(
+                            label: 'Generate quiz now',
+                            icon: Icons.auto_awesome_rounded,
+                            onPressed: disabled ? null : _confirmInstantQuiz,
+                          ),
+                          const SizedBox(height: RivoxSpace.sm),
+                          RivoxButton(
+                            label: l10n.cameraScanConfirmButton,
+                            variant: RivoxButtonVariant.outlined,
+                            icon: Icons.library_add_rounded,
+                            expand: true,
+                            onPressed: disabled ? null : _confirmImport,
+                          ),
+                        ],
+                      );
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        PrimaryButton(
+                          label: l10n.cameraScanConfirmButton,
+                          onPressed: disabled ? null : _confirmImport,
+                        ),
+                        const SizedBox(height: RivoxSpace.sm),
+                        RivoxButton(
+                          label: 'Generate quiz now',
+                          variant: RivoxButtonVariant.tonal,
+                          icon: Icons.auto_awesome_rounded,
+                          expand: true,
+                          onPressed: disabled ? null : _confirmInstantQuiz,
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
@@ -250,10 +320,28 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.cameraScanTitle)),
+      appBar: AppBar(
+        title: Text(widget.instantQuizMode ? 'Scan to Quiz' : l10n.cameraScanTitle),
+      ),
       body: SafeArea(
         child: Column(
           children: [
+            if (widget.instantQuizMode)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  RivoxSpace.lg,
+                  RivoxSpace.sm,
+                  RivoxSpace.lg,
+                  RivoxSpace.sm,
+                ),
+                child: RivoxAlert(
+                  variant: RivoxAlertVariant.info,
+                  icon: Icons.document_scanner_rounded,
+                  title: 'Scan a page, whiteboard, or worksheet',
+                  description:
+                      'Capture one or more pages, check the text, and generate a quiz right away.',
+                ),
+              ),
             Expanded(child: CameraPreview(_controller!)),
             if (_ocrError != null)
               Padding(

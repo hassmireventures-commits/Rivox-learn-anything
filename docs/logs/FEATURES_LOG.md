@@ -1,5 +1,15 @@
 # Features Log
 
+## 2026-12-16 - Instant Scan-to-Quiz Lens fast-path and Visual Concept Mastery Map
+
+- **Type:** feature
+- **Area:** library, quiz, knowledge graph, dashboard, ux
+- **Files:** `lib/features/library/presentation/scan_to_quiz_contract.dart`, `lib/features/library/presentation/camera_scan_screen.dart`, `lib/features/library/presentation/my_library_screen.dart`, `lib/features/quiz/presentation/create_quiz_screen.dart`, `lib/features/dashboard/presentation/home_ask_shortcuts.dart`, `lib/features/chat/presentation/chat_screen.dart`, `lib/core/router/app_router.dart`, `lib/core/knowledge_graph/concept_mastery_map.dart`, `lib/core/providers/app_providers.dart`, `lib/shared/widgets/dashboard/concept_mastery_map_view.dart`, `lib/features/dashboard/presentation/home_progress_sheet.dart`, `lib/features/dashboard/presentation/insights_expand_sheet.dart`, `lib/features/shell/presentation/you_screen.dart`, `lib/features/dashboard/presentation/dashboard_screen.dart`, `test/scan_to_quiz_test.dart`, `test/concept_mastery_map_test.dart`
+- **Problem / Goal:** Scanning notes previously required full Library ingestion before generating a quiz, and the local `LearnerMemorySnapshot` (B62) was only used inside prompts rather than surfaced visually to learners.
+- **Solution:** Added `instantQuizMode` (`?instantQuiz=1`), `ScanToQuizContract` (`quiz:` prefix and local topic derivation), and a "Generate quiz now" fast-path in `CameraScanScreen` (reusing `OcrService` and `CloudOcrService`) wired to `CreateQuizScreen` (`groundingText`, `generationMode: 'grounded'`) with entry points in My Library, Create Quiz, Home shortcuts, and Ask, while preserving the multi-page "Add to Library" flow. Built `ConceptMasteryMap` and Material 3 `ConceptMasterySummaryCard` / `ConceptMasteryExplorerSheet` backed purely by local `LearnerMemoryService.compute()` (zero AI/network calls), grouping topics into Mastered (>= 80%), Developing (50-79%), and Focus needed (< 50% or frequently missed), showing connected Library source counts, and adding one-tap "Practise weak topic" CTAs in Progress, Insights, and You.
+- **Regression risks:** Live camera capture, ML Kit / NVIDIA OCR extraction, and physical-device quiz generation from scanned pages remain unverified on hardware; `pubspec.yaml` version and Play Store listing remain untouched.
+- **Verified:** Scoped `flutter analyze --no-fatal-infos --no-pub` on all 16 modified/added Dart files (`No issues found!`); `flutter test --no-pub` across `design_system_lint_test.dart`, `scan_to_quiz_test.dart`, `concept_mastery_map_test.dart`, `learner_memory_service_test.dart`, `learner_knowledge_graph_test.dart`, `widget_test.dart`, `navigation/deep_link_test.dart`, `ui_invariants/screens/home_redesign_test.dart`, `ui_invariants/screens/design_system_components_test.dart` (114/114 passed) and `chat_composer_toolbar_test.dart`, `dashboard_section_planner_test.dart`, `home_banner_slot_test.dart`, `home_goal_practice_test.dart` (11/11 passed); `dart run tool/check_release_hygiene.dart` passed.
+
 ## 2026-12-08 - Lightweight account and goal cloud sync (`users/{uid}`, B92)
 
 - **Type:** feature

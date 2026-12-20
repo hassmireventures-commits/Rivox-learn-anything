@@ -1,7 +1,7 @@
 name: ai_quiz_app
 description: Rivox - The AI App for Learning Anything. AI-powered quiz generator with local-first architecture.
 publish_to: 'none'
-version: 1.4.0+36
+version: 1.5.0+37
 
 environment:
   sdk: ^3.11.5
@@ -58,6 +58,7 @@ dependencies:
   flutter_tts: ^4.2.0
   home_widget: ^0.7.0
   image: ^4.8.0
+  in_app_review: ^2.0.12
 
 dev_dependencies:
   flutter_test:

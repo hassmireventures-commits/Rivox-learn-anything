@@ -17,6 +17,9 @@ Master index for all changes. **Agents must read this file and the relevant sect
 
 | Date | Type | Title | Log |
 |------|------|-------|-----|
+| 2026-12-16 | release | Rivox 1.5.0 (build 37) AAB + release notes (Scan-to-Quiz Lens, Concept Mastery Map, B58 share cards, in-app review) | [RELEASE_NOTES_1.5.0](RELEASE_NOTES_1.5.0.md) |
+| 2026-12-16 | feature | Instant Scan-to-Quiz Lens fast-path (B34) and Visual Concept Mastery Map (B62 UI) | [FEATURES_LOG](logs/FEATURES_LOG.md) |
+| 2026-12-16 | enhancement | Organic growth loop: polite in-app review prompts, B58 completion share card Play Store URL, and hosting CTA audit | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
 | 2026-12-15 | release | Rivox 1.4.0 (build 36) AAB + release notes (clean M3 UI, B92 cloud sync, updated NVIDIA models) | [RELEASE_NOTES_1.4.0](RELEASE_NOTES_1.4.0.md) |
 | 2026-12-15 | bugfix | Replace retired NVIDIA vision/OCR/embedding models, restore distinct LLM fallback, bump to 1.4.0+36 | [BUGFIX_LOG](logs/BUGFIX_LOG.md) |
 | 2026-12-15 | enhancement | Clean Material 3 Home and shared UI polish (removed gradients, orbs, watermarks, shadows) | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |

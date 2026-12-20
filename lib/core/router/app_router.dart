@@ -41,6 +41,7 @@ import '../../features/legal/presentation/legal_document_screen.dart';
 import '../../features/guidance/presentation/help_center_screen.dart';
 import '../../features/library/presentation/camera_scan_screen.dart';
 import '../../features/library/presentation/my_library_screen.dart';
+import '../../features/library/presentation/scan_to_quiz_contract.dart';
 import '../../features/notifications/presentation/news_reader_screen.dart';
 import '../../features/notifications/presentation/quick_question_screen.dart';
 import '../../shared/design_system/rivox_button.dart';
@@ -288,9 +289,15 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/quiz/create',
       pageBuilder: (context, state) {
-        final topic = state.uri.queryParameters['topic'];
+        final extra = state.extra;
+        final args = extra is CreateQuizArgs ? extra : null;
+        final topic = args?.initialTopic ?? state.uri.queryParameters['topic'];
         return _pushPage(
-          child: CreateQuizScreen(initialTopic: topic),
+          child: CreateQuizScreen(
+            initialTopic: topic,
+            initialGroundingText: args?.groundingText,
+            autoGenerate: args?.autoGenerate ?? false,
+          ),
           state: state,
         );
       },
@@ -416,6 +423,7 @@ final appRouter = GoRouter(
       pageBuilder: (context, state) => _pushPage(
         child: CameraScanScreen(
           returnImage: state.uri.queryParameters['photo'] == '1',
+          instantQuizMode: state.uri.queryParameters['instantQuiz'] == '1',
         ),
         state: state,
       ),

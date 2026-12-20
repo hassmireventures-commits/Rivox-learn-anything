@@ -20,6 +20,7 @@ class ShareCard extends StatelessWidget {
     required this.statValue,
     required this.statLabel,
     required this.metaLine,
+    this.footerLine,
     this.icon = Icons.auto_awesome_rounded,
   });
 
@@ -28,6 +29,7 @@ class ShareCard extends StatelessWidget {
   final String statValue;
   final String statLabel;
   final String metaLine;
+  final String? footerLine;
   final IconData icon;
 
   static const double width = 360;
@@ -35,6 +37,10 @@ class ShareCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final subtleStyle = TextStyle(
+      color: Colors.white.withValues(alpha: 0.75),
+      fontSize: 13,
+    );
     return Container(
       width: width,
       height: height,
@@ -98,13 +104,11 @@ class ShareCard extends StatelessWidget {
           const SizedBox(height: 20),
           Text(
             metaLine,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.75),
-              fontSize: 13,
-            ),
+            style: subtleStyle,
           ),
           const Spacer(),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(6),
@@ -116,12 +120,27 @@ class ShareCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                AppConstants.appName,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      AppConstants.appName,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (footerLine != null && footerLine!.trim().isNotEmpty)
+                      Text(
+                        footerLine!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: subtleStyle.copyWith(fontSize: 10),
+                      ),
+                  ],
                 ),
               ),
             ],
@@ -132,12 +151,43 @@ class ShareCard extends StatelessWidget {
   }
 }
 
+/// Builds the B58 shareable path-completion card reusing [ShareCard] and
+/// including the Play Store listing URL.
+ShareCard buildPathCompletionShareCard({
+  required String pathTitle,
+  required int moduleCount,
+  int currentStreak = 0,
+}) {
+  final streakLine = currentStreak > 0 ? ' · $currentStreak-day streak' : '';
+  return ShareCard(
+    eyebrow: 'PRACTICE COMPLETE',
+    title: pathTitle,
+    statValue: '$moduleCount',
+    statLabel: moduleCount == 1 ? 'module finished' : 'modules finished',
+    metaLine: 'Practice record, not a certificate$streakLine',
+    footerLine: AppConstants.playStoreUrl,
+    icon: Icons.route_rounded,
+  );
+}
+
+/// Plain-text message shared alongside the B58 completion card image.
+String buildPathCompletionShareText({
+  required String pathTitle,
+  required int moduleCount,
+}) {
+  final unit = moduleCount == 1 ? 'module' : 'modules';
+  return 'I finished "$pathTitle" ($moduleCount $unit) on ${AppConstants.appName}.\n'
+      'Get ${AppConstants.appName} on Google Play:\n'
+      '${AppConstants.playStoreUrl}';
+}
+
 /// Captures [card] off-screen as a PNG and opens the platform share sheet.
 /// Shared by results and learning-path screens so the capture/temp-file/share
 /// plumbing exists in exactly one place.
 Future<void> shareCardAsImage(
   ShareCard card, {
   String fileNamePrefix = 'rivox_share',
+  String? shareText,
 }) async {
   final controller = ScreenshotController();
   final bytes = await controller.captureFromWidget(
@@ -152,5 +202,12 @@ Future<void> shareCardAsImage(
     '${dir.path}/${fileNamePrefix}_${DateTime.now().millisecondsSinceEpoch}.png',
   );
   await file.writeAsBytes(bytes);
-  await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+  await SharePlus.instance.share(
+    ShareParams(
+      files: [XFile(file.path)],
+      text: (shareText != null && shareText.trim().isNotEmpty)
+          ? shareText
+          : null,
+    ),
+  );
 }

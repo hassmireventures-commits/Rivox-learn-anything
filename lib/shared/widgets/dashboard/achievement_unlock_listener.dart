@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/app_providers.dart';
+import '../../../core/services/in_app_review_service.dart';
 import 'achievement_unlock_service.dart';
 import '../../../data/local/repositories/stats_repository.dart';
 import 'achievement_celebration.dart';
@@ -40,8 +41,18 @@ class _AchievementUnlockListenerState extends ConsumerState<AchievementUnlockLis
     if (_ran) return;
     _ran = true;
     final fresh = await AchievementUnlockService.syncNewUnlocks(widget.stats);
-    if (!mounted || fresh.isEmpty) return;
-    await showAchievementCelebrationQueue(context, fresh);
+    if (!mounted) return;
+    if (fresh.isNotEmpty) {
+      await showAchievementCelebrationQueue(context, fresh);
+    }
+    if (!mounted) return;
+    if (widget.stats.currentStreak >= InAppReviewService.minStreakDays &&
+        widget.stats.activeToday) {
+      await InAppReviewService.instance.maybeRequestForStreak(
+        currentStreak: widget.stats.currentStreak,
+        activeToday: widget.stats.activeToday,
+      );
+    }
   }
 
   @override

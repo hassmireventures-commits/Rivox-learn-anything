@@ -124,12 +124,17 @@ jobs:
         if: ${{ !inputs.dry_run }}
         env:
           PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          PACKAGE_NAME: ${{ inputs.package_name }}
+          TRACK: ${{ inputs.track }}
+          STATUS: ${{ inputs.status }}
+          RELEASE_NAME: ${{ inputs.release_name }}
+          NOTES_FILE: ${{ inputs.notes_file }}
         run: |
-          ARGS="--aab build/app/outputs/bundle/release/app-release.aab --package ${{ inputs.package_name }} --track ${{ inputs.track }} --status ${{ inputs.status }}"
-          if [ -n "${{ inputs.release_name }}" ]; then
-            ARGS="$ARGS --release-name \"${{ inputs.release_name }}\""
+          ARGS=(--aab build/app/outputs/bundle/release/app-release.aab --package "$PACKAGE_NAME" --track "$TRACK" --status "$STATUS")
+          if [ -n "$RELEASE_NAME" ]; then
+            ARGS+=(--release-name "$RELEASE_NAME")
           fi
-          if [ -n "${{ inputs.notes_file }}" ]; then
-            ARGS="$ARGS --notes-file \"${{ inputs.notes_file }}\""
+          if [ -n "$NOTES_FILE" ]; then
+            ARGS+=(--notes-file "$NOTES_FILE")
           fi
-          eval node tool/upload_play_aab.mjs $ARGS
+          node tool/upload_play_aab.mjs "${ARGS[@]}"

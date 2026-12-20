@@ -34,6 +34,7 @@ import '../../../core/services/ocr_service.dart';
 import '../../career/presentation/skill_matrix_screen.dart';
 import '../../exam/presentation/study_plan_screen.dart';
 import '../../library/presentation/camera_scan_screen.dart';
+import '../../library/presentation/scan_to_quiz_contract.dart';
 import 'chat_composer_toolbar.dart';
 import '../../../data/knowledge/document_ingestion_service.dart';
 import '../../../data/local/models/chat_message.dart';
@@ -386,6 +387,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _attachScan() async {
     final text = await context.push<String>('/library/scan');
     if (text == null || text.trim().isEmpty || !mounted) return;
+    final quizText = ScanToQuizContract.decodeQuizResult(text);
+    if (quizText != null) {
+      context.push(
+        '/quiz/create',
+        extra: ScanToQuizContract.buildCreateQuizArgs(quizText),
+      );
+      return;
+    }
     setState(() {
       _attachmentText = text.trim();
       _attachmentLabel = 'camera scan';

@@ -15,7 +15,7 @@ void main() {
 
     test('app constants are defined', () {
     expect(AppConstants.appName, 'Rivox');
-    expect(AppConstants.appVersion, '1.4.0');
+    expect(AppConstants.appVersion, '1.5.0');
     expect(AppConstants.questionCounts, contains(10));
   });
 

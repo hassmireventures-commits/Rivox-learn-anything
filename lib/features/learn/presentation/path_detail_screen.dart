@@ -11,11 +11,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/network/network_service.dart';
 import '../../../core/services/generation_job_service.dart';
+import '../../../core/services/in_app_review_service.dart';
 import '../../../core/services/learning_context.dart';
 import '../../../core/services/module_notes_cache.dart';
 import '../../../core/services/rivox_pack_service.dart';
 import '../../../core/services/study_session_tracker.dart';
 import '../../../core/services/youtube_reject_store.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/official_learning_domains.dart';
 import '../../../core/constants/quiz_kind.dart';
 import '../../../core/layout/responsive_layout.dart';
@@ -59,6 +61,7 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
   Future<List<PathStepData>>? _stepsFuture;
   bool _sharingPack = false;
   bool _showMapView = false;
+  bool _reviewPromptChecked = false;
 
   @override
   void initState() {
@@ -78,6 +81,7 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
     setState(() {
       _pathFuture = ref.read(learnerRepositoryProvider).getPath(widget.pathId);
       _stepsFuture = null;
+      _reviewPromptChecked = false;
     });
   }
 
@@ -93,32 +97,35 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
         statValue: '$percent%',
         statLabel: l10n.shareCardCompleteLabel,
         metaLine: '$completed/$total modules',
+        footerLine: AppConstants.playStoreUrl,
         icon: Icons.route_rounded,
       ),
       fileNamePrefix: 'rivox_path_progress',
+      shareText:
+          'Studying "${path.title}" ($completed/$total modules) on ${AppConstants.appName}.\n'
+          '${AppConstants.playStoreUrl}',
     );
   }
 
   Future<void> _shareCompletion(LearningPath path, List<PathStepData> steps) async {
-    var streakLine = '';
+    var streak = 0;
     try {
       final stats = await ref.read(statsRepositoryProvider).getDashboardStats();
-      if (stats.currentStreak > 0) {
-        streakLine = ' · ${stats.currentStreak}-day streak';
-      }
+      streak = stats.currentStreak;
     } catch (_) {}
     if (!mounted) return;
     final total = steps.length;
     await shareCardAsImage(
-      ShareCard(
-        eyebrow: 'PRACTICE COMPLETE',
-        title: path.title,
-        statValue: '$total',
-        statLabel: total == 1 ? 'module finished' : 'modules finished',
-        metaLine: 'Practice record, not a certificate$streakLine',
-        icon: Icons.route_rounded,
+      buildPathCompletionShareCard(
+        pathTitle: path.title,
+        moduleCount: total,
+        currentStreak: streak,
       ),
       fileNamePrefix: 'rivox_path_complete',
+      shareText: buildPathCompletionShareText(
+        pathTitle: path.title,
+        moduleCount: total,
+      ),
     );
   }
 
@@ -559,6 +566,16 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
               );
             }
             final steps = stepsSnapshot.data ?? repo.pathSteps(path);
+            if (path.status == 'completed' && !_reviewPromptChecked) {
+              _reviewPromptChecked = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  InAppReviewService.instance.maybeRequestForPathCompletion(
+                    isPathCompleted: true,
+                  );
+                }
+              });
+            }
 
             return Stack(
               children: [
@@ -583,7 +600,11 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                             : const Icon(Icons.ios_share_rounded),
                         onSelected: (value) {
                           if (value == 'image') {
-                            _shareAsImage(path, steps);
+                            if (path.status == 'completed') {
+                              _shareCompletion(path, steps);
+                            } else {
+                              _shareAsImage(path, steps);
+                            }
                           } else {
                             _shareAsPack(path);
                           }

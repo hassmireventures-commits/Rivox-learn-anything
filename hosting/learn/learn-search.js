@@ -1,6 +1,9 @@
 (function () {
   var INDEX = [
     { title: "Rivox AI tutor app", url: "/rivox/", tags: "ai education tutor quiz learning", kind: "App" },
+    { title: "AI voice interview practice", url: "/blog/voice-interview-practice-with-ai", tags: "voice interview hr technical mock career", kind: "Blog" },
+    { title: "Camera to quiz: scan notes to flashcards", url: "/blog/camera-to-quiz-scan-notes-to-flashcards", tags: "camera ocr scan textbook flashcards quiz", kind: "Blog" },
+    { title: "Adaptive learner knowledge graph AI tutor", url: "/blog/adaptive-knowledge-graph-ai-tutor", tags: "knowledge graph mastery adaptive ai tutor", kind: "Blog" },
     { title: "Browser mini games hub", url: "/games/", tags: "games quiz break", kind: "Games" },
     { title: "Quiz Sprint game", url: "/games/quiz-sprint/", tags: "quiz trivia education", kind: "Game" },
     { title: "Math Blitz game", url: "/games/math-blitz/", tags: "math exam warm up", kind: "Game" },

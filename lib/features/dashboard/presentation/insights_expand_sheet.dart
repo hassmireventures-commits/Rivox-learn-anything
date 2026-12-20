@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/models/provider_usage.dart';
@@ -9,6 +10,7 @@ import '../../../core/providers/home_refresh.dart';
 import '../../../core/providers/study_minutes_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../shared/widgets/dashboard/concept_mastery_map_view.dart';
 import '../../../shared/widgets/dashboard/dashboard_chart_card.dart';
 import '../../../shared/widgets/dashboard/dashboard_charts.dart';
 import '../../../shared/widgets/dashboard/dashboard_section_header.dart';
@@ -42,6 +44,7 @@ class _InsightsExpandSheetState extends ConsumerState<InsightsExpandSheet> {
       ref.read(todayStudyProgressProvider.notifier).refresh();
       bumpAdRefresh(ref);
       ref.invalidate(dashboardStatsProvider);
+      ref.invalidate(learnerMemorySnapshotProvider);
       ref.invalidate(providerUsageProvider);
       ref.invalidate(totalAiTokensTodayProvider);
       await ref.read(dashboardStatsProvider.future);
@@ -125,6 +128,23 @@ class _InsightsExpandSheetState extends ConsumerState<InsightsExpandSheet> {
                         : const Icon(Icons.refresh_rounded),
                   ),
                 ],
+              ),
+              const SizedBox(height: AppTheme.cardGap),
+              DashboardSectionHeader(title: 'Concept Mastery Map'),
+              const SizedBox(height: AppTheme.cardGap),
+              ConceptMasterySummaryCard(
+                onOpenExplorer: () {
+                  final nav = Navigator.of(context);
+                  nav.pop();
+                  showConceptMasterySheet(nav.context);
+                },
+                onPractiseTopic: (topic) {
+                  final router = GoRouter.of(context);
+                  Navigator.pop(context);
+                  router.push(
+                    '/quiz/create?topic=${Uri.encodeComponent(topic.trim())}',
+                  );
+                },
               ),
               const SizedBox(height: AppTheme.cardGap),
               DashboardSectionHeader(title: l10n.dashboardWeeklyActivity),
