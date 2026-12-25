@@ -3651,4 +3651,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get accountDeleteSignOutRetry => '退出并重新验证';
+
+  @override
+  String get youConceptMapTitle => 'Concept Mastery Map';
+
+  @override
+  String get youConceptMapSubtitle => 'Explore mastered, developing, and weak topics locally';
 }

@@ -990,5 +990,7 @@
   "accountDeleteFailed": "Konto konnte nicht gelöscht werden: {error}",
   "accountDeleteRecentLoginTitle": "Aktuelle Anmeldung erforderlich",
   "accountDeleteRecentLoginBody": "Bitte melde dich aus Sicherheitsgründen ab und erneut an, bevor du dein Konto löschst.",
-  "accountDeleteSignOutRetry": "Abmelden und neu anmelden"
+  "accountDeleteSignOutRetry": "Abmelden und neu anmelden",
+  "youConceptMapTitle": "Concept Mastery Map",
+  "youConceptMapSubtitle": "Explore mastered, developing, and weak topics locally"
 }

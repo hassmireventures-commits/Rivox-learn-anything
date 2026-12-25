@@ -12,15 +12,14 @@ import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/locale/l10n_helpers.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/providers/ai_platform_providers.dart';
-import '../../../core/theme/rivox_colors.dart';
 import '../../../data/local/models/document_chunk.dart';
 import '../../../data/local/models/question.dart';
 import '../../../data/local/models/quiz_session.dart';
 import '../../../data/local/repositories/flashcard_repository.dart';
 import '../../../data/local/repositories/quiz_repository.dart';
 import '../../../data/local/repositories/stats_repository.dart';
+import '../../../shared/design_system/design_system.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
-import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/async_state_view.dart';
 import '../../../shared/widgets/guidance/external_link_confirm_dialog.dart';
 import '../../../shared/widgets/report_issue_button.dart';
@@ -36,7 +35,6 @@ import '../../../shared/widgets/dashboard/xp_earned_chip.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/share_card.dart';
 import '../../career/presentation/interview_feedback_buttons.dart';
-import '../../career/presentation/voice_interview_theme.dart';
 import '../../../core/constants/interview_persona.dart';
 
 class ResultsScreen extends ConsumerStatefulWidget {
@@ -318,31 +316,44 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen>
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         children: [
           if (voiceResults) ...[
-            AppCard(
-              color: (persona == InterviewPersona.hr
-                      ? VoiceInterviewTheme.hrAccent
-                      : VoiceInterviewTheme.techAccent)
-                  .withValues(alpha: 0.12),
+            GlassSurfaceCard(
+              featured: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    persona == InterviewPersona.hr
-                        ? l10n.voiceInterviewResultsHrTitle
-                        : l10n.voiceInterviewResultsTechTitle,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: persona == InterviewPersona.hr
-                              ? VoiceInterviewTheme.hrAccent
-                              : VoiceInterviewTheme.techAccent,
+                  Row(
+                    children: [
+                      Icon(
+                        persona == InterviewPersona.hr
+                            ? Icons.groups_rounded
+                            : Icons.memory_rounded,
+                        color: persona == InterviewPersona.hr
+                            ? theme.colorScheme.tertiary
+                            : theme.colorScheme.primary,
+                        size: 20,
+                      ),
+                      const SizedBox(width: RivoxSpace.sm),
+                      Expanded(
+                        child: Text(
+                          persona == InterviewPersona.hr
+                              ? l10n.voiceInterviewResultsHrTitle
+                              : l10n.voiceInterviewResultsTechTitle,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: persona == InterviewPersona.hr
+                                ? theme.colorScheme.tertiary
+                                : theme.colorScheme.primary,
+                          ),
                         ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: RivoxSpace.xs + 2),
                   Text(
                     l10n.voiceInterviewResultsSubtitle(accuracy.round()),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),

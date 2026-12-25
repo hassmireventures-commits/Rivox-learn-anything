@@ -1061,5 +1061,7 @@
   "accountDeleteFailed": "கணக்கை நீக்க முடியவில்லை: {error}",
   "accountDeleteRecentLoginTitle": "சமீபத்திய உள்நுழைவு தேவை",
   "accountDeleteRecentLoginBody": "பாதுகாப்பிற்காக, கணக்கை நீக்கும் முன் வெளியேறி மீண்டும் உள்நுழையவும்.",
-  "accountDeleteSignOutRetry": "மீண்டும் அங்கீகரிக்க வெளியேறு"
+  "accountDeleteSignOutRetry": "மீண்டும் அங்கீகரிக்க வெளியேறு",
+  "youConceptMapTitle": "Concept Mastery Map",
+  "youConceptMapSubtitle": "Explore mastered, developing, and weak topics locally"
 }

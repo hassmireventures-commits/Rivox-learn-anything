@@ -990,5 +990,7 @@
   "accountDeleteFailed": "ఖాతాను తొలగించలేకపోయాము: {error}",
   "accountDeleteRecentLoginTitle": "ఇటీవలి సైన్-ఇన్ అవసరం",
   "accountDeleteRecentLoginBody": "భద్రత కోసం, మీ ఖాతాను తొలగించే ముందు దయచేసి సైన్ అవుట్ చేసి మళ్లీ సైన్ ఇన్ చేయండి.",
-  "accountDeleteSignOutRetry": "మళ్లీ ధృవీకరించడానికి సైన్ అవుట్ చేయండి"
+  "accountDeleteSignOutRetry": "మళ్లీ ధృవీకరించడానికి సైన్ అవుట్ చేయండి",
+  "youConceptMapTitle": "Concept Mastery Map",
+  "youConceptMapSubtitle": "Explore mastered, developing, and weak topics locally"
 }

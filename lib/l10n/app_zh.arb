@@ -990,5 +990,7 @@
   "accountDeleteFailed": "无法删除账号：{error}",
   "accountDeleteRecentLoginTitle": "需要重新登录",
   "accountDeleteRecentLoginBody": "出于安全考虑，请先退出登录并重新登录，然后再删除账号。",
-  "accountDeleteSignOutRetry": "退出并重新验证"
+  "accountDeleteSignOutRetry": "退出并重新验证",
+  "youConceptMapTitle": "Concept Mastery Map",
+  "youConceptMapSubtitle": "Explore mastered, developing, and weak topics locally"
 }

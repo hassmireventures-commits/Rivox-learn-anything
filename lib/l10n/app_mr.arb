@@ -990,5 +990,7 @@
   "accountDeleteFailed": "Could not delete account: {error}",
   "accountDeleteRecentLoginTitle": "Recent sign-in required",
   "accountDeleteRecentLoginBody": "For security, please sign out and sign in again before deleting your account.",
-  "accountDeleteSignOutRetry": "Sign out to re-authenticate"
+  "accountDeleteSignOutRetry": "Sign out to re-authenticate",
+  "youConceptMapTitle": "Concept Mastery Map",
+  "youConceptMapSubtitle": "Explore mastered, developing, and weak topics locally"
 }

@@ -6874,6 +6874,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign out to re-authenticate'**
   String get accountDeleteSignOutRetry;
+
+  /// No description provided for @youConceptMapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Concept Mastery Map'**
+  String get youConceptMapTitle;
+
+  /// No description provided for @youConceptMapSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore mastered, developing, and weak topics locally'**
+  String get youConceptMapSubtitle;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

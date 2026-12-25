@@ -13,9 +13,9 @@ import '../../../core/constants/quiz_kind.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/providers/ai_platform_providers.dart';
 import '../../../core/services/voice_interview_entitlement.dart';
+import '../../../shared/design_system/design_system.dart';
 import '../../../shared/widgets/api_limit_dialog.dart';
 import '../../../shared/widgets/generation_overlay.dart';
-import '../../../shared/widgets/primary_button.dart';
 import 'interview_feedback_buttons.dart';
 import 'voice_interview_speech_coaching.dart';
 import 'voice_interview_theme.dart';
@@ -49,12 +49,25 @@ class _VoiceInterviewHubScreenState extends ConsumerState<VoiceInterviewHubScree
     _pulse = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
-    )..repeat();
+    );
     // Deferred one frame: _bootstrap reads inherited widgets (context.l10n),
     // which is not allowed before initState completes (asserts in debug builds).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _bootstrap();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (disableAnimations) {
+      _pulse.stop();
+      _pulse.value = 0.5;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat();
+    }
   }
 
   @override
@@ -267,266 +280,296 @@ class _VoiceInterviewHubScreenState extends ConsumerState<VoiceInterviewHubScree
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final activeAccent = _persona == InterviewPersona.hr
+        ? InterviewAccent.hr
+        : InterviewAccent.tech;
+    final accentColor = VoiceInterviewTheme.accentOf(scheme, activeAccent);
+    final accentContainer = VoiceInterviewTheme.accentContainerOf(
+      scheme,
+      activeAccent,
+    );
+    final onAccentContainer = VoiceInterviewTheme.onAccentContainerOf(
+      scheme,
+      activeAccent,
+    );
+
+    final header = RivoxGradientHeader(
+      title: l10n.voiceInterviewHubTitle,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back_rounded),
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        onPressed: () => context.pop(),
+      ),
+      actions: [
+        IconButton(
+          tooltip: l10n.voiceInterviewApiKeyMenuTooltip,
+          icon: const Icon(Icons.vpn_key_outlined),
+          onPressed: _showApiKeyDialog,
+        ),
+      ],
+    );
 
     if (_loading) {
       return Scaffold(
-        backgroundColor: VoiceInterviewTheme.background,
-        body: const Center(
-          child: CircularProgressIndicator(color: VoiceInterviewTheme.techAccent),
+        backgroundColor: scheme.surface,
+        body: Column(
+          children: [
+            header,
+            Expanded(
+              child: Center(
+                child: CircularProgressIndicator(color: scheme.primary),
+              ),
+            ),
+          ],
         ),
       );
     }
 
     return Scaffold(
-      backgroundColor: VoiceInterviewTheme.background,
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: Colors.white,
-        title: Text(l10n.voiceInterviewHubTitle),
-        actions: [
-          IconButton(
-            tooltip: l10n.voiceInterviewApiKeyMenuTooltip,
-            icon: const Icon(Icons.vpn_key_outlined),
-            onPressed: _showApiKeyDialog,
-          ),
-        ],
-      ),
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: VoiceInterviewTheme.backgroundGradient(
-            accent: _persona == InterviewPersona.hr
-                ? InterviewAccent.hr
-                : InterviewAccent.tech,
-          ),
-        ),
-        child: SafeArea(
-          child: Stack(
+      backgroundColor: scheme.surface,
+      body: Stack(
+        children: [
+          Column(
             children: [
-              ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
-                children: [
-                  AnimatedBuilder(
-                    animation: _pulse,
-                    builder: (context, _) {
-                      return Container(
+              header,
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    RivoxSpace.lg,
+                    RivoxSpace.lg,
+                    RivoxSpace.lg,
+                    RivoxSpace.xl,
+                  ),
+                  children: [
+                    if (disableAnimations)
+                      Container(
                         height: 4,
-                        margin: const EdgeInsets.only(bottom: 20),
+                        margin: const EdgeInsets.only(bottom: RivoxSpace.lg),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(4),
-                          gradient: LinearGradient(
-                            colors: [
-                              VoiceInterviewTheme.techAccent.withValues(alpha: 0.2),
-                              VoiceInterviewTheme.hrAccent.withValues(alpha: 0.8),
-                              VoiceInterviewTheme.techAccent.withValues(alpha: 0.2),
-                            ],
-                            stops: [
-                              0,
-                              0.5 + 0.4 * math.sin(_pulse.value * math.pi * 2),
-                              1,
-                            ],
-                          ),
+                          borderRadius: RivoxRadius.xsAll,
+                          color: accentColor,
                         ),
-                      );
-                    },
-                  ),
-                  Text(
-                    l10n.voiceInterviewHubSubtitle,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: Colors.white70,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: VoiceInterviewTheme.techAccent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: VoiceInterviewTheme.techAccent.withValues(alpha: 0.35),
+                      )
+                    else
+                      AnimatedBuilder(
+                        animation: _pulse,
+                        builder: (context, _) {
+                          final sweep =
+                              0.5 + 0.35 * math.sin(_pulse.value * math.pi * 2);
+                          return Container(
+                            height: 4,
+                            margin: const EdgeInsets.only(bottom: RivoxSpace.lg),
+                            decoration: BoxDecoration(
+                              borderRadius: RivoxRadius.xsAll,
+                              gradient: LinearGradient(
+                                colors: [
+                                  accentContainer,
+                                  accentColor,
+                                  accentContainer,
+                                ],
+                                stops: [0, sweep, 1],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    Text(
+                      l10n.voiceInterviewHubSubtitle,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.45,
                       ),
                     ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.tips_and_updates_outlined,
-                          color: VoiceInterviewTheme.techAccent,
-                          size: 22,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            VoiceInterviewSpeechCoaching.primaryTip,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                              height: 1.4,
+                    const SizedBox(height: RivoxSpace.md),
+                    GlassSurfaceCard(
+                      featured: true,
+                      padding: const EdgeInsets.all(RivoxSpace.md + 2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.tips_and_updates_outlined,
+                            color: scheme.primary,
+                            size: 22,
+                          ),
+                          const SizedBox(width: RivoxSpace.sm + 2),
+                          Expanded(
+                            child: Text(
+                              VoiceInterviewSpeechCoaching.primaryTip,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: scheme.onSurface,
+                                fontWeight: FontWeight.w600,
+                                height: 1.4,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.06),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white12),
+                    const SizedBox(height: RivoxSpace.md),
+                    RivoxAlert(
+                      variant: _used
+                          ? RivoxAlertVariant.warning
+                          : RivoxAlertVariant.info,
+                      icon: _used
+                          ? Icons.lock_outline_rounded
+                          : Icons.stars_rounded,
+                      title: _used
+                          ? l10n.voiceInterviewUsedTitle
+                          : l10n.voiceInterviewFreeOnce,
+                      description: _used ? l10n.voiceInterviewUsedBody : null,
                     ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _used ? Icons.lock_outline_rounded : Icons.stars_rounded,
-                          color: _used ? Colors.orangeAccent : VoiceInterviewTheme.techAccent,
-                          size: 20,
+                    if (_used) ...[
+                      const SizedBox(height: RivoxSpace.lg),
+                      InterviewFeedbackButtons(compact: true),
+                      const SizedBox(height: RivoxSpace.md),
+                      RivoxButton(
+                        variant: RivoxButtonVariant.outlined,
+                        icon: Icons.record_voice_over_outlined,
+                        label: l10n.careerDrillGenerate,
+                        expand: true,
+                        onPressed: () => context.push('/career/drill/create'),
+                      ),
+                    ] else ...[
+                      const SizedBox(height: RivoxSpace.xl),
+                      Text(
+                        l10n.voiceInterviewPickInterviewer,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: scheme.onSurface,
+                          fontWeight: FontWeight.w700,
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            _used
-                                ? l10n.voiceInterviewUsedTitle
-                                : l10n.voiceInterviewFreeOnce,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: Colors.white70,
+                      ),
+                      const SizedBox(height: RivoxSpace.md),
+                      _PersonaCard(
+                        selected: _persona == InterviewPersona.hr,
+                        accent: InterviewAccent.hr,
+                        title: l10n.voiceInterviewPersonaHr,
+                        subtitle: l10n.voiceInterviewPersonaHrDesc,
+                        icon: Icons.groups_rounded,
+                        onTap: () =>
+                            setState(() => _persona = InterviewPersona.hr),
+                      ),
+                      const SizedBox(height: RivoxSpace.md),
+                      _PersonaCard(
+                        selected: _persona == InterviewPersona.tech,
+                        accent: InterviewAccent.tech,
+                        title: l10n.voiceInterviewPersonaTech,
+                        subtitle: l10n.voiceInterviewPersonaTechDesc,
+                        icon: Icons.memory_rounded,
+                        onTap: () =>
+                            setState(() => _persona = InterviewPersona.tech),
+                      ),
+                      const SizedBox(height: RivoxSpace.lg + 4),
+                      Text(
+                        l10n.careerDrillThemeLabel,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: RivoxSpace.sm),
+                      Wrap(
+                        spacing: RivoxSpace.sm,
+                        runSpacing: RivoxSpace.sm,
+                        children: _themes.map((t) {
+                          final selected = _theme == t;
+                          return FilterChip(
+                            label: Text(t),
+                            selected: selected,
+                            showCheckmark: false,
+                            labelStyle: theme.textTheme.labelLarge?.copyWith(
+                              color: selected
+                                  ? onAccentContainer
+                                  : scheme.onSurfaceVariant,
                             ),
-                          ),
+                            selectedColor: accentContainer,
+                            backgroundColor: scheme.surfaceContainerLow,
+                            side: BorderSide(
+                              color: selected
+                                  ? accentColor
+                                  : scheme.outlineVariant,
+                            ),
+                            onSelected: (_) => setState(() => _theme = t),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: RivoxSpace.lg + 4),
+                      Text(
+                        l10n.voiceInterviewToneLabel,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
-                      ],
-                    ),
-                  ),
-                  if (_used) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      l10n.voiceInterviewUsedBody,
-                      style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white60),
-                    ),
-                    const SizedBox(height: 16),
-                    InterviewFeedbackButtons(compact: true),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: () => context.push('/career/drill/create'),
-                      icon: const Icon(Icons.record_voice_over_outlined),
-                      label: Text(l10n.careerDrillGenerate),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white70,
-                        side: const BorderSide(color: Colors.white24),
                       ),
-                    ),
-                  ] else ...[
-                    const SizedBox(height: 24),
-                    Text(
-                      l10n.voiceInterviewPickInterviewer,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                      const SizedBox(height: RivoxSpace.sm),
+                      Wrap(
+                        spacing: RivoxSpace.sm,
+                        runSpacing: RivoxSpace.sm,
+                        children: ScoringTone.values.map((t) {
+                          final selected = _tone == t;
+                          final label = t == ScoringTone.strict
+                              ? l10n.voiceInterviewToneStrict
+                              : l10n.voiceInterviewToneFriendly;
+                          return FilterChip(
+                            label: Text(label),
+                            selected: selected,
+                            showCheckmark: false,
+                            labelStyle: theme.textTheme.labelLarge?.copyWith(
+                              color: selected
+                                  ? scheme.onPrimaryContainer
+                                  : scheme.onSurfaceVariant,
+                            ),
+                            selectedColor: scheme.primaryContainer,
+                            backgroundColor: scheme.surfaceContainerLow,
+                            side: BorderSide(
+                              color: selected
+                                  ? scheme.primary
+                                  : scheme.outlineVariant,
+                            ),
+                            onSelected: (_) => setState(() => _tone = t),
+                          );
+                        }).toList(),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    _PersonaCard(
-                      selected: _persona == InterviewPersona.hr,
-                      accent: InterviewAccent.hr,
-                      title: l10n.voiceInterviewPersonaHr,
-                      subtitle: l10n.voiceInterviewPersonaHrDesc,
-                      icon: Icons.groups_rounded,
-                      onTap: () => setState(() => _persona = InterviewPersona.hr),
-                    ),
-                    const SizedBox(height: 12),
-                    _PersonaCard(
-                      selected: _persona == InterviewPersona.tech,
-                      accent: InterviewAccent.tech,
-                      title: l10n.voiceInterviewPersonaTech,
-                      subtitle: l10n.voiceInterviewPersonaTechDesc,
-                      icon: Icons.memory_rounded,
-                      onTap: () => setState(() => _persona = InterviewPersona.tech),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      l10n.careerDrillThemeLabel,
-                      style: theme.textTheme.titleSmall?.copyWith(color: Colors.white70),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _themes.map((t) {
-                        final selected = _theme == t;
-                        final accent = _persona == InterviewPersona.hr
-                            ? VoiceInterviewTheme.hrAccent
-                            : VoiceInterviewTheme.techAccent;
-                        return FilterChip(
-                          label: Text(t),
-                          selected: selected,
-                          showCheckmark: false,
-                          labelStyle: TextStyle(
-                            color: selected ? Colors.white : Colors.white70,
-                          ),
-                          selectedColor: accent.withValues(alpha: 0.35),
-                          backgroundColor: VoiceInterviewTheme.surface,
-                          side: BorderSide(
-                            color: selected ? accent : Colors.white12,
-                          ),
-                          onSelected: (_) => setState(() => _theme = t),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      l10n.voiceInterviewToneLabel,
-                      style: theme.textTheme.titleSmall?.copyWith(color: Colors.white70),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: ScoringTone.values.map((t) {
-                        final selected = _tone == t;
-                        final label = t == ScoringTone.strict
-                            ? l10n.voiceInterviewToneStrict
-                            : l10n.voiceInterviewToneFriendly;
-                        return FilterChip(
-                          label: Text(label),
-                          selected: selected,
-                          showCheckmark: false,
-                          labelStyle: TextStyle(
-                            color: selected ? Colors.white : Colors.white70,
-                          ),
-                          selectedColor: VoiceInterviewTheme.techAccent.withValues(alpha: 0.35),
-                          backgroundColor: VoiceInterviewTheme.surface,
-                          side: BorderSide(
-                            color: selected ? VoiceInterviewTheme.techAccent : Colors.white12,
-                          ),
-                          onSelected: (_) => setState(() => _tone = t),
-                        );
-                      }).toList(),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
               if (!_used)
-                Positioned(
-                  left: 20,
-                  right: 20,
-                  bottom: 16,
-                  child: PrimaryButton(
-                    label: l10n.voiceInterviewBegin,
-                    icon: Icons.mic_rounded,
-                    isLoading: _generating,
-                    onPressed: _generating ? null : _beginInterview,
+                Container(
+                  decoration: BoxDecoration(
+                    color: scheme.surface,
+                    border: Border(
+                      top: BorderSide(
+                        color: scheme.outlineVariant.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        RivoxSpace.lg,
+                        RivoxSpace.md,
+                        RivoxSpace.lg,
+                        RivoxSpace.md,
+                      ),
+                      child: GradientPrimaryButton(
+                        label: l10n.voiceInterviewBegin,
+                        icon: Icons.mic_rounded,
+                        onPressed: _generating ? null : _beginInterview,
+                      ),
+                    ),
                   ),
                 ),
-              GenerationOverlay(
-                visible: _generating,
-                topic: _theme,
-                onCancel: _cancelGeneration,
-              ),
             ],
           ),
-        ),
+          GenerationOverlay(
+            visible: _generating,
+            topic: _theme,
+            onCancel: _cancelGeneration,
+          ),
+        ],
       ),
     );
   }
@@ -551,55 +594,66 @@ class _PersonaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = accent == InterviewAccent.hr
-        ? VoiceInterviewTheme.hrAccent
-        : VoiceInterviewTheme.techAccent;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Ink(
-          decoration: VoiceInterviewTheme.personaCard(
-            selected: selected,
-            accent: accent,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final accentColor = VoiceInterviewTheme.accentOf(scheme, accent);
+    final containerColor = VoiceInterviewTheme.accentContainerOf(
+      scheme,
+      accent,
+    );
+    final onContainerColor = VoiceInterviewTheme.onAccentContainerOf(
+      scheme,
+      accent,
+    );
+
+    return GlassSurfaceCard(
+      featured: selected,
+      padding: const EdgeInsets.all(RivoxSpace.lg),
+      onTap: onTap,
+      semanticsLabel: '$title. $subtitle',
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: selected ? containerColor : scheme.surfaceContainerHigh,
+              borderRadius: RivoxRadius.fullAll,
+            ),
+            child: Icon(
+              icon,
+              color: selected ? onContainerColor : scheme.onSurfaceVariant,
+              size: 26,
+            ),
           ),
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: color.withValues(alpha: 0.2),
-                child: Icon(icon, color: color, size: 28),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                          ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Colors.white60,
-                            height: 1.35,
-                          ),
-                    ),
-                  ],
+          const SizedBox(width: RivoxSpace.lg),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-              if (selected)
-                Icon(Icons.check_circle_rounded, color: color),
-            ],
+                const SizedBox(height: RivoxSpace.xs),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+          if (selected) ...[
+            const SizedBox(width: RivoxSpace.sm),
+            Icon(Icons.check_circle_rounded, color: accentColor),
+          ],
+        ],
       ),
     );
   }

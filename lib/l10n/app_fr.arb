@@ -990,5 +990,7 @@
   "accountDeleteFailed": "Impossible de supprimer le compte : {error}",
   "accountDeleteRecentLoginTitle": "Connexion récente requise",
   "accountDeleteRecentLoginBody": "Par sécurité, veuillez vous déconnecter puis vous reconnecter avant de supprimer votre compte.",
-  "accountDeleteSignOutRetry": "Se déconnecter pour se réauthentifier"
+  "accountDeleteSignOutRetry": "Se déconnecter pour se réauthentifier",
+  "youConceptMapTitle": "Concept Mastery Map",
+  "youConceptMapSubtitle": "Explore mastered, developing, and weak topics locally"
 }

@@ -990,5 +990,7 @@
   "accountDeleteFailed": "खाता हटाया नहीं जा सका: {error}",
   "accountDeleteRecentLoginTitle": "हालिया साइन-इन आवश्यक है",
   "accountDeleteRecentLoginBody": "सुरक्षा के लिए, कृपया अपना खाता हटाने से पहले साइन आउट करके फिर से साइन इन करें।",
-  "accountDeleteSignOutRetry": "फिर से साइन इन करने के लिए साइन आउट करें"
+  "accountDeleteSignOutRetry": "फिर से साइन इन करने के लिए साइन आउट करें",
+  "youConceptMapTitle": "Concept Mastery Map",
+  "youConceptMapSubtitle": "Explore mastered, developing, and weak topics locally"
 }

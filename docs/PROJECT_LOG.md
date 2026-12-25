@@ -17,6 +17,7 @@ Master index for all changes. **Agents must read this file and the relevant sect
 
 | Date | Type | Title | Log |
 |------|------|-------|-----|
+| 2026-12-25 | enhancement | Material 3 UI-level update across Voice Interview, History, Settings, ShareCard, Splash, You, and shared widgets | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |
 | 2026-12-16 | release | Rivox 1.5.0 (build 37) AAB + release notes (Scan-to-Quiz Lens, Concept Mastery Map, B58 share cards, in-app review) | [RELEASE_NOTES_1.5.0](RELEASE_NOTES_1.5.0.md) |
 | 2026-12-16 | feature | Instant Scan-to-Quiz Lens fast-path (B34) and Visual Concept Mastery Map (B62 UI) | [FEATURES_LOG](logs/FEATURES_LOG.md) |
 | 2026-12-16 | enhancement | Organic growth loop: polite in-app review prompts, B58 completion share card Play Store URL, and hosting CTA audit | [ENHANCEMENTS_LOG](logs/ENHANCEMENTS_LOG.md) |

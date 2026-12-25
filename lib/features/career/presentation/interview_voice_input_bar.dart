@@ -9,6 +9,7 @@ import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/services/built_in_whisper_config.dart';
 import '../../../core/services/speech_delivery_metrics.dart';
 import '../../../core/services/whisper_stt_service.dart';
+import '../../../shared/design_system/design_system.dart';
 import 'voice_interview_speech_coaching.dart';
 import 'voice_interview_theme.dart';
 
@@ -59,12 +60,18 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
   int _coachingTipIndex = 0;
   late AnimationController _wave;
 
-  InterviewAccent get _accent =>
-      widget.persona == InterviewPersona.hr ? InterviewAccent.hr : InterviewAccent.tech;
+  InterviewAccent get _accent => widget.persona == InterviewPersona.hr
+      ? InterviewAccent.hr
+      : InterviewAccent.tech;
 
-  Color get _accentColor => _accent == InterviewAccent.hr
-      ? VoiceInterviewTheme.hrAccent
-      : VoiceInterviewTheme.techAccent;
+  Color _accentColor(ColorScheme scheme) =>
+      VoiceInterviewTheme.accentOf(scheme, _accent);
+
+  Color _accentContainer(ColorScheme scheme) =>
+      VoiceInterviewTheme.accentContainerOf(scheme, _accent);
+
+  Color _onAccentContainer(ColorScheme scheme) =>
+      VoiceInterviewTheme.onAccentContainerOf(scheme, _accent);
 
   @override
   void initState() {
@@ -188,12 +195,16 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
     try {
       await widget.stt.startRecording();
       if (mounted) {
+        final disableAnimations =
+            MediaQuery.maybeDisableAnimationsOf(context) ?? false;
         setState(() {
           _recording = true;
           _finalCaption = '';
           _liveCaption = VoiceInterviewSpeechCoaching.whileRecording;
         });
-        _wave.repeat();
+        if (!disableAnimations) {
+          _wave.repeat();
+        }
         _startElapsedTimer();
         _startCoachingTimer();
       }
@@ -216,24 +227,16 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
 
   Widget _coachingBanner({required bool highlight}) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final accent = _accentColor(scheme);
     final rotating = _recording
         ? VoiceInterviewSpeechCoaching.rotatingTips[_coachingTipIndex]
         : null;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: highlight
-            ? _accentColor.withValues(alpha: widget.darkTheme ? 0.18 : 0.12)
-            : (widget.darkTheme
-                ? Colors.white.withValues(alpha: 0.06)
-                : theme.colorScheme.primaryContainer.withValues(alpha: 0.35)),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: highlight
-              ? _accentColor.withValues(alpha: 0.55)
-              : (widget.darkTheme ? Colors.white12 : theme.dividerColor),
-        ),
+    return GlassSurfaceCard(
+      featured: highlight,
+      padding: const EdgeInsets.symmetric(
+        horizontal: RivoxSpace.md + 2,
+        vertical: RivoxSpace.md,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,9 +244,9 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
           Icon(
             _recording ? Icons.mic_rounded : Icons.record_voice_over_outlined,
             size: 22,
-            color: highlight ? _accentColor : theme.colorScheme.primary,
+            color: highlight ? accent : scheme.primary,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: RivoxSpace.sm + 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -251,34 +254,32 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
                 Text(
                   VoiceInterviewSpeechCoaching.primaryTip,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: widget.darkTheme ? Colors.white : null,
+                    color: scheme.onSurface,
                     fontWeight: FontWeight.w700,
                     height: 1.35,
                   ),
                 ),
                 if (rotating != null) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: RivoxSpace.xs + 2),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 300),
                     child: Text(
                       rotating,
                       key: ValueKey(rotating),
                       style: theme.textTheme.labelLarge?.copyWith(
-                        color: _accentColor,
+                        color: accent,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                 ] else ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: RivoxSpace.xs),
                   Text(
                     widget.recordingBlocked
                         ? VoiceInterviewSpeechCoaching.waitForQuestion
                         : VoiceInterviewSpeechCoaching.beforeRecord,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: widget.darkTheme
-                          ? Colors.white60
-                          : theme.colorScheme.onSurfaceVariant,
+                      color: scheme.onSurfaceVariant,
                       height: 1.35,
                     ),
                   ),
@@ -295,13 +296,19 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final accent = _accentColor(scheme);
+    final accentContainer = _accentContainer(scheme);
+    final onAccentContainer = _onAccentContainer(scheme);
+    final disableAnimations =
+        MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final captionText = _finalCaption.isNotEmpty
         ? _finalCaption
         : (_liveCaption.isNotEmpty
-            ? _liveCaption
-            : VoiceInterviewSpeechCoaching.beforeRecord);
+              ? _liveCaption
+              : VoiceInterviewSpeechCoaching.beforeRecord);
     final captionStyle = theme.textTheme.bodyMedium?.copyWith(
-      color: widget.darkTheme ? Colors.white : theme.colorScheme.onSurface,
+      color: scheme.onSurface,
       height: 1.4,
     );
 
@@ -309,51 +316,49 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _coachingBanner(highlight: _recording),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: widget.darkTheme
-                ? VoiceInterviewTheme.captionBg
-                : theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: _recording
-                  ? _accentColor.withValues(alpha: 0.65)
-                  : (widget.darkTheme ? Colors.white12 : theme.dividerColor),
-            ),
-          ),
+        const SizedBox(height: RivoxSpace.md),
+        GlassSurfaceCard(
+          featured: _recording,
+          radius: RivoxRadius.lg,
+          padding: const EdgeInsets.all(RivoxSpace.md + 2),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Icon(
-                    _recording ? Icons.graphic_eq_rounded : Icons.closed_caption_rounded,
+                    _recording
+                        ? Icons.graphic_eq_rounded
+                        : Icons.closed_caption_rounded,
                     size: 18,
-                    color: _recording ? _accentColor : theme.colorScheme.onSurfaceVariant,
+                    color: _recording ? accent : scheme.onSurfaceVariant,
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    l10n.voiceInterviewLiveCaptions,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: widget.darkTheme ? Colors.white70 : null,
-                      fontWeight: FontWeight.w700,
+                  const SizedBox(width: RivoxSpace.sm),
+                  Expanded(
+                    child: Text(
+                      l10n.voiceInterviewLiveCaptions,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: scheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  if (_recording)
+                  if (_recording) ...[
+                    const SizedBox(width: RivoxSpace.sm),
                     Text(
                       _formatRecordingTime(),
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: _accentColor,
+                        color: accent,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
+                  ],
                 ],
               ),
-              const SizedBox(height: 10),
-              if (_recording)
+              const SizedBox(height: RivoxSpace.sm + 2),
+              if (_recording && !disableAnimations)
                 AnimatedBuilder(
                   animation: _wave,
                   builder: (context, _) {
@@ -362,16 +367,24 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: List.generate(12, (i) {
-                          final h = 8 + 18 * ((math.sin(_wave.value * math.pi * 2 + i) + 1) / 2);
+                          final h =
+                              8 +
+                              18 *
+                                  ((math.sin(_wave.value * math.pi * 2 + i) +
+                                          1) /
+                                      2);
                           return Expanded(
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 1.5),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 120),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 1.5,
+                              ),
+                              child: Container(
                                 height: h,
                                 decoration: BoxDecoration(
-                                  color: _accentColor.withValues(alpha: 0.55 + i * 0.03),
-                                  borderRadius: BorderRadius.circular(3),
+                                  color: accent.withValues(
+                                    alpha: 0.55 + i * 0.03,
+                                  ),
+                                  borderRadius: RivoxRadius.xsAll,
                                 ),
                               ),
                             ),
@@ -381,63 +394,65 @@ class _InterviewVoiceInputBarState extends State<InterviewVoiceInputBar>
                     );
                   },
                 ),
-              if (_recording) const SizedBox(height: 8),
+              if (_recording && !disableAnimations)
+                const SizedBox(height: RivoxSpace.sm),
               Text(
                 captionText,
                 style: captionStyle?.copyWith(
                   fontStyle: _finalCaption.isEmpty && !_recording
                       ? FontStyle.italic
                       : FontStyle.normal,
-                  color: _recording
-                      ? _accentColor.withValues(alpha: 0.95)
-                      : captionStyle.color,
+                  color: _recording ? accent : captionStyle.color,
                 ),
               ),
               if (_recording) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: RivoxSpace.xs + 2),
                 Text(
                   VoiceInterviewSpeechCoaching.stopReminder,
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: widget.darkTheme ? Colors.white54 : theme.colorScheme.onSurfaceVariant,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ],
               if (_finalCaption.isNotEmpty) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: RivoxSpace.xs + 2),
                 Text(
                   l10n.voiceInterviewCaptionReady,
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: widget.darkTheme ? Colors.white54 : theme.colorScheme.onSurfaceVariant,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ],
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: RivoxSpace.md),
         FilledButton.icon(
-          onPressed: (widget.recordingBlocked && !_recording) || (_busy && !_recording)
+          onPressed:
+              (widget.recordingBlocked && !_recording) || (_busy && !_recording)
               ? null
               : _toggleRecording,
           icon: Icon(_recording ? Icons.stop_rounded : Icons.mic_rounded),
           label: Text(
             _recording ? l10n.interviewVoiceStop : l10n.interviewVoiceTapMic,
-            style: TextStyle(
+            style: theme.textTheme.labelLarge?.copyWith(
               fontWeight: FontWeight.w700,
-              color: _recording ? Colors.white : _accentColor,
+              color: _recording ? scheme.onError : onAccentContainer,
             ),
           ),
           style: FilledButton.styleFrom(
-            backgroundColor: _recording
-                ? const Color(0xFFE53935)
-                : _accentColor.withValues(alpha: widget.darkTheme ? 0.22 : 0.15),
-            foregroundColor: _recording ? Colors.white : _accentColor,
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
+            minimumSize: const Size.fromHeight(RivoxSize.minTapTarget),
+            backgroundColor: _recording ? scheme.error : accentContainer,
+            foregroundColor: _recording ? scheme.onError : onAccentContainer,
+            padding: const EdgeInsets.symmetric(
+              vertical: RivoxSpace.md,
+              horizontal: RivoxSpace.lg,
+            ),
           ),
         ),
         if (_busy)
           const Padding(
-            padding: EdgeInsets.only(top: 10),
+            padding: EdgeInsets.only(top: RivoxSpace.sm + 2),
             child: Center(
               child: SizedBox(
                 width: 22,

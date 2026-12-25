@@ -990,5 +990,7 @@
   "accountDeleteFailed": "No se pudo eliminar la cuenta: {error}",
   "accountDeleteRecentLoginTitle": "Se requiere inicio de sesión reciente",
   "accountDeleteRecentLoginBody": "Por seguridad, cierra sesión y vuelve a iniciarla antes de eliminar tu cuenta.",
-  "accountDeleteSignOutRetry": "Cerrar sesión para volver a autenticar"
+  "accountDeleteSignOutRetry": "Cerrar sesión para volver a autenticar",
+  "youConceptMapTitle": "Concept Mastery Map",
+  "youConceptMapSubtitle": "Explore mastered, developing, and weak topics locally"
 }

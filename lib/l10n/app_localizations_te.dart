@@ -3651,4 +3651,10 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get accountDeleteSignOutRetry => 'మళ్లీ ధృవీకరించడానికి సైన్ అవుట్ చేయండి';
+
+  @override
+  String get youConceptMapTitle => 'Concept Mastery Map';
+
+  @override
+  String get youConceptMapSubtitle => 'Explore mastered, developing, and weak topics locally';
 }

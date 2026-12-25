@@ -8,6 +8,8 @@ import '../../core/error/app_exception.dart';
 import '../../core/services/built_in_ai_quota.dart';
 import '../../core/locale/app_localizations_ext.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/rivox_colors.dart';
+import '../../core/theme/rivox_tokens.dart';
 import '../../data/remote/ai/provider_error_mapper.dart';
 import '../../l10n/app_localizations.dart';
 import 'built_in_quota_dialog.dart';
@@ -20,11 +22,12 @@ Future<void> showApiLimitDialog(
   VoidCallback? onDismissed,
 }) {
   final l10n = context.l10n;
+  final scrim = Theme.of(context).colorScheme.scrim.withValues(alpha: 0.54);
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
     barrierLabel: l10n.apiLimitBarrierLabel,
-    barrierColor: Colors.black54,
+    barrierColor: scrim,
     transitionDuration: AppTheme.motionMedium,
     pageBuilder: (context, animation, secondaryAnimation) {
       return _ApiLimitDialogBody(
@@ -172,56 +175,59 @@ class _ApiLimitDialogBodyState extends State<_ApiLimitDialogBody> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final status = context.rivoxColors;
     return Center(
       child: Material(
         color: Colors.transparent,
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 28),
-          padding: const EdgeInsets.all(24),
+          margin: const EdgeInsets.symmetric(horizontal: RivoxSpace.xl + 4),
+          padding: const EdgeInsets.all(RivoxSpace.xl),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.15),
-                blurRadius: 24,
-                offset: const Offset(0, 12),
-              ),
-            ],
+            color: scheme.surfaceContainerHigh,
+            borderRadius: RivoxRadius.xlAll,
+            border: Border.all(color: scheme.outlineVariant),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(RivoxSpace.lg),
                 decoration: BoxDecoration(
-                  color: AppTheme.accentOrange.withValues(alpha: 0.15),
+                  color: status.warningContainer,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.speed_rounded, size: 40, color: AppTheme.accentOrange),
+                child: Icon(
+                  Icons.speed_rounded,
+                  size: 40,
+                  color: status.onWarningContainer,
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: RivoxSpace.lg),
               Text(
                 l10n.apiLimitTitle,
                 style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: RivoxSpace.sm),
               Text(
                 widget.error.providerName,
-                style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
+                style: theme.textTheme.labelLarge?.copyWith(color: scheme.primary),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: RivoxSpace.md),
               Text(
                 widget.error.message,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: RivoxSpace.lg),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: RivoxSpace.lg + 4,
+                  vertical: RivoxSpace.md,
+                ),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: RivoxRadius.mdAll,
                 ),
                 child: Text(
                   _remaining > Duration.zero

@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/rivox_tokens.dart';
 
 /// A fixed-size, brand-styled card meant to be rendered off-screen and
 /// captured as a PNG for sharing (results, learning-path progress, etc).
@@ -37,19 +38,21 @@ class ShareCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final subtleStyle = TextStyle(
-      color: Colors.white.withValues(alpha: 0.75),
-      fontSize: 13,
-    );
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final bg = AppTheme.barColor(scheme);
+    final fg = AppTheme.onBarColor(scheme);
+    final subtleFg = fg.withValues(alpha: 0.85);
+
     return Container(
       width: width,
       height: height,
       padding: const EdgeInsets.fromLTRB(28, 32, 28, 24),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: AppTheme.brandGradient(Theme.of(context).colorScheme).colors,
+        color: bg,
+        borderRadius: RivoxRadius.lgAll,
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.35),
         ),
       ),
       child: Column(
@@ -57,15 +60,18 @@ class ShareCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, color: Colors.white, size: 22),
-              const SizedBox(width: 8),
-              Text(
-                eyebrow,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.4,
+              Icon(icon, color: fg, size: 22),
+              const SizedBox(width: RivoxSpace.sm),
+              Expanded(
+                child: Text(
+                  eyebrow,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: fg,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.4,
+                  ),
                 ),
               ),
             ],
@@ -75,9 +81,8 @@ class ShareCard extends StatelessWidget {
             title,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 24,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: fg,
               fontWeight: FontWeight.w700,
               height: 1.25,
             ),
@@ -85,33 +90,31 @@ class ShareCard extends StatelessWidget {
           const Spacer(),
           Text(
             statValue,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 64,
+            style: theme.textTheme.displayLarge?.copyWith(
+              color: fg,
               fontWeight: FontWeight.w800,
               height: 1,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: RivoxSpace.xs),
           Text(
             statLabel,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.85),
-              fontSize: 16,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: subtleFg,
               fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 20),
           Text(
             metaLine,
-            style: subtleStyle,
+            style: theme.textTheme.bodySmall?.copyWith(color: subtleFg),
           ),
           const Spacer(),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: RivoxRadius.smAll,
                 child: Image.asset(
                   'assets/branding/rivox_logo.png',
                   width: 24,
@@ -119,7 +122,7 @@ class ShareCard extends StatelessWidget {
                   fit: BoxFit.cover,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: RivoxSpace.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,9 +130,8 @@ class ShareCard extends StatelessWidget {
                   children: [
                     Text(
                       AppConstants.appName,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: fg,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -138,7 +140,9 @@ class ShareCard extends StatelessWidget {
                         footerLine!,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: subtleStyle.copyWith(fontSize: 10),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: subtleFg,
+                        ),
                       ),
                   ],
                 ),

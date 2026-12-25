@@ -3651,4 +3651,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accountDeleteSignOutRetry => 'Se déconnecter pour se réauthentifier';
+
+  @override
+  String get youConceptMapTitle => 'Concept Mastery Map';
+
+  @override
+  String get youConceptMapSubtitle => 'Explore mastered, developing, and weak topics locally';
 }

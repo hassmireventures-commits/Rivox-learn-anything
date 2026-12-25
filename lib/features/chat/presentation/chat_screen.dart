@@ -26,6 +26,7 @@ import '../../../core/services/agentic/syllabus_editor.dart';
 import '../../../core/services/agentic/proposed_action_runner.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/locale/locale_utils.dart';
+import '../../../core/theme/rivox_tokens.dart';
 import '../../../core/services/built_in_whisper_config.dart';
 import '../../../core/services/interview_tts_service.dart';
 import '../../../core/services/learner_memory_scheduler.dart';
@@ -1412,10 +1413,14 @@ class _ChatBubble extends StatelessWidget {
       decoration: BoxDecoration(
         color: bubbleColor,
         borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(18),
-          topRight: const Radius.circular(18),
-          bottomLeft: Radius.circular(isUser ? 18 : 4),
-          bottomRight: Radius.circular(isUser ? 4 : 18),
+          topLeft: const Radius.circular(RivoxRadius.lg),
+          topRight: const Radius.circular(RivoxRadius.lg),
+          bottomLeft: Radius.circular(
+            isUser ? RivoxRadius.lg : RivoxRadius.xs,
+          ),
+          bottomRight: Radius.circular(
+            isUser ? RivoxRadius.xs : RivoxRadius.lg,
+          ),
         ),
       ),
       child: Column(
@@ -1608,7 +1613,7 @@ class _PathEditCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: RivoxRadius.mdAll,
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
@@ -1660,7 +1665,7 @@ class _SyllabusEditCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: RivoxRadius.mdAll,
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
@@ -1712,7 +1717,7 @@ class _SkillEditCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: RivoxRadius.mdAll,
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
@@ -1793,7 +1798,7 @@ class _ChatSourceLink extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 6),
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: RivoxRadius.smAll,
         onTap: () {
           final uri = Uri.tryParse(source.url);
           if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -1873,7 +1878,7 @@ class _TypingBubbleState extends State<_TypingBubble> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
                 color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: RivoxRadius.lgAll,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -1957,7 +1962,7 @@ class _ComposerBar extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: RivoxRadius.xlAll,
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
@@ -2051,7 +2056,7 @@ class _AttachmentPill extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: RivoxRadius.smAll,
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -2098,7 +2103,7 @@ class _EditMessageDialogState extends State<_EditMessageDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      shape: const RoundedRectangleBorder(borderRadius: RivoxRadius.xlAll),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
         child: Column(

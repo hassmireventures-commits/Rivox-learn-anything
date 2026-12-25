@@ -13,7 +13,7 @@ import '../../../core/services/notification_service.dart';
 import '../../../core/services/daily_quiz_scheduler.dart';
 import '../../../core/services/home_widget_service.dart';
 import '../../../core/services/learner_memory_scheduler.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../shared/design_system/design_system.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -99,9 +99,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         ref.read(anonAnalyticsSyncProvider).syncIfOptedIn().catchError((_) {}),
       );
       unawaited(
-        ref.read(statsRepositoryProvider).getDashboardStats().then(
+        ref
+            .read(statsRepositoryProvider)
+            .getDashboardStats()
+            .then(
               (stats) => HomeWidgetService.updateStreak(stats.currentStreak),
-            ),
+            )
+            .catchError((_) {}),
       );
     } catch (_) {}
   }
@@ -109,91 +113,87 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final topInset = MediaQuery.paddingOf(context).top;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          gradient: AppTheme.brandGradient(Theme.of(context).colorScheme),
-        ),
-        child: Padding(
-          padding: EdgeInsets.only(top: topInset),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: Image.asset(
-                  AppConstants.brandingLogoAsset,
-                  height: 120,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(28),
+      backgroundColor: scheme.surface,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: RivoxSpace.xl,
+              vertical: RivoxSpace.xl,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: RivoxSize.maxFormWidth),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ClipRRect(
+                    borderRadius: RivoxRadius.xlAll,
+                    child: Image.asset(
+                      AppConstants.brandingLogoAsset,
+                      height: 120,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => Container(
+                        padding: const EdgeInsets.all(RivoxSpace.xl),
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer,
+                          borderRadius: RivoxRadius.xlAll,
+                        ),
+                        child: Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 72,
+                          color: scheme.onPrimaryContainer,
+                        ),
+                      ),
                     ),
-                    child: const Icon(Icons.auto_awesome_rounded, size: 72, color: Colors.white),
                   ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                l10n.appName,
-                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      color: Colors.white,
+                  const SizedBox(height: RivoxSpace.xl),
+                  Text(
+                    l10n.appName,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineLarge?.copyWith(
+                      color: scheme.onSurface,
                       fontWeight: FontWeight.w800,
                     ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.splashByOrganization(l10n.organizationName),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppTheme.brandGold,
+                  ),
+                  const SizedBox(height: RivoxSpace.sm),
+                  Text(
+                    l10n.splashByOrganization(l10n.organizationName),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: scheme.primary,
                       fontWeight: FontWeight.w600,
                     ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.organizationTagline,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.9),
-                    ),
-              ),
-              const SizedBox(height: 40),
-              if (_profileError == null)
-                const CircularProgressIndicator(color: Colors.white)
-              else
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    children: [
-                      Text(
-                        l10n.splashLoadFailedTitle,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                            ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        l10n.splashLoadFailedBody,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Colors.white.withValues(alpha: 0.9),
-                            ),
-                      ),
-                      const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: _bootstrap,
-                        icon: const Icon(Icons.refresh_rounded),
-                        label: Text(l10n.errorTryAgain),
-                      ),
-                    ],
                   ),
-                ),
-            ],
+                  const SizedBox(height: RivoxSpace.sm),
+                  Text(
+                    l10n.organizationTagline,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: RivoxSpace.xxl + RivoxSpace.sm),
+                  if (_profileError == null)
+                    CircularProgressIndicator(color: scheme.primary)
+                  else ...[
+                    RivoxAlert(
+                      variant: RivoxAlertVariant.destructive,
+                      title: l10n.splashLoadFailedTitle,
+                      description: l10n.splashLoadFailedBody,
+                    ),
+                    const SizedBox(height: RivoxSpace.lg),
+                    RivoxButton(
+                      label: l10n.errorTryAgain,
+                      icon: Icons.refresh_rounded,
+                      onPressed: _bootstrap,
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

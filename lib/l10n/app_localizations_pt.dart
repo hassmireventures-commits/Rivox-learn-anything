@@ -3651,4 +3651,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get accountDeleteSignOutRetry => 'Sair para autenticar novamente';
+
+  @override
+  String get youConceptMapTitle => 'Concept Mastery Map';
+
+  @override
+  String get youConceptMapSubtitle => 'Explore mastered, developing, and weak topics locally';
 }

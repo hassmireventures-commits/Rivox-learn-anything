@@ -16,10 +16,9 @@ import '../../../core/router/app_navigation.dart';
 import '../../../core/services/notification_history_store.dart';
 import '../../../core/services/notification_quick_question.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/rivox_tokens.dart';
 import '../../../data/local/models/quiz_session.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../shared/widgets/app_card.dart';
+import '../../../shared/design_system/design_system.dart';
 import '../../../shared/widgets/async_state_view.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
 import '../../../shared/widgets/dashboard/dashboard_page_scaffold.dart';
@@ -305,14 +304,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   Color _kindColor(String quizKind) => switch (quizKind) {
-    QuizKind.mock => const Color(0xFFE8710A),
-    QuizKind.interview => const Color(0xFF27AE60),
-    QuizKind.module => AppTheme.accentBlue,
-    QuizKind.multiplayer => AppTheme.accentPink,
+    QuizKind.mock => context.rivoxColors.warning,
+    QuizKind.interview => context.rivoxColors.success,
+    QuizKind.module => context.rivoxColors.info,
+    QuizKind.multiplayer => Theme.of(context).colorScheme.tertiary,
     _ => Theme.of(context).colorScheme.primary,
   };
 
-  Color get _studyColor => AppTheme.accentBlue;
+  Color get _studyColor => context.rivoxColors.info;
 
   IconData get _studyIcon => Icons.menu_book_outlined;
 
@@ -348,10 +347,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       : null,
                   embedInShell: false,
                   leading: IconButton(
-                    icon: const Icon(
-                      Icons.arrow_back_rounded,
-                      color: Colors.white,
-                    ),
+                    icon: const Icon(Icons.arrow_back_rounded),
                     tooltip: MaterialLocalizations.of(
                       context,
                     ).backButtonTooltip,
@@ -360,10 +356,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   actions: [
                     IconButton(
                       onPressed: canClear ? _clearAll : null,
-                      icon: Icon(
-                        Icons.delete_sweep_rounded,
-                        color: canClear ? Colors.white : Colors.white54,
-                      ),
+                      icon: const Icon(Icons.delete_sweep_rounded),
                       tooltip: l10n.historyClearAllTooltip,
                     ),
                   ],
@@ -723,14 +716,17 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             return AppCard(
               padding: EdgeInsets.zero,
               onTap: () => _openNotification(item),
+              semanticsLabel: '$displayTitle. $displayBody',
               child: Container(
                 decoration: BoxDecoration(
-                  border: Border(left: BorderSide(color: color, width: 4)),
+                  border: BorderDirectional(
+                    start: BorderSide(color: color, width: 4),
+                  ),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+                    horizontal: RivoxSpace.md + 2,
+                    vertical: RivoxSpace.md,
                   ),
                   child: Row(
                     children: [
@@ -807,48 +803,33 @@ class _HistoryCountPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    return Material(
-      color: Colors.transparent,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface.withValues(alpha: 0.82),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.55),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (loading) ...[
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              Text(
-                l10n.historyShowingCount(loaded, total),
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+    return GlassSurfaceCard(
+      radius: RivoxRadius.full,
+      padding: const EdgeInsets.symmetric(
+        horizontal: RivoxSpace.md + 2,
+        vertical: RivoxSpace.sm,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (loading) ...[
+            SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: theme.colorScheme.primary,
               ),
-            ],
+            ),
+            const SizedBox(width: RivoxSpace.sm),
+          ],
+          Text(
+            l10n.historyShowingCount(loaded, total),
+            style: theme.textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -881,97 +862,105 @@ class _HistorySessionCard extends StatelessWidget {
     final difficulty = L10nHelpers.difficultyLabel(l10n, session.difficulty);
     final scoreText = '${session.correctCount ?? 0}/${session.questionCount}';
 
+    final badgeVariant = switch (session.quizKind) {
+      QuizKind.mock => RivoxBadgeVariant.warning,
+      QuizKind.interview => RivoxBadgeVariant.success,
+      QuizKind.module => RivoxBadgeVariant.info,
+      QuizKind.multiplayer => RivoxBadgeVariant.primary,
+      _ => RivoxBadgeVariant.secondary,
+    };
+
     return AppCard(
       padding: EdgeInsets.zero,
-      onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: kindColor, width: 4)),
+          border: BorderDirectional(
+            start: BorderSide(color: kindColor, width: 4),
+          ),
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 44,
-                height: 44,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    CircularProgressIndicator(
-                      value: accuracy / 100,
-                      strokeWidth: 3,
-                      backgroundColor: kindColor.withValues(alpha: 0.15),
-                      color: kindColor,
-                    ),
-                    Text(
-                      '$accuracy%',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: kindColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      session.topic,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: kindColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        kindLabel,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: kindColor,
+        child: Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    RivoxSpace.md + 2,
+                    RivoxSpace.md,
+                    RivoxSpace.xs,
+                    RivoxSpace.md,
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            CircularProgressIndicator(
+                              value: accuracy / 100,
+                              strokeWidth: 3,
+                              backgroundColor: kindColor.withValues(alpha: 0.15),
+                              color: kindColor,
+                            ),
+                            Text(
+                              '$accuracy%',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: kindColor,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    _HistoryMetaRow(
-                      parts: [
-                        difficulty,
-                        scoreText,
-                        if (dateText.isNotEmpty) dateText,
-                      ],
-                    ),
-                  ],
+                      const SizedBox(width: RivoxSpace.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              session.topic,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: RivoxSpace.xs),
+                            RivoxBadge(kindLabel, variant: badgeVariant),
+                            const SizedBox(height: RivoxSpace.xs),
+                            _HistoryMetaRow(
+                              parts: [
+                                difficulty,
+                                scoreText,
+                                if (dateText.isNotEmpty) dateText,
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              IconButton(
-                tooltip: context.l10n.commonDelete,
-                icon: Icon(
-                  Icons.delete_outline_rounded,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                onPressed: onDelete,
+            ),
+            IconButton(
+              tooltip: context.l10n.commonDelete,
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
-              Icon(
+              onPressed: onDelete,
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: RivoxSpace.sm),
+              child: Icon(
                 Icons.chevron_right_rounded,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -988,26 +977,12 @@ class _HistoryMetaRow extends StatelessWidget {
     final style = Theme.of(context).textTheme.bodySmall?.copyWith(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
-    final children = <Widget>[];
-    for (var i = 0; i < parts.length; i++) {
-      if (i > 0) {
-        children.add(
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Text('|', style: style),
-          ),
-        );
-      }
-      children.add(
-        Text(
-          parts[i],
-          style: style,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-      );
-    }
-    return Row(children: children);
+    return Text(
+      parts.join(' | '),
+      style: style,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
   }
 }
 

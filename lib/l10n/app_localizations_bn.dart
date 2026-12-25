@@ -3651,4 +3651,10 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get accountDeleteSignOutRetry => 'Sign out to re-authenticate';
+
+  @override
+  String get youConceptMapTitle => 'Concept Mastery Map';
+
+  @override
+  String get youConceptMapSubtitle => 'Explore mastered, developing, and weak topics locally';
 }

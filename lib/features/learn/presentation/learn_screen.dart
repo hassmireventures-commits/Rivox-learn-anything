@@ -19,6 +19,7 @@ import '../../../core/personalization/starter_paths.dart';
 import '../../../core/services/learner_goal_guard.dart';
 import '../../../core/services/rivox_pack_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/rivox_tokens.dart';
 import '../../../data/local/models/learning_path.dart';
 import '../../../data/remote/ai/learning_orchestrator.dart';
 import '../../../data/remote/backup/backup_crypto.dart' show BackupDecryptionException;
@@ -669,7 +670,7 @@ class _LearnScreenState extends ConsumerState<LearnScreen> {
                                       padding: const EdgeInsets.all(12),
                                       decoration: BoxDecoration(
                                         color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
-                                        borderRadius: BorderRadius.circular(14),
+                                        borderRadius: RivoxRadius.mdAll,
                                       ),
                                       child: Icon(Icons.route_rounded, color: Theme.of(context).colorScheme.primary),
                                     ),

@@ -3651,4 +3651,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get accountDeleteSignOutRetry => 'تسجيل الخروج لإعادة المصادقة';
+
+  @override
+  String get youConceptMapTitle => 'Concept Mastery Map';
+
+  @override
+  String get youConceptMapSubtitle => 'Explore mastered, developing, and weak topics locally';
 }

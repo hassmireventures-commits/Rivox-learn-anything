@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/product_experience_flags.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/rivox_tokens.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/bottom_native_ad_slot.dart';
 import '../../../shared/widgets/tonal_icon.dart';
@@ -33,6 +34,8 @@ class YouScreen extends ConsumerWidget {
               if (ProductExperienceFlags.settingsHubSplit) ...[
                 AppCard(
                   onTap: () => context.push('/settings/study'),
+                  semanticsLabel:
+                      '${l10n.settingsHubStudyTitle}, ${l10n.settingsHubStudySubtitle}',
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const TonalIcon(Icons.flag_rounded),
@@ -44,6 +47,8 @@ class YouScreen extends ConsumerWidget {
                 const SizedBox(height: AppTheme.cardGap),
                 AppCard(
                   onTap: () => context.push('/settings/account'),
+                  semanticsLabel:
+                      '${l10n.settingsHubAccountTitle}, ${l10n.settingsHubAccountSubtitle}',
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const TonalIcon(Icons.person_rounded, tone: TonalTone.info),
@@ -55,6 +60,8 @@ class YouScreen extends ConsumerWidget {
                 const SizedBox(height: AppTheme.cardGap),
                 AppCard(
                   onTap: () => context.push('/settings/ai'),
+                  semanticsLabel:
+                      '${l10n.settingsHubAiTitle}, ${l10n.settingsHubAiSubtitle}',
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const TonalIcon(Icons.smart_toy_rounded, tone: TonalTone.secondary),
@@ -67,6 +74,8 @@ class YouScreen extends ConsumerWidget {
               ] else ...[
                 AppCard(
                   onTap: () => context.push('/settings'),
+                  semanticsLabel:
+                      '${l10n.settingsTitle}, ${l10n.youSettingsSubtitle}',
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const TonalIcon(Icons.tune_rounded),
@@ -79,19 +88,21 @@ class YouScreen extends ConsumerWidget {
               ],
               AppCard(
                 onTap: () => showConceptMasterySheet(context),
-                child: const ListTile(
+                semanticsLabel:
+                    '${l10n.youConceptMapTitle}, ${l10n.youConceptMapSubtitle}',
+                child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: TonalIcon(Icons.hub_rounded, tone: TonalTone.info),
-                  title: Text('Concept Mastery Map'),
-                  subtitle: Text(
-                    'Explore mastered, developing, and weak topics locally',
-                  ),
-                  trailing: Icon(Icons.chevron_right_rounded),
+                  leading: const TonalIcon(Icons.hub_rounded, tone: TonalTone.info),
+                  title: Text(l10n.youConceptMapTitle),
+                  subtitle: Text(l10n.youConceptMapSubtitle),
+                  trailing: const Icon(Icons.chevron_right_rounded),
                 ),
               ),
               const SizedBox(height: AppTheme.cardGap),
               AppCard(
                 onTap: () => context.push('/history-full'),
+                semanticsLabel:
+                    '${l10n.navHistory}, ${l10n.youHistorySubtitle}',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const TonalIcon(Icons.history_rounded, tone: TonalTone.secondary),
@@ -103,6 +114,8 @@ class YouScreen extends ConsumerWidget {
               const SizedBox(height: AppTheme.cardGap),
               AppCard(
                 onTap: () => context.push('/support'),
+                semanticsLabel:
+                    '${l10n.supportTitle}, ${l10n.youSupportSubtitle}',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const TonalIcon(Icons.favorite_rounded, tone: TonalTone.info),
@@ -112,7 +125,7 @@ class YouScreen extends ConsumerWidget {
                 ),
               ),
               const ScrollableNativeAdSlot(slotId: 'you'),
-              const SizedBox(height: 96),
+              const SizedBox(height: RivoxSpace.xl),
             ]),
           ),
         ),

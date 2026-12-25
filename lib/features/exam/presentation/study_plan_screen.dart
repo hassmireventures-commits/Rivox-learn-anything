@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/theme/rivox_colors.dart';
 import '../../../data/local/models/study_plan_item.dart';
 import '../../../data/local/models/syllabus_unit.dart';
 import '../../../shared/widgets/app_card.dart';
@@ -60,9 +61,9 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.examPlanTitle)),
       body: planAsync.when(
-        loading: () => const Center(
+        loading: () => Center(
           child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFE8710A)),
+            color: context.rivoxColors.warning,
           ),
         ),
         error: (e, _) => Center(child: Text('$e')),
@@ -113,7 +114,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
         ),
         const SizedBox(height: 12),
         AppCard(
-          color: const Color(0xFFE8710A).withValues(alpha: 0.08),
+          color: context.rivoxColors.warningContainer.withValues(alpha: 0.45),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -129,7 +130,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
                   examName,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFFE8710A),
+                    color: context.rivoxColors.warning,
                   ),
                 ),
               ],
@@ -194,7 +195,9 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
               padding: const EdgeInsets.only(bottom: 10),
               child: AppCard(
                 color: isToday
-                    ? const Color(0xFFE8710A).withValues(alpha: 0.06)
+                    ? context.rivoxColors.warningContainer.withValues(
+                        alpha: 0.35,
+                      )
                     : null,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,7 +206,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
                       isToday ? l10n.examPlanToday(_formatDay(day)) : _formatDay(day),
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: isToday ? const Color(0xFFE8710A) : null,
+                        color: isToday ? context.rivoxColors.warning : null,
                       ),
                     ),
                     if (dayItems.isEmpty)
@@ -224,7 +227,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
                           contentPadding: EdgeInsets.zero,
                           leading: Icon(
                             _kindIcon(item.kind),
-                            color: const Color(0xFFE8710A),
+                            color: context.rivoxColors.warning,
                           ),
                           title: Text(_kindLabel(l10n, item.kind, title)),
                           subtitle: Text(

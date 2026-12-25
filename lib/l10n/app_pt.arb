@@ -990,5 +990,7 @@
   "accountDeleteFailed": "Não foi possível excluir a conta: {error}",
   "accountDeleteRecentLoginTitle": "Login recente necessário",
   "accountDeleteRecentLoginBody": "Por segurança, saia e entre novamente antes de excluir sua conta.",
-  "accountDeleteSignOutRetry": "Sair para autenticar novamente"
+  "accountDeleteSignOutRetry": "Sair para autenticar novamente",
+  "youConceptMapTitle": "Concept Mastery Map",
+  "youConceptMapSubtitle": "Explore mastered, developing, and weak topics locally"
 }

@@ -3651,4 +3651,10 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get accountDeleteSignOutRetry => 'மீண்டும் அங்கீகரிக்க வெளியேறு';
+
+  @override
+  String get youConceptMapTitle => 'Concept Mastery Map';
+
+  @override
+  String get youConceptMapSubtitle => 'Explore mastered, developing, and weak topics locally';
 }

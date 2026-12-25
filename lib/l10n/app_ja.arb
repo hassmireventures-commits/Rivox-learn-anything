@@ -990,5 +990,7 @@
   "accountDeleteFailed": "アカウントを削除できませんでした: {error}",
   "accountDeleteRecentLoginTitle": "最近のサインインが必要です",
   "accountDeleteRecentLoginBody": "セキュリティのため、アカウントを削除する前に一度サインアウトして再度サインインしてください。",
-  "accountDeleteSignOutRetry": "サインアウトして再認証"
+  "accountDeleteSignOutRetry": "サインアウトして再認証",
+  "youConceptMapTitle": "Concept Mastery Map",
+  "youConceptMapSubtitle": "Explore mastered, developing, and weak topics locally"
 }

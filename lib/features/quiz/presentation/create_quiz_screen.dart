@@ -526,7 +526,7 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: RivoxRadius.smAll,
                         ),
                         child: Text(
                           l10n.quizKindQuick,
@@ -723,11 +723,24 @@ class _CreateQuizScreenState extends ConsumerState<CreateQuizScreen> {
                                 return Center(
                                   child: Text(
                                     l10n.createQuizTimerOption(value),
-                                    style: TextStyle(
-                                      fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-                                      fontSize: selected ? 18 : 14,
-                                      color: selected ? Theme.of(context).colorScheme.primary : null,
-                                    ),
+                                    style:
+                                        (selected
+                                                ? Theme.of(
+                                                    context,
+                                                  ).textTheme.titleMedium
+                                                : Theme.of(
+                                                    context,
+                                                  ).textTheme.bodyMedium)
+                                            ?.copyWith(
+                                              fontWeight: selected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w400,
+                                              color: selected
+                                                  ? Theme.of(
+                                                      context,
+                                                    ).colorScheme.primary
+                                                  : null,
+                                            ),
                                   ),
                                 );
                               },

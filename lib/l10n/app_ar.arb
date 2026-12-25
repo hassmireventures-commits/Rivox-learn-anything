@@ -990,5 +990,7 @@
   "accountDeleteFailed": "تعذر حذف الحساب: {error}",
   "accountDeleteRecentLoginTitle": "يلزم تسجيل دخول حديث",
   "accountDeleteRecentLoginBody": "لأسباب أمنية، يرجى تسجيل الخروج ثم تسجيل الدخول مرة أخرى قبل حذف حسابك.",
-  "accountDeleteSignOutRetry": "تسجيل الخروج لإعادة المصادقة"
+  "accountDeleteSignOutRetry": "تسجيل الخروج لإعادة المصادقة",
+  "youConceptMapTitle": "Concept Mastery Map",
+  "youConceptMapSubtitle": "Explore mastered, developing, and weak topics locally"
 }

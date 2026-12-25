@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/locale/app_localizations_ext.dart';
 import '../../core/locale/l10n_helpers.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/rivox_tokens.dart';
 
 class GenerationOverlay extends StatefulWidget {
   const GenerationOverlay({
@@ -170,7 +171,9 @@ class _GenerationOverlayState extends State<GenerationOverlay>
                       child: AbsorbPointer(
                         absorbing: widget.visible,
                         child: ColoredBox(
-                          color: Colors.black.withValues(alpha: 0.52 * t),
+                          color: theme.colorScheme.scrim.withValues(
+                            alpha: 0.52 * t,
+                          ),
                         ),
                       ),
                     ),
@@ -183,20 +186,12 @@ class _GenerationOverlayState extends State<GenerationOverlay>
           },
           child: Center(
             child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 32),
-              padding: const EdgeInsets.all(28),
+              margin: const EdgeInsets.symmetric(horizontal: RivoxSpace.xxl),
+              padding: const EdgeInsets.all(RivoxSpace.xl + 4),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surface,
-                borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-                boxShadow: [
-                  BoxShadow(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.primary.withValues(alpha: 0.18),
-                    blurRadius: 32,
-                    spreadRadius: 2,
-                  ),
-                ],
+                color: theme.colorScheme.surfaceContainerHigh,
+                borderRadius: RivoxRadius.xlAll,
+                border: Border.all(color: theme.colorScheme.outlineVariant),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

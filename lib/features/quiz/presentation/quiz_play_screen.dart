@@ -748,28 +748,22 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
         : question.text;
     final progress = (_index + 1) / _questions.length;
     final sortedFlags = _flaggedIndices.toList()..sort();
-    final persona = InterviewPersona.fromId(widget.interviewPersona);
-    final accent = persona == InterviewPersona.hr
-        ? VoiceInterviewTheme.hrAccent
-        : VoiceInterviewTheme.techAccent;
-
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final persona = InterviewPersona.fromId(widget.interviewPersona);
+    final interviewAccent = persona == InterviewPersona.hr
+        ? InterviewAccent.hr
+        : InterviewAccent.tech;
+    final accent = VoiceInterviewTheme.accentOf(scheme, interviewAccent);
 
-    final scaffold = PopScope(
+    return PopScope(
       canPop: _allowPop || _submitting,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) unawaited(_handleExitRequested());
       },
       child: Scaffold(
-      backgroundColor: _voiceInterview
-          ? VoiceInterviewTheme.background
-          : (isDark ? scheme.surface : scheme.surfaceContainerLowest),
+      backgroundColor: isDark ? scheme.surface : scheme.surfaceContainerLowest,
       appBar: AppBar(
-        backgroundColor: _voiceInterview ? Colors.transparent : null,
-        elevation: _voiceInterview ? 0 : null,
-        foregroundColor:
-            _voiceInterview ? VoiceInterviewTheme.questionText : null,
         leading: IconButton(
           tooltip: l10n.quizPlayExitTooltip,
           icon: const Icon(Icons.close_rounded),
@@ -785,7 +779,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                     ? l10n.voiceInterviewPersonaHr
                     : l10n.voiceInterviewPersonaTech,
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: accent,
+                      color: AppTheme.onBarColor(scheme).withValues(alpha: 0.9),
                       fontWeight: FontWeight.w600,
                     ),
               ),
@@ -800,7 +794,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                   : 'Flag for review',
               icon: Icon(
                 _flaggedIndices.contains(_index) ? Icons.flag_rounded : Icons.flag_outlined,
-                color: _flaggedIndices.contains(_index) ? Theme.of(context).colorScheme.primary : null,
+                color: _flaggedIndices.contains(_index) ? AppTheme.onBarColor(scheme) : null,
               ),
               onPressed: _toggleFlag,
             ),
@@ -902,7 +896,6 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
             Expanded(
               child: SingleChildScrollView(
                 child: AppCard(
-                  color: _voiceInterview ? VoiceInterviewTheme.surfaceElevated : null,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -916,29 +909,14 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                       if (question.type == 'true_false' ||
                           question.type == 'fill_blank')
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: (question.type == 'true_false'
-                                      ? Theme.of(context).colorScheme.tertiary
-                                      : AppTheme.accentPink)
-                                  .withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              child: Text(
-                                question.type == 'true_false'
-                                    ? l10n.questionTypeTrueFalse
-                                    : l10n.questionTypeFillBlank,
-                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                      color: question.type == 'true_false'
-                                          ? Theme.of(context).colorScheme.tertiary
-                                          : AppTheme.accentPink,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                              ),
-                            ),
+                          padding: const EdgeInsets.only(bottom: RivoxSpace.sm),
+                          child: RivoxBadge(
+                            question.type == 'true_false'
+                                ? l10n.questionTypeTrueFalse
+                                : l10n.questionTypeFillBlank,
+                            variant: question.type == 'true_false'
+                                ? RivoxBadgeVariant.info
+                                : RivoxBadgeVariant.primary,
                           ),
                         ),
                       Semantics(
@@ -947,9 +925,6 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                           text: stem,
                           style: (Theme.of(context).textTheme.titleLarge ?? const TextStyle()).copyWith(
                                 fontWeight: FontWeight.w700,
-                                color: _voiceInterview
-                                    ? VoiceInterviewTheme.questionText
-                                    : null,
                                 height: 1.35,
                               ),
                         ),
@@ -969,7 +944,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                               labelText: l10n.questionTypeFillBlank,
                               hintText: l10n.quizOpenAnswerLabel,
                               border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
+                                borderRadius: RivoxRadius.mdAll,
                               ),
                             ),
                           ),
@@ -979,7 +954,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                             ? InterviewVoiceInputBar(
                                 stt: ref.read(whisperSttServiceProvider),
                                 persona: persona,
-                                darkTheme: true,
+                                darkTheme: isDark,
                                 recordingBlocked: _ttsSpeaking,
                                 onTranscript: _setVoiceTranscript,
                                 onSpeechMetrics: _setVoiceSpeechMetrics,
@@ -1004,7 +979,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                                     hintText: context.l10n.careerShortAnswerHint,
                                     alignLabelWithHint: true,
                                     border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(14),
+                                      borderRadius: RivoxRadius.mdAll,
                                     ),
                                   ),
                                 ),
@@ -1016,13 +991,14 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                             builder: (context) {
                               final selected = _selectedIndex == i;
                               final status = context.rivoxColors;
-                              final optionColors = [
-                                scheme.primary,
-                                scheme.tertiary,
-                                scheme.secondary,
-                                status.success,
+                              final optionPairs = [
+                                (scheme.primary, scheme.onPrimary),
+                                (scheme.tertiary, scheme.onTertiary),
+                                (scheme.secondary, scheme.onSecondary),
+                                (status.success, status.onSuccess),
                               ];
-                              final optionColor = optionColors[i % optionColors.length];
+                              final (optionColor, onOptionColor) =
+                                  optionPairs[i % optionPairs.length];
                               final letter = String.fromCharCode(65 + (i % 26));
                               return Semantics(
                                 button: true,
@@ -1033,7 +1009,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                                       ? optionColor.withValues(alpha: 0.16)
                                       : scheme.surfaceContainerHighest.withValues(alpha: 0.7),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
+                                    borderRadius: RivoxRadius.lgAll,
                                     side: BorderSide(
                                       color: selected
                                           ? optionColor
@@ -1042,7 +1018,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                                     ),
                                   ),
                                   child: InkWell(
-                                    borderRadius: BorderRadius.circular(16),
+                                    borderRadius: RivoxRadius.lgAll,
                                     onTap: () => _selectOption(i),
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(
@@ -1064,7 +1040,7 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
                                             child: Text(
                                               letter,
                                               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                                    color: selected ? Colors.white : optionColor,
+                                                    color: selected ? onOptionColor : optionColor,
                                                     fontWeight: FontWeight.w800,
                                                   ),
                                             ),
@@ -1160,23 +1136,6 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> {
       ),
       ),
       ),
-    );
-    if (!_voiceInterview) return scaffold;
-    return Theme(
-      data: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: VoiceInterviewTheme.background,
-        colorScheme: ColorScheme.dark(
-          primary: accent,
-          onSurface: VoiceInterviewTheme.questionText,
-          onSurfaceVariant: VoiceInterviewTheme.questionSubtext,
-          surface: VoiceInterviewTheme.surface,
-        ),
-        textTheme: ThemeData.dark().textTheme.apply(
-              bodyColor: VoiceInterviewTheme.questionText,
-              displayColor: VoiceInterviewTheme.questionText,
-            ),
-      ),
-      child: scaffold,
     );
   }
 }

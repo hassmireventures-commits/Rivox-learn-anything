@@ -40,6 +40,8 @@ import '../../../core/providers/ai_platform_providers.dart';
 import '../../../features/guidance/presentation/whats_new_sheet.dart';
 import '../../../features/reminders/presentation/reminder_setup_sheet.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/rivox_colors.dart';
+import '../../../core/theme/rivox_tokens.dart';
 import '../../../core/services/learner_goal_guard.dart';
 import '../../../core/services/secondary_goals_store.dart';
 import '../../../core/models/saved_goal.dart';
@@ -137,7 +139,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return DashboardPageScaffold(
       title: _screenTitle(l10n),
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+        icon: const Icon(Icons.arrow_back_rounded),
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
         onPressed: () => context.pop(),
       ),
       actions: const [AiStatusBadge(), SizedBox(width: 8)],
@@ -1089,9 +1092,9 @@ class _KeepAliveTileState extends State<_KeepAliveTile>
 }
 
 const _kGoalModes = [
-  ('learning', Icons.auto_stories_rounded, Color(0xFF5B4BDB)),
-  ('exam_prep', Icons.emoji_events_rounded, Color(0xFFE8710A)),
-  ('career', Icons.work_rounded, Color(0xFF27AE60)),
+  ('learning', Icons.auto_stories_rounded),
+  ('exam_prep', Icons.emoji_events_rounded),
+  ('career', Icons.work_rounded),
 ];
 
 const _kExamTypes = ['cert', 'competitive', 'academic', 'other'];
@@ -1564,13 +1567,32 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
           ],
           const SizedBox(height: 12),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: RivoxSpace.sm,
+            runSpacing: RivoxSpace.sm,
             children: _kGoalModes.map((tuple) {
-              final (value, icon, color) = tuple;
+              final (value, icon) = tuple;
               final selected = _goalMode == value;
+              final scheme = theme.colorScheme;
+              final status = context.rivoxColors;
+              final (bg, fg, edge) = switch (value) {
+                'exam_prep' => (
+                  status.warningContainer,
+                  status.onWarningContainer,
+                  status.warning,
+                ),
+                'career' => (
+                  status.successContainer,
+                  status.onSuccessContainer,
+                  status.success,
+                ),
+                _ => (
+                  scheme.primaryContainer,
+                  scheme.onPrimaryContainer,
+                  scheme.primary,
+                ),
+              };
               return FilterChip(
-                avatar: Icon(icon, size: 16, color: selected ? color : null),
+                avatar: Icon(icon, size: 16, color: selected ? fg : null),
                 label: Text(_modeLabel(value)),
                 selected: selected,
                 showCheckmark: false,
@@ -1580,13 +1602,13 @@ class _GoalModeSettingsCardState extends ConsumerState<_GoalModeSettingsCard> {
                     _error = null;
                   });
                 },
-                selectedColor: color.withValues(alpha: 0.12),
+                selectedColor: bg,
                 side: BorderSide(
-                  color: selected ? color : theme.colorScheme.outlineVariant,
+                  color: selected ? edge : scheme.outlineVariant,
                 ),
-                labelStyle: TextStyle(
+                labelStyle: theme.textTheme.labelLarge?.copyWith(
                   fontWeight: selected ? FontWeight.w700 : FontWeight.normal,
-                  color: selected ? color : null,
+                  color: selected ? fg : null,
                 ),
               );
             }).toList(),

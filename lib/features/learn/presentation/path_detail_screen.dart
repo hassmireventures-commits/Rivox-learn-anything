@@ -24,6 +24,7 @@ import '../../../core/layout/responsive_layout.dart';
 import '../../../core/locale/app_localizations_ext.dart';
 import '../../../core/locale/l10n_helpers.dart';
 import '../../../core/providers/app_providers.dart';
+import '../../../core/theme/rivox_tokens.dart';
 import '../../../data/local/models/learning_path.dart';
 import '../../../data/local/path_steps_storage.dart';
 import '../../../data/local/repositories/learner_repository.dart';
@@ -437,11 +438,11 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                         ),
                         codeblockDecoration: BoxDecoration(
                           color: sheetTheme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: RivoxRadius.mdAll,
                         ),
                         blockquoteDecoration: BoxDecoration(
-                          border: Border(
-                            left: BorderSide(color: Theme.of(context).colorScheme.primary, width: 3),
+                          border: BorderDirectional(
+                            start: BorderSide(color: Theme.of(context).colorScheme.primary, width: 3),
                           ),
                         ),
                       ),
@@ -687,7 +688,7 @@ class _PathDetailScreenState extends ConsumerState<PathDetailScreen> {
                               value: steps.isEmpty ? 0 : path.currentIndex / steps.length,
                               backgroundColor:
                                   Theme.of(context).colorScheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: RivoxRadius.xsAll,
                             ),
                             const SizedBox(height: 4),
                             Text(
